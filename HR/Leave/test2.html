@@ -3,27 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>การลาของฉัน</title>
+<title>อนุมัติใบลา (ผู้จัดการฝ่าย)</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="ui.js"></script>
 <style>
   :root{--bg:#eef4fc;--card:#fff;--text:#1b3556;--muted:#5f7794;--line:#dce7f5;--primary:#1d6fd8;--primary-d:#1558b8;--soft:#eaf2fd;--ok:#16a34a;--warn:#f59e0b;--bad:#dc2626}
   *{box-sizing:border-box}
-  html,body{min-height:100%}
   body{margin:0;font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;line-height:1.5}
-  select,input,textarea,button{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--text)}
-  select:focus,input:focus,textarea:focus{outline:2px solid #b9d6fb;border-color:var(--primary)}
+  input,textarea,button{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--text)}
+  input:focus,textarea:focus{outline:2px solid #b9d6fb;border-color:var(--primary)}
   button{background:var(--primary);color:#fff;border:0;cursor:pointer;font-weight:600}
   button:hover{background:var(--primary-d)}
   button.ghost{background:#fff;color:var(--text);border:1px solid var(--line);font-weight:500}
   button.ghost:hover{background:var(--soft)}
-  button.small{padding:4px 10px;font-size:13px}
+  button.ok{background:var(--ok)} button.ok:hover{background:#12873c}
+  button.no{background:var(--bad)} button.no:hover{background:#b91c1c}
+  button.small{padding:7px 16px;font-size:14px}
   button:disabled{opacity:.6;cursor:default}
   a{color:var(--primary);text-decoration:none}
   .muted{color:var(--muted)}
   .hide{display:none}
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,1.6vw,24px);box-shadow:0 4px 14px rgba(29,80,160,.06)}
-  .card h2.ct{margin:0 0 4px;font-size:17px}
 
   /* ---------- เข้าสู่ระบบ ---------- */
   #login{flex:1;min-height:100vh}
@@ -37,56 +37,42 @@
   .split .form{display:flex;flex-direction:column;justify-content:center;padding:clamp(28px,5vw,72px);max-width:560px;width:100%;margin:0 auto}
   .split .form h2{margin:0 0 4px;font-size:24px}
   .split .form input{width:100%;margin:10px 0 0;padding:13px 14px}
-  .split .form button{width:100%;margin-top:14px;padding:13px}
+  .split .form button#loginBtn{width:100%;margin-top:14px;padding:13px}
   .err{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
-  .links{font-size:13px;text-align:center;margin:18px 0 0}
+  .links{display:flex;gap:10px;margin-top:18px}
+  .lbtn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--primary);font-size:14px;font-weight:600;transition:.15s}
+  .lbtn:hover,.lbtn:focus-visible{background:var(--soft);border-color:var(--primary);transform:translateY(-1px);box-shadow:0 4px 12px rgba(29,111,216,.14);outline:none}
+  @media (max-width:420px){.links{flex-direction:column}}
 
   /* ---------- แถบบน ---------- */
   .bar-top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
   .bar-top .in{padding:12px clamp(16px,3vw,48px);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
   .who{display:flex;align-items:center;gap:14px;flex:1;min-width:240px}
-  .avatar{flex:0 0 46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#1d6fd8,#3b9bf5);color:#fff;font-weight:700;font-size:19px;display:flex;align-items:center;justify-content:center}
+  .avatar{flex:0 0 46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#1d6fd8,#3b9bf5);color:#fff;font-weight:700;font-size:19px;display:flex;align-items:center;justify-content:center;text-transform:uppercase}
   .who b{display:block;font-size:18px;line-height:1.25}
   .who span{font-size:13px;color:var(--muted)}
   .tools{display:flex;gap:8px;align-items:center}
-  .tools a.home{font-size:14px;margin-right:6px}
+  .tools a{font-size:14px;margin-right:6px}
 
-  /* ---------- เนื้อหา ---------- */
   #app{flex:1}
-  .shell{padding:clamp(16px,2vw,32px) clamp(16px,3vw,48px)}
-  .left{display:flex;flex-direction:column;gap:clamp(16px,2vw,28px);min-width:0}
-  .sec-h{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 12px}
-  .sec-h h2{margin:0;font-size:17px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(230px,17vw,300px),1fr));gap:clamp(12px,1.2vw,18px)}
-  .lt{margin:0}
-  .lt h3{margin:0 0 2px;font-size:15px}
-  .lt .sub{color:var(--muted);font-size:12px;min-height:16px}
-  .lt .num{font-size:30px;font-weight:700;margin:8px 0 6px;line-height:1.1}
-  .lt .num small{font-size:13px;font-weight:400;color:var(--muted)}
-  .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden}
-  .bar>i{display:block;height:100%}
-  .lt.na{opacity:.45}
-  .tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:#dbeafe;color:#1e40af}
-  .st-approved{background:#dcfce7;color:#166534}
-  .st-pending,.st-pending_manager,.st-pending_hr{background:#fef3c7;color:#92400e}
+  main{padding:clamp(16px,2vw,32px) clamp(16px,3vw,48px)}
+  .tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+  .tabs button{background:#fff;color:var(--text);border:1px solid var(--line);font-weight:500}
+  .tabs button:hover{background:var(--soft)}
+  .tabs button.on{background:var(--primary);color:#fff;border-color:var(--primary);font-weight:600}
+  #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(340px,30vw,520px),1fr));gap:clamp(12px,1.4vw,22px);align-items:start}
+  #list>.card.muted,#list>.card.err,#list>div.muted{grid-column:1/-1}
+  .head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-start}
+  .tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px}
+  .st-approved,.st-pending_hr{background:#dcfce7;color:#166534}
+  .st-pending_manager,.st-pending{background:#fef3c7;color:#92400e}
   .st-rejected,.st-cancelled{background:#fee2e2;color:#991b1b}
-  table{width:100%;border-collapse:collapse;font-size:14px}
-  th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-  th{font-size:12px;color:var(--muted);font-weight:600;background:#f7faff}
-  .wrap{overflow-x:auto}
-  .note{font-size:12px;color:#991b1b;margin-top:4px}
-
-  .formcard .actions{display:flex;justify-content:flex-end}
-  .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(clamp(200px,16vw,280px),1fr));gap:12px;margin-bottom:12px}
-  label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
-  .row input,.row select,.row textarea{width:100%}
-  .info{background:#f0f5ff;border:1px solid #dbe6ff;border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px}
-  .info.warn{background:#fffbeb;border-color:#fde68a}
-  .info.bad{background:#fef2f2;border-color:#fecaca;color:#991b1b}
-  .msg{font-size:14px;min-height:20px;margin:6px 0}
-  .msg.ok{color:var(--ok)} .msg.er{color:var(--bad)}
-  #fsubmit{padding:12px 36px;min-width:200px}
-  @media (max-width:640px){#fsubmit{width:100%}}
+  .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;margin:12px 0;font-size:14px;padding:12px;background:#f7faff;border-radius:10px}
+  .kv small{display:block;color:var(--muted);font-size:12px}
+  .warnbox{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px 10px;font-size:13px;margin:8px 0}
+  .act{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;margin-top:12px}
+  .act textarea{flex:1;min-width:200px}
+  .note{font-size:13px;margin-top:8px;color:var(--muted)}
 
   footer{text-align:center;padding:16px;font-size:12px;color:#5b7391;border-top:1px solid #d6e4f5;background:#fff}
 
@@ -96,8 +82,9 @@
     .split .brand ul{display:none}
     .split .form{padding:24px 20px}
     #login{min-height:0}
+    #list{grid-template-columns:1fr}
   }
-  @media (min-width:1600px){body{font-size:17px}.lt .num{font-size:34px}table{font-size:15px}}
+  @media (min-width:1600px){body{font-size:17px}.kv{font-size:15px}}
 </style>
 </head>
 <body>
@@ -105,370 +92,175 @@
 <script>
 const SUPABASE_URL      = "https://ppzdyvomrfiitahxwrwz.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBwemR5dm9tcmZpaXRhaHh3cnd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkwMjQ0MjIsImV4cCI6MjEwNDYwMDQyMn0.iArUz6swMfwhFT_1qEvCwK1B3aiCxdWt46_FBjT6_Y0";
-const COUNT_SAT = true;    // true = นับวันเสาร์เป็นวันทำงาน (จันทร์-เสาร์) ตั้งเป็น false ถ้าต้องการไม่นับวันเสาร์
 </script>
 
 <div id="login">
   <div class="split">
     <div class="brand">
-      <h1>ระบบลาออนไลน์</h1>
-      <p>ยื่นใบลา ติดตามสถานะอนุมัติ และดูสิทธิ์วันลาคงเหลือของคุณได้ในที่เดียว</p>
-      <ul><li>ยื่นใบลาออนไลน์ ลาเต็มวัน ครึ่งวัน หรือรายชั่วโมง</li><li>ติดตามสถานะอนุมัติแบบเรียลไทม์</li><li>ดูสิทธิ์และวันลาคงเหลือทุกประเภท</li></ul>
+      <h1>อนุมัติใบลา</h1>
+      <p>สำหรับผู้จัดการฝ่าย พิจารณาใบลาของพนักงานในฝ่ายที่ดูแล ก่อนส่งต่อฝ่ายบุคคล</p>
+      <ul><li>ดูใบลาที่รออนุมัติของฝ่ายคุณ</li><li>ตรวจสิทธิ์คงเหลือก่อนอนุมัติ</li><li>ดูประวัติใบลาที่ตัดสินแล้ว</li></ul>
     </div>
     <div class="form">
-      <h2>การลาของฉัน</h2>
-      <p class="muted" style="margin:0 0 6px;font-size:14px">เข้าสู่ระบบด้วยรหัสพนักงาน</p>
-      <input id="code" placeholder="รหัสพนักงาน" autocomplete="username" inputmode="text">
-      <input id="pass" type="password" placeholder="รหัสผ่าน (วันเริ่มงาน เช่น 01112569)" autocomplete="current-password" inputmode="numeric">
-      <div class="err" id="err"></div>
+      <h2>ผู้จัดการฝ่าย</h2>
+      <p class="muted" style="margin:0 0 6px;font-size:14px">เข้าสู่ระบบด้วยอีเมล</p>
+      <input id="email" type="email" placeholder="อีเมล" autocomplete="username">
+      <input id="password" type="password" placeholder="รหัสผ่าน" autocomplete="current-password">
+      <div class="err" id="loginErr"></div>
       <button id="loginBtn">เข้าสู่ระบบ</button>
-      <p class="muted" style="font-size:12px;margin:12px 0 0">รหัสผ่าน = วัน/เดือน/ปี พ.ศ. ที่เริ่มงาน ต่อกันไม่มีเครื่องหมาย</p>
-      <p class="links"><a href="index.html">← กลับหน้าหลัก</a> &nbsp;·&nbsp; <a href="guide.html#employee">คู่มือการใช้งาน</a></p>
+      <div class="links"><a class="lbtn" href="index.html"><span aria-hidden="true">←</span> กลับหน้าหลัก</a><a class="lbtn" href="guide.html#manager"><span aria-hidden="true">📖</span> คู่มือการใช้งาน</a></div>
     </div>
   </div>
 </div>
 
-<div id="app" style="display:none">
+<div id="app" class="hide">
   <div class="bar-top"><div class="in">
     <div class="who">
-      <div class="avatar" id="avatar">?</div>
-      <div><b id="name"></b><span id="info"></span></div>
+      <div class="avatar" id="avatar">M</div>
+      <div><b>อนุมัติใบลา — ผู้จัดการฝ่าย</b><span id="who"></span></div>
     </div>
     <div class="tools">
-      <a class="home" href="index.html">หน้าหลัก</a>
-      <select id="year" aria-label="ปี"></select>
-      <button class="ghost" id="logout">ออกจากระบบ</button>
+      <a href="index.html">หน้าหลัก</a>
+      <a href="guide.html#manager">คู่มือ</a>
+      <button class="ghost small" id="logout">ออกจากระบบ</button>
     </div>
   </div></div>
-
-  <div class="shell">
-    <div class="left">
-      <section>
-        <div class="sec-h"><h2>สิทธิ์การลาและวันคงเหลือ</h2></div>
-        <div class="grid" id="cards"></div>
-      </section>
-
-      <section class="card formcard">
-        <h2 class="ct">ยื่นใบลา</h2>
-        <p class="muted" style="font-size:13px;margin:0 0 14px">ใบลาจะส่งให้ผู้จัดการฝ่ายอนุมัติก่อน แล้วส่งต่อฝ่ายบุคคล เมื่อฝ่ายบุคคลอนุมัติจึงนับเป็นวันลาที่ใช้แล้ว</p>
-        <div class="row">
-          <div><label>ประเภทการลา</label><select id="ftype"></select></div>
-          <div id="fmodeBox">
-            <label>รูปแบบการลา</label>
-            <select id="fmode"><option value="day">เต็มวัน / หลายวัน</option><option value="half">ครึ่งวัน</option><option value="hour">รายชั่วโมง</option></select>
-          </div>
-          <div><label>วันที่เริ่มลา</label><input type="date" id="fstart"></div>
-          <div id="fendBox"><label>ถึงวันที่</label><input type="date" id="fend"></div>
-          <div id="fhalfBox" class="hide"><label>ช่วงเวลา</label><select id="fhalf"><option value="AM">ครึ่งเช้า</option><option value="PM">ครึ่งบ่าย</option></select></div>
-          <div id="fhoursBox" class="hide"><label>จำนวนชั่วโมง (ไม่เกิน 8)</label><input type="number" id="fhours" min="0.5" max="8" step="0.5" placeholder="เช่น 2"></div>
-        </div>
-        <div class="row"><div style="grid-column:1/-1"><label>เหตุผล</label><textarea id="freason" rows="3" placeholder="ระบุเหตุผลการลา"></textarea></div></div>
-        <div id="fcalc" class="info hide"></div>
-        <div class="msg" id="fmsg"></div>
-        <div class="actions"><button id="fsubmit">ส่งใบลา</button></div>
-      </section>
-
-      <section class="card">
-        <div class="sec-h"><h2>ประวัติการลา</h2></div>
-        <div class="wrap"><table id="hist"></table></div>
-      </section>
+  <main>
+    <div class="tabs">
+      <button id="tabPending" class="on">รออนุมัติ <span id="cnt"></span></button>
+      <button id="tabHistory">ประวัติที่ตัดสินแล้ว</button>
     </div>
-
-  </div>
+    <div id="list"></div>
+  </main>
 </div>
 
 <script>
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-const HOURS_PER_DAY = 8;
 const $ = id => document.getElementById(id);
-
-/* ---------- ประเภทการลาและสิทธิ์ของแต่ละคน มาจากฐานข้อมูล (จัดการที่ leave-types.html) ผ่านฟังก์ชัน employee_leave_summary ---------- */
-const STATUS_TH = {
-  pending_manager:"รอผู้จัดการฝ่ายอนุมัติ", pending_hr:"รอฝ่ายบุคคลอนุมัติ", pending:"รออนุมัติ",
-  approved:"อนุมัติแล้ว", rejected:"ไม่อนุมัติ", cancelled:"ยกเลิก"
-};
-const PENDING = ["pending","pending_manager","pending_hr"];
-
-function monthsBetween(from,to){
-  const a=new Date(from), b=new Date(to);
-  let m=(b.getFullYear()-a.getFullYear())*12+(b.getMonth()-a.getMonth());
-  if(b.getDate()<a.getDate()) m--;
-  return Math.max(m,0);
+const HOURS_PER_DAY = 8;
+const TYPE_NAME = { vacation:"ลาพักร้อน", personal_paid:"ลากิจ (รับค่าจ้าง)", personal_unpaid:"ลากิจ (ไม่รับค่าจ้าง)",
+                    sick:"ลาป่วย", maternity:"ลาคลอด", military:"ลาราชการทหาร" };
+async function loadNames(){
+  const { data } = await sb.from("leave_types").select("code,name");
+  (data||[]).forEach(t => { TYPE_NAME[t.code] = t.name; });
 }
-const tenureText = m => (m>=12?`${Math.floor(m/12)} ปี `:"")+`${m%12} เดือน`;
+const STATUS_TH = { pending_manager:"รอผู้จัดการฝ่าย", pending_hr:"ผ่านผู้จัดการ รอฝ่ายบุคคล", pending:"รออนุมัติ",
+                    approved:"อนุมัติแล้ว", rejected:"ไม่อนุมัติ", cancelled:"พนักงานยกเลิก" };
+const ERR = {
+  not_manager:"บัญชีนี้ไม่ใช่ผู้จัดการฝ่าย (อีเมลไม่ตรงกับตาราง managers)",
+  forbidden:"ใบลานี้ไม่ใช่ของฝ่ายที่คุณดูแล",
+  self_approval:"ไม่สามารถอนุมัติใบลาของตัวเองได้",
+  note_required:"กรุณาระบุเหตุผลที่ไม่อนุมัติ",
+  not_pending:"ใบลานี้ถูกดำเนินการไปแล้ว (หรือพนักงานยกเลิก) กรุณารีเฟรช",
+  not_found:"ไม่พบใบลา",
+};
 const fmt = n => Number.isInteger(n) ? n : Number(n.toFixed(3)).toString();
 const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function daysHours(d){ const w=Math.floor(d+1e-9), h=Math.round((d-w)*HOURS_PER_DAY); return h?`${w} วัน ${h} ชม.`:`${w} วัน`; }
 function thaiDate(iso){ if(!iso) return "-"; const [y,m,d]=iso.slice(0,10).split("-"); return `${d}/${m}/${Number(y)+543}`; }
-const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+function thaiDT(iso){ if(!iso) return "-"; const d=new Date(iso); return d.toLocaleString("th-TH-u-ca-buddhist",{dateStyle:"short",timeStyle:"short",timeZone:"Asia/Bangkok"}); }
 
-/* ---------- เรียกข้อมูล ---------- */
-let CRED = null;   // เก็บในหน่วยความจำเท่านั้น (ไม่เขียนลง storage)
-let CTX  = null;   // ข้อมูลของปีที่กำลังดู: { year, gender, months, used, holidays }
-const ERR = {
-  invalid_credentials: "รหัสพนักงานหรือรหัสผ่านไม่ถูกต้อง",
-  too_many_attempts:   "ใส่ผิดหลายครั้ง กรุณารอ 15 นาทีแล้วลองใหม่ หรือติดต่อ HR",
-  invalid_type:  "ประเภทการลาไม่ถูกต้อง",
-  invalid_dates: "ช่วงวันที่ไม่ถูกต้อง",
-  invalid_hours: "ลารายชั่วโมงทำได้เฉพาะลากิจ วันเดียว และไม่เกิน 8 ชั่วโมง",
-  invalid_days:  "จำนวนวันลาไม่ถูกต้อง",
-  invalid_half:  "ลาครึ่งวันทำได้เฉพาะวันเดียว (เลือกครึ่งเช้าหรือครึ่งบ่าย)",
-  cross_year:    "ลาข้ามปีไม่ได้ กรุณาแยกเป็นสองใบ",
-  overlap:       "ช่วงวันที่ซ้ำกับใบลาที่มีอยู่แล้ว (รออนุมัติหรืออนุมัติแล้ว)",
-  not_entitled:  "ไม่มีสิทธิ์ลาประเภทนี้",
-  cannot_cancel: "ยกเลิกรายการนี้ไม่ได้ (อาจอนุมัติหรือยกเลิกไปแล้ว)",
-};
-function errText(d){
-  if (d.error==="over_quota") return `เกินสิทธิ์ที่เหลือ (สิทธิ์ ${fmt(Number(d.quota))} วัน · ใช้และรออนุมัติแล้ว ${fmt(Number(d.used))} วัน)`;
-  return ERR[d.error] || ("เกิดข้อผิดพลาด: "+d.error);
+let VIEW = "pending";
+
+async function load(){
+  await loadNames();
+  $("list").innerHTML = `<div class="muted">กำลังโหลด…</div>`;
+  const { data, error } = await sb.rpc("manager_leave_requests", { p_view: VIEW });
+  if (error) { $("list").innerHTML = `<div class="card err">โหลดไม่สำเร็จ: ${esc(error.message)}<br>(ตรวจว่ารัน approval_flow.sql แล้ว)</div>`; return; }
+  if (data.error) { $("list").innerHTML = `<div class="card err">${esc(ERR[data.error]||data.error)}<br>เข้าสู่ระบบในชื่อ ${esc((await sb.auth.getUser()).data.user?.email||"")}</div>`; return; }
+  $("who").textContent = `${data.email} · ฝ่ายที่ดูแล: ${data.divisions||"-"}`;
+  $("avatar").textContent = String(data.email||"M").charAt(0);
+  if (VIEW==="pending") $("cnt").textContent = data.rows.length ? `(${data.rows.length})` : "";
+  render(data.rows);
 }
 
-async function rpc(fn, args){
-  const { data, error } = await sb.rpc(fn, { p_code: CRED.code, p_pass: CRED.pass, ...args });
-  if (error) return { error: error.message };
-  return data;
-}
-const fetchSummary = year => rpc("employee_leave_summary", { p_year: year });
-
-async function doLogin(){
-  const code = $("code").value.trim(), pass = $("pass").value.trim();
-  const err = $("err"), btn = $("loginBtn");
-  err.textContent = "";
-  if (!code || !pass){ err.textContent = "กรอกรหัสพนักงานและรหัสผ่าน"; return; }
-  btn.disabled = true;
-  CRED = { code, pass };
-  const d = await fetchSummary(Number($("year").value) || null);
-  btn.disabled = false;
-  if (d.error){ CRED = null; err.textContent = errText(d); return; }
-  $("pass").value = "";
-  $("login").style.display = "none";
-  $("app").style.display = "block";
-  if (!$("fstart").value) $("fstart").value = ymd(new Date());
-  render(d);
-}
-
-/* ---------- แสดงผล ---------- */
-function render(d){
-  const name = d.full || "";
-  const now = new Date();
-  const asOf = d.year >= now.getFullYear() ? now : new Date(d.year,11,31);
-  const months = monthsBetween(d.hire, asOf);
-
-  $("name").textContent = name || d.code;
-  $("avatar").textContent = (String(name||d.code).replace(/^\s*(นางสาว|น\.ส\.|นส\.|นาย|นาง)\s*/,"").charAt(0) || "?");
-  $("info").textContent =
-    `รหัส ${d.code}${d.department?` · ${d.department}`:""} · เริ่มงาน ${thaiDate(d.hire)} · อายุงาน ${tenureText(months)} · ปี ${d.year+543}`;
-
-  const ys = $("year");
-  if (!ys.options.length){
-    for (let y=now.getFullYear(); y>=now.getFullYear()-3; y--)
-      ys.insertAdjacentHTML("beforeend", `<option value="${y}">${y+543}</option>`);
-  }
-  ys.value = d.year;
-
-  const types = d.types || [];
-  const used = {};
-  for (const l of d.leaves){
-    if (l.status!=="approved" && !PENDING.includes(l.status)) continue;
-    const u = (used[l.leave_type] ??= {approved:0,pending:0});
-    u[l.status==="approved"?"approved":"pending"] += Number(l.days);
-  }
-  CTX = { year:d.year, months, types, used, holidays:new Set((d.holidays||[]).map(x=>String(x).slice(0,10))) };
-
-  $("cards").innerHTML = types.map(t=>{
-    if (t.quota==null) return `<div class="card lt na"><h3>${esc(t.name)}</h3><div class="sub">ไม่มีสิทธิ์</div></div>`;
-    const quota = Number(t.quota);
-    const u = used[t.code] || {approved:0,pending:0};
-    const remain = quota - u.approved;
-    const pct = quota ? Math.min(100,u.approved/quota*100) : 0;
-    const color = pct>=100?"var(--bad)":pct>=75?"var(--warn)":"var(--ok)";
-    return `<div class="card lt">
-      <h3>${esc(t.name)}${t.active?"":' <span class="muted" style="font-weight:400;font-size:12px">(ปิดใช้งานแล้ว)</span>'}</h3>
-      <div class="sub">${t.hourly?'<span class="tag">ลารายชั่วโมงได้</span>':''}</div>
-      <div class="num">${fmt(remain)} <small>/ ${fmt(quota)} วัน คงเหลือ</small></div>
-      <div class="bar"><i style="width:${pct}%;background:${color}"></i></div>
-      <div class="sub" style="margin-top:6px">ใช้แล้ว ${daysHours(u.approved)}${u.pending?` · รออนุมัติ ${daysHours(u.pending)}`:""}</div>
+function render(rows){
+  ROWS = rows;
+  if (!rows.length){ $("list").innerHTML = `<div class="card muted">${VIEW==="pending"?"ไม่มีใบลารออนุมัติ":"ยังไม่มีประวัติ"}</div>`; return; }
+  $("list").innerHTML = rows.map(r=>{
+    const qty = r.half_day ? `ครึ่งวัน (${r.half_day==="AM"?"เช้า":"บ่าย"})` : r.hours ? `${fmt(Number(r.hours))} ชม. (${fmt(Number(r.days))} วัน)` : daysHours(Number(r.days));
+    const quota = r.quota==null ? null : Number(r.quota);
+    const after = quota==null ? null : quota - Number(r.used_other) - Number(r.days);
+    const warn = quota==null ? `<div class="warnbox">⚠ พนักงานไม่มีสิทธิ์ลาประเภทนี้</div>`
+               : after<0 ? `<div class="warnbox">⚠ เกินสิทธิ์: สิทธิ์ ${fmt(quota)} วัน ใช้/รออนุมัติรายการอื่นแล้ว ${fmt(Number(r.used_other))} วัน</div>` : "";
+    const actions = VIEW==="pending" ? `
+      <div class="act">
+        <textarea rows="1" placeholder="หมายเหตุ (จำเป็นเมื่อไม่อนุมัติ)" id="n-${esc(r.id)}"></textarea>
+        <button class="ok small" data-a="1" data-id="${esc(r.id)}">อนุมัติ</button>
+        <button class="no small" data-a="0" data-id="${esc(r.id)}">ไม่อนุมัติ</button>
+      </div>` : `
+      <div class="note">ตัดสินเมื่อ ${thaiDT(r.manager_at)}${r.manager_note?` · หมายเหตุ: ${esc(r.manager_note)}`:""}</div>`;
+    return `<div class="card">
+      <div class="head">
+        <div><b>${esc(r.full_name||r.employee_code)}</b> <span class="muted">(${esc(r.employee_code)})${r.department_name?` · ${esc(r.department_name)}`:""}</span></div>
+        <span class="tag st-${esc(r.status)}">${esc(STATUS_TH[r.status]||r.status)}</span>
+      </div>
+      <div class="kv">
+        <div><small>ประเภท</small>${esc(TYPE_NAME[r.leave_type]||r.leave_type)}</div>
+        <div><small>วันที่ลา</small>${thaiDate(r.start_date)}${r.end_date!==r.start_date?` – ${thaiDate(r.end_date)}`:""}</div>
+        <div><small>จำนวน</small>${qty}</div>
+        <div><small>ยื่นเมื่อ</small>${thaiDT(r.submitted_at)}</div>
+        ${quota==null?"":`<div><small>คงเหลือหลังอนุมัติ</small>${fmt(after)} / ${fmt(quota)} วัน</div>`}
+      </div>
+      <div><small class="muted">เหตุผล</small><br>${esc(r.reason||"-")}</div>
+      ${warn}${actions}
     </div>`;
   }).join("");
 
-  renderForm();
-  renderHist(d.leaves);
+  document.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>decide(b.dataset.id, b.dataset.a==="1"));
 }
 
-function statusCell(l){
-  let label = STATUS_TH[l.status] || l.status;
-  let extra = "";
-  if (l.status==="rejected"){
-    label += ` (${l.stage==="hr"?"ฝ่ายบุคคล":"ผู้จัดการฝ่าย"})`;
-    const n = l.stage==="hr" ? l.hr_note : l.manager_note;
-    if (n) extra = `<div class="note">เหตุผล: ${esc(n)}</div>`;
-  } else if (l.status==="pending_hr"){
-    extra = `<div class="muted" style="font-size:12px;margin-top:4px">ผู้จัดการฝ่ายผ่านแล้ว / ข้ามขั้นตอน</div>`;
+let ROWS = [];
+function leaveRows(r){
+  return [
+    ["พนักงาน", r.full_name || r.employee_code],
+    ["ประเภท", TYPE_NAME[r.leave_type] || r.leave_type],
+    ["วันที่ลา", thaiDate(r.start_date) + (r.end_date!==r.start_date ? " – "+thaiDate(r.end_date) : "")],
+    ["จำนวน", r.half_day ? `ครึ่งวัน (${r.half_day==="AM"?"เช้า":"บ่าย"})` : r.hours ? `${fmt(Number(r.hours))} ชม.` : daysHours(Number(r.days))]
+  ];
+}
+
+async function decide(id, approve){
+  const note = ($("n-"+id)?.value || "").trim();
+  const r = ROWS.find(x=>x.id===id) || {};
+  if (!approve && !note){
+    await uiAlert({ title:"ต้องระบุเหตุผล", message:"กรุณาระบุเหตุผลที่ไม่อนุมัติ เพื่อให้พนักงานทราบ", tone:"warn" });
+    $("n-"+id)?.focus(); return;
   }
-  return `<span class="tag st-${esc(l.status)}">${esc(label)}</span>${extra}`;
-}
-
-function renderHist(rows){
-  $("hist").innerHTML = rows.length
-    ? `<thead><tr><th>วันที่ลา</th><th>ประเภท</th><th>จำนวน</th><th>สถานะ</th><th>เหตุผล</th><th></th></tr></thead><tbody>${
-        rows.map(l=>{
-          const canCancel = l.requested_by==="employee" && (l.status==="pending_manager"||l.status==="pending_hr");
-          return `<tr>
-          <td>${thaiDate(l.start_date)}${l.end_date!==l.start_date?` – ${thaiDate(l.end_date)}`:""}</td>
-          <td>${esc(l.type_name||l.leave_type)}</td>
-          <td>${l.half_day?`ครึ่งวัน (${l.half_day==="AM"?"เช้า":"บ่าย"})`:l.hours?`${fmt(Number(l.hours))} ชม.`:daysHours(Number(l.days))}</td>
-          <td>${statusCell(l)}</td>
-          <td class="muted">${esc(l.reason||"")}</td>
-          <td>${canCancel?`<button class="ghost small" data-cancel="${esc(l.id)}">ยกเลิก</button>`:""}</td></tr>`; }).join("")}</tbody>`
-    : `<tbody><tr><td class="muted">ยังไม่มีรายการลาในปีนี้</td></tr></tbody>`;
-  document.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=async()=>{
-    if (!await uiConfirm({ title:"ยกเลิกใบลา", message:"ยืนยันยกเลิกใบลานี้ใช่หรือไม่?", okText:"ยกเลิกใบลา", cancelText:"ไม่ยกเลิก", tone:"danger" })) return;
-    const r = await rpc("employee_cancel_leave", { p_id: b.dataset.cancel });
-    if (r.error){ await uiAlert({ title:"ยกเลิกไม่สำเร็จ", message:errText(r), tone:"error" }); return; }
-    reload();
-  });
-}
-
-async function reload(){
-  const d = await fetchSummary(CTX ? CTX.year : null);
-  if (d.error){ await uiAlert({ title:"โหลดข้อมูลไม่สำเร็จ", message:errText(d), tone:"error" }); return; }
-  render(d);
-}
-
-/* ---------- ฟอร์มยื่นใบลา ---------- */
-function remainOf(key){
-  const t = CTX.types.find(x=>x.code===key);
-  if (!t || t.quota==null) return null;
-  const q = Number(t.quota);
-  const u = CTX.used[key]||{approved:0,pending:0};
-  return { quota:q, remain:q-u.approved-u.pending };
-}
-
-function renderForm(){
-  const keep = $("ftype").value;
-  $("ftype").innerHTML = CTX.types.filter(t=>t.active).map(t=>{
-    const r = remainOf(t.code);
-    return r ? `<option value="${esc(t.code)}">${esc(t.name)} (เหลือ ${fmt(r.remain)} วัน)</option>` : "";
-  }).join("");
-  if (keep && [...$("ftype").options].some(o=>o.value===keep)) $("ftype").value = keep;
-  onFormChange();
-}
-
-function countDays(s,e){
-  let n=0, d=new Date(+s.slice(0,4), +s.slice(5,7)-1, +s.slice(8,10));
-  const end=new Date(+e.slice(0,4), +e.slice(5,7)-1, +e.slice(8,10));
-  for (; d<=end; d.setDate(d.getDate()+1)){
-    const w=d.getDay();
-    if (w===0) continue;
-    if (w===6 && !COUNT_SAT) continue;
-    if (CTX.holidays.has(ymd(d))) continue;
-    n++;
-  }
-  return n;
-}
-
-let FCALC = null;
-function onFormChange(){
-  FCALC = null;
-  if (!CTX) return;
-  const key = $("ftype").value, t = CTX.types.find(x=>x.code===key);
-  const hourOpt = [...$("fmode").options].find(o=>o.value==="hour");
-  hourOpt.hidden = hourOpt.disabled = !t?.hourly;        // รายชั่วโมง เฉพาะประเภทที่อนุญาต
-  if (!t?.hourly && $("fmode").value==="hour") $("fmode").value = "day";
-  const hourly = $("fmode").value==="hour", half = $("fmode").value==="half";
-  $("fhoursBox").classList.toggle("hide", !hourly);
-  $("fhalfBox").classList.toggle("hide", !half);
-  $("fendBox").classList.toggle("hide", hourly || half);
-
-  const box = $("fcalc"), s = $("fstart").value;
-  if (!key || !s){ box.className="info hide"; return; }
-  const e = (hourly || half) ? s : ($("fend").value || s);
-  if (e < s){ box.className="info bad"; box.textContent="วันที่สิ้นสุดต้องไม่ก่อนวันที่เริ่ม"; return; }
-  if (s.slice(0,4)!==e.slice(0,4)){ box.className="info bad"; box.textContent="ลาข้ามปีไม่ได้ กรุณาแยกเป็นสองใบ"; return; }
-
-  let days, hours = null, halfDay = null;
-  if (half){
-    if (countDays(s,s)===0){ box.className="info warn"; box.textContent="วันที่เลือกไม่ใช่วันทำงาน (วันอาทิตย์/วันหยุด)"; return; }
-    days = 0.5; halfDay = $("fhalf").value;
-  } else if (hourly){
-    hours = Number($("fhours").value);
-    if (!hours || hours<=0 || hours>8){ box.className="info hide"; return; }
-    days = hours/HOURS_PER_DAY;
-  } else {
-    days = countDays(s,e);
-    if (days===0){ box.className="info warn"; box.textContent="ช่วงวันที่เลือกไม่มีวันทำงาน (วันอาทิตย์/วันหยุด)"; return; }
-  }
-
-  let after = null, txt = `จำนวนที่ลา: <b>${half?`ครึ่งวัน (${halfDay==="AM"?"เช้า":"บ่าย"}) = 0.5 วัน`:hourly?`${fmt(hours)} ชม. (${fmt(days)} วัน)`:daysHours(days)}</b>`;
-  if (Number(s.slice(0,4)) === CTX.year){
-    const r = remainOf(key);
-    after = r.remain - days;
-    txt += `<br>เหลือก่อนลา ${fmt(r.remain)} วัน → หลังลา <b>${fmt(after)}</b> วัน${after<0?" ⚠ เกินสิทธิ์ ส่งไม่ได้":""}`;
-  } else {
-    txt += `<br><span class="muted">ระบบจะตรวจสิทธิ์ของปี ${Number(s.slice(0,4))+543} ตอนส่งใบลา</span>`;
-  }
-  box.className = "info" + (after!=null && after<0 ? " warn" : "");
-  box.innerHTML = txt;
-  FCALC = { days, hours, half:halfDay, start:s, end:e, over: after!=null && after<0 };
-}
-
-function fmsg(t,k){ const m=$("fmsg"); m.textContent=t||""; m.className="msg "+(k||""); }
-
-async function submitLeave(){
-  fmsg("");
-  onFormChange();
-  if (!FCALC){ const c=$("fcalc"); return fmsg(!c.classList.contains("hide") && c.textContent.trim() ? c.textContent.trim() : "ตรวจสอบประเภท วันที่ และช่วงเวลา/จำนวนชั่วโมงอีกครั้ง","er"); }
-  if (FCALC.over) return fmsg("จำนวนวันลาเกินสิทธิ์ที่เหลือ","er");
-  const reason = $("freason").value.trim();
-  if (!reason) return fmsg("กรุณาระบุเหตุผลการลา","er");
-  const ok = await uiConfirm({
-    title:"ยืนยันส่งใบลา", message:"ตรวจสอบรายละเอียดก่อนส่ง ใบลาจะเข้าสู่ขั้นตอนอนุมัติทันที",
-    rows:[
-      ["ประเภท", CTX.types.find(x=>x.code===$("ftype").value).name],
-      ["วันที่ลา", thaiDate(FCALC.start) + (FCALC.end!==FCALC.start ? " – "+thaiDate(FCALC.end) : "")],
-      ["จำนวน", FCALC.half ? `ครึ่งวัน (${FCALC.half==="AM"?"เช้า":"บ่าย"})` : FCALC.hours!=null ? `${fmt(FCALC.hours)} ชม.` : daysHours(FCALC.days)],
-      ["เหตุผล", reason]
-    ],
-    okText:"ส่งใบลา", cancelText:"กลับไปแก้ไข", tone:"primary" });
+  const rows = leaveRows(r);
+  if (!approve) rows.push(["เหตุผล", note]);
+  const ok = await uiConfirm(approve
+    ? { title:"อนุมัติใบลา", message:"ใบลาจะถูกส่งต่อให้ฝ่ายบุคคลพิจารณา", rows, okText:"อนุมัติ", cancelText:"กลับ", tone:"success" }
+    : { title:"ไม่อนุมัติใบลา", message:"พนักงานจะเห็นเหตุผลที่ระบุ", rows, okText:"ไม่อนุมัติ", cancelText:"กลับ", tone:"danger" });
   if (!ok) return;
-
-  $("fsubmit").disabled = true;
-  const hourly = FCALC.hours!=null;
-  const r = await rpc("employee_submit_leave", {
-    p_type: $("ftype").value, p_start: FCALC.start, p_end: FCALC.end,
-    p_hours: hourly ? FCALC.hours : null, p_days: (hourly || FCALC.half) ? null : FCALC.days, p_half: FCALC.half || null, p_reason: reason });
-  $("fsubmit").disabled = false;
-  if (r.error) return fmsg(errText(r),"er");
-
-  fmsg(r.status==="pending_hr" ? "ส่งใบลาแล้ว — ส่งให้ฝ่ายบุคคลอนุมัติโดยตรง" : "ส่งใบลาแล้ว — รอผู้จัดการฝ่ายอนุมัติ","ok");
-  $("freason").value=""; $("fhours").value="";
-  const yr = Number(FCALC.start.slice(0,4));
-  const d = await fetchSummary(yr);
-  if (!d.error) render(d);
+  document.querySelectorAll("[data-id]").forEach(b=>b.disabled=true);
+  const { data, error } = await sb.rpc("manager_decide_leave", { p_id:id, p_approve:approve, p_note:note||null });
+  if (error || data?.error){ await uiAlert({ title:"ดำเนินการไม่สำเร็จ", message: error ? error.message : (ERR[data.error]||data.error), tone:"error" }); }
+  load();
 }
 
-/* ---------- events ---------- */
-$("loginBtn").onclick = doLogin;
-$("pass").addEventListener("keydown", e=>{ if(e.key==="Enter") doLogin(); });
-$("code").addEventListener("keydown", e=>{ if(e.key==="Enter") doLogin(); });
-$("year").onchange = async e=>{
-  const d = await fetchSummary(Number(e.target.value));
-  if (d.error){ await uiAlert({ title:"โหลดข้อมูลไม่สำเร็จ", message:errText(d), tone:"error" }); return; }
-  render(d);
+function setTab(v){
+  VIEW = v;
+  $("tabPending").classList.toggle("on", v==="pending");
+  $("tabHistory").classList.toggle("on", v==="history");
+  load();
+}
+
+async function start(){
+  const { data:{ session } } = await sb.auth.getSession();
+  $("login").classList.toggle("hide", !!session);
+  $("app").classList.toggle("hide", !session);
+  if (session) load();
+}
+$("loginBtn").onclick = async ()=>{
+  const { error } = await sb.auth.signInWithPassword({ email:$("email").value.trim(), password:$("password").value });
+  if (error) $("loginErr").textContent = error.message; else start();
 };
-$("logout").onclick = ()=>{
-  CRED = null; CTX = null;
-  $("app").style.display = "none";
-  $("login").style.display = "block";
-  $("code").value = "";
-  $("year").innerHTML = "";
-};
-$("ftype").onchange = onFormChange;
-$("fmode").onchange = onFormChange;
-$("fhalf").onchange = onFormChange;
-$("fstart").onchange = ()=>{ if(!$("fend").value || $("fend").value<$("fstart").value) $("fend").value=$("fstart").value; onFormChange(); };
-["fend","fhours"].forEach(id=>$(id).addEventListener("input", onFormChange));
-$("fsubmit").onclick = submitLeave;
+$("password").addEventListener("keydown", e=>{ if(e.key==="Enter") $("loginBtn").click(); });
+$("logout").onclick = async ()=>{ await sb.auth.signOut(); start(); };
+$("tabPending").onclick = ()=>setTab("pending");
+$("tabHistory").onclick = ()=>setTab("history");
+start();
 </script>
 <footer style="text-align:center;padding:16px;margin-top:24px;font-size:12px;color:#5b7391;border-top:1px solid #d6e4f5">ระบบลาออนไลน์ | ใช้ภายในบริษัทเท่านั้น | พัฒนาโดย Sarawut.C</footer>
 </body>
