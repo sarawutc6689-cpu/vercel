@@ -6,68 +6,42 @@
 <title>ระบบลาออนไลน์</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-  :root{--bg:#eef5fd;--card:#fff;--text:#1e3a5f;--muted:#5b7391;--line:#d9e6f6;--primary:#1d6fd8;--primary-d:#1558b8;--soft:#e6f0fc}
+  :root{--bg:#eaf3fd;--card:#fff;--text:#1e3a5f;--muted:#5b7391;--line:#d6e4f5;--primary:#1d6fd8}
   *{box-sizing:border-box}
   body{margin:0;font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
-
-  header{background:linear-gradient(120deg,#12489f 0%,#1d6fd8 55%,#3b9bf5 100%);color:#fff;padding:34px 20px 36px;text-align:center;position:relative;overflow:hidden}
-  header::before,header::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.08)}
-  header::before{width:320px;height:320px;right:-80px;top:-140px}
-  header::after{width:200px;height:200px;left:-60px;bottom:-110px}
-  header h1{margin:0 0 6px;font-size:28px;letter-spacing:.2px;position:relative}
-  header p{margin:0;opacity:.92;font-size:14px;position:relative}
-
-  main{flex:1;max-width:1180px;width:100%;margin:24px auto 0;padding:0 16px 20px;position:relative}
-  .layout{display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start}
-
-  /* ---------- บอร์ดลาวันนี้ ---------- */
-  .board{position:sticky;top:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 10px 28px rgba(29,80,160,.12)}
-  .board .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-  .board h3{margin:0;font-size:17px;line-height:1.3}
-  .board h3 small{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:2px}
-  .board .cnt{min-width:56px;text-align:center;background:var(--soft);color:var(--primary-d);border-radius:14px;padding:6px 10px}
-  .board .cnt b{display:block;font-size:24px;line-height:1}
-  .board .cnt span{font-size:11px}
-  .board ul{list-style:none;margin:14px 0 0;padding:0;max-height:60vh;overflow:auto}
-  .board li{display:flex;align-items:center;gap:10px;padding:9px 6px;border-top:1px solid var(--line)}
-  .board li:first-child{border-top:0}
-  .av{flex:0 0 36px;height:36px;border-radius:50%;background:var(--soft);color:var(--primary-d);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px}
-  .who{flex:1;min-width:0}
-  .who b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .who small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .part{font-size:12px;white-space:nowrap;border-radius:99px;padding:2px 10px;background:#eef6ff;color:#1e40af;border:1px solid var(--line)}
-  .part.half{background:#fff6e5;color:#8a5200;border-color:#f6dca8}
-  .part.hr{background:#eefaf3;color:#17653a;border-color:#bfe6cf}
-  .board .empty{text-align:center;color:var(--muted);font-size:14px;padding:28px 8px 14px}
-  .board .empty i{display:block;font-style:normal;font-size:34px;margin-bottom:6px}
-
-  /* ---------- เมนู ---------- */
-  .menu{display:flex;flex-direction:column;gap:16px}
-  .sec{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px 18px;box-shadow:0 6px 18px rgba(29,80,160,.07)}
-  .sec h2{margin:0 0 12px;font-size:15px;color:var(--text);display:flex;align-items:center;gap:8px}
-  .sec h2::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--primary)}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
-  a.tile{display:flex;gap:14px;align-items:flex-start;background:#f8fbff;border:1px solid var(--line);border-radius:14px;padding:14px;color:inherit;text-decoration:none;transition:.15s}
-  a.tile:hover,a.tile:focus-visible{background:#fff;border-color:var(--primary);box-shadow:0 6px 18px rgba(29,111,216,.16);transform:translateY(-2px);outline:none}
-  .ico{flex:0 0 44px;height:44px;border-radius:12px;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-size:22px}
-  .tile div.tx{min-width:0}
-  .tile b{display:block;font-size:15px;margin-bottom:2px}
-  .tile span.d{display:block;font-size:12.5px;color:var(--muted);line-height:1.45}
-  .badge{display:inline-block;margin-top:8px;padding:1px 9px;border-radius:99px;font-size:11.5px;background:#eef6ff;color:#1e40af;border:1px solid var(--line)}
-  .sec.guide{background:linear-gradient(90deg,#eaf3ff,#fff);}
-
-  footer{text-align:center;padding:16px;margin-top:24px;font-size:12px;color:#5b7391;border-top:1px solid #d6e4f5;background:#fff}
-
-  @media (max-width:900px){
-    .layout{grid-template-columns:1fr}
-    .board{position:static}
-    .board ul{max-height:none}
-  }
-  @media (max-width:520px){
-    header{padding:26px 16px 30px}
-    header h1{font-size:23px}
-    .grid{grid-template-columns:1fr}
-  }
+  header{background:linear-gradient(90deg,#1558b8,#2f8cf0);color:#fff;padding:28px 20px;text-align:center}
+  header h1{margin:0 0 4px;font-size:24px}
+  header p{margin:0;opacity:.9;font-size:14px}
+  main{flex:1;max-width:none;width:100%;margin:0;padding:clamp(16px,2.5vw,36px) clamp(16px,3vw,48px)}
+  h2{font-size:15px;color:var(--muted);margin:24px 0 10px;font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(clamp(260px,22vw,380px),1fr));gap:clamp(14px,1.4vw,22px)}
+  a.tile{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;color:inherit;text-decoration:none;transition:.15s}
+  a.tile:hover{border-color:var(--primary);box-shadow:0 6px 18px rgba(29,111,216,.15);transform:translateY(-2px)}
+  .ico{width:44px;height:44px;border-radius:12px;background:#dbeafe;color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:12px}
+  .tile b{display:block;font-size:17px;margin-bottom:4px}
+  .tile span{font-size:13px;color:var(--muted)}
+  .badge{display:inline-block;margin-top:10px;padding:2px 10px;border-radius:99px;font-size:12px;background:#eef6ff;color:#1e40af;border:1px solid var(--line)}
+  .layout{display:grid;grid-template-columns:clamp(320px,25vw,440px) 1fr;gap:clamp(16px,2vw,32px);align-items:stretch;min-height:calc(100vh - 250px)}
+  .menu{display:flex;flex-direction:column;gap:clamp(8px,1.2vw,20px)}
+  .menu h2{margin-top:0}
+  .top3{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(14px,1.4vw,22px)}
+  .top3 .grid{grid-template-columns:1fr}
+  .top3 a.tile,.hrblk a.tile{height:100%}
+  .blk{display:flex;flex-direction:column}.blk .grid{align-items:stretch;flex:1}
+  @media (max-width:1180px){.top3{grid-template-columns:1fr}}
+  .board{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,1.6vw,24px);display:flex;flex-direction:column;min-height:0}
+  .board[hidden]{display:none}
+  .board h3{margin:0;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .board .cnt{font-size:12px;font-weight:600;background:#dbeafe;color:#1e40af;border-radius:99px;padding:2px 10px}
+  .board .date{font-size:12px;color:var(--muted);margin:2px 0 10px}
+  .board ul{list-style:none;margin:0;padding:0;flex:1;overflow:auto;max-height:calc(100vh - 330px)}
+  .board li{padding:8px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;font-size:14px}
+  .board li small{display:block;color:var(--muted);font-size:12px}
+  .board li .part{font-size:12px;white-space:nowrap;color:#1e40af;background:#eef6ff;border:1px solid var(--line);border-radius:99px;padding:1px 8px;align-self:center}
+  .board .empty{color:var(--muted);font-size:13px;padding:8px 0}
+  @media (min-width:1500px){body{font-size:17px}.tile b{font-size:19px}.tile span{font-size:14.5px}.board li{font-size:16px;padding:11px 0}.board h3{font-size:19px}}
+  @media (max-width:860px){.layout{grid-template-columns:1fr;min-height:0}.board{position:static}.board ul{max-height:none}}
+  footer{text-align:center;padding:16px;margin-top:24px;font-size:12px;color:#5b7391;border-top:1px solid #d6e4f5}
 </style>
 </head>
 <body>
@@ -79,90 +53,81 @@
 <main>
  <div class="layout">
   <aside class="board" id="board" aria-live="polite" hidden>
-    <div class="top">
-      <h3>🌴 พนักงานลาวันนี้<small id="bdate"></small></h3>
-      <div class="cnt"><b id="bcnt">0</b><span>คน</span></div>
-    </div>
+    <h3>🌴 พนักงานลาวันนี้ <span class="cnt" id="bcnt">0</span></h3>
+    <div class="date" id="bdate"></div>
     <ul id="blist"></ul>
   </aside>
-
   <div class="menu">
-   <section class="sec guide">
-    <div class="grid">
-     <a class="tile" href="guide.html">
+  <div class="top3">
+  <div class="blk"><h2>คู่มือ</h2><div class="grid">
+    <a class="tile" href="guide.html">
       <div class="ico">📖</div>
-      <div class="tx"><b>คู่มือการใช้งาน</b>
-       <span class="d">วิธีใช้ระบบแยกตามบทบาท: พนักงาน ผู้จัดการฝ่าย ฝ่ายบุคคล และผู้ดูแลระบบ</span>
-       <span class="badge">ไม่ต้องเข้าสู่ระบบ</span></div>
-     </a>
-    </div>
-   </section>
+      <b>คู่มือการใช้งาน</b>
+      <span>วิธีใช้ระบบแยกตามบทบาท: พนักงาน ผู้จัดการฝ่าย ฝ่ายบุคคล และผู้ดูแลระบบ</span><br>
+      <span class="badge">ไม่ต้องเข้าสู่ระบบ</span>
+    </a>
+  </div></div>
 
-   <section class="sec">
-    <h2>สำหรับพนักงาน</h2>
-    <div class="grid">
-     <a class="tile" href="me.html">
+  <div class="blk"><h2>สำหรับพนักงาน</h2>
+  <div class="grid">
+    <a class="tile" href="me.html">
       <div class="ico">👤</div>
-      <div class="tx"><b>การลาของฉัน</b>
-       <span class="d">ยื่นใบลา ติดตามสถานะอนุมัติ ดูสิทธิ์ วันคงเหลือ และประวัติการลาของตัวเอง</span>
-       <span class="badge">เข้าด้วยรหัสพนักงาน + วันเริ่มงาน</span></div>
-     </a>
-    </div>
-   </section>
+      <b>การลาของฉัน</b>
+      <span>ยื่นใบลา ติดตามสถานะอนุมัติ ดูสิทธิ์ วันคงเหลือ และประวัติการลาของตัวเอง</span><br>
+      <span class="badge">เข้าด้วยรหัสพนักงาน + วันเริ่มงาน</span>
+    </a>
+  </div></div>
 
-   <section class="sec">
-    <h2>สำหรับผู้จัดการฝ่าย</h2>
-    <div class="grid">
-     <a class="tile" href="manager.html">
+  <div class="blk"><h2>สำหรับผู้จัดการฝ่าย</h2>
+  <div class="grid">
+    <a class="tile" href="manager.html">
       <div class="ico">✅</div>
-      <div class="tx"><b>อนุมัติใบลา (ผู้จัดการฝ่าย)</b>
-       <span class="d">พิจารณาใบลาของพนักงานในฝ่ายที่ดูแล ก่อนส่งต่อฝ่ายบุคคล</span>
-       <span class="badge">เข้าสู่ระบบด้วยอีเมล</span></div>
-     </a>
-    </div>
-   </section>
+      <b>อนุมัติใบลา (ผู้จัดการฝ่าย)</b>
+      <span>พิจารณาใบลาของพนักงานในฝ่ายที่ดูแล ก่อนส่งต่อฝ่ายบุคคล</span><br>
+      <span class="badge">เข้าสู่ระบบด้วยอีเมล</span>
+    </a>
+  </div></div>
+  </div>
 
-   <section class="sec">
-    <h2>สำหรับ HR</h2>
-    <div class="grid">
-     <a class="tile" href="hr-approve.html">
+  <div class="blk hrblk"><h2>สำหรับ HR</h2>
+  <div class="grid">
+    <a class="tile" href="hr-approve.html">
       <div class="ico">🗂️</div>
-      <div class="tx"><b>อนุมัติใบลา (ฝ่ายบุคคล)</b>
-       <span class="d">อนุมัติขั้นสุดท้าย เมื่ออนุมัติแล้วจึงนับเป็นวันลาที่ใช้ไป</span>
-       <span class="badge">ต้องเข้าสู่ระบบ HR</span></div>
-     </a>
-     <a class="tile" href="dashboard.html">
+      <b>อนุมัติใบลา (ฝ่ายบุคคล)</b>
+      <span>อนุมัติขั้นสุดท้าย เมื่ออนุมัติแล้วจึงนับเป็นวันลาที่ใช้ไป</span><br>
+      <span class="badge">ต้องเข้าสู่ระบบ HR</span>
+    </a>
+    <a class="tile" href="dashboard.html">
       <div class="ico">📈</div>
-      <div class="tx"><b>แดชบอร์ดการลา</b>
-       <span class="d">ภาพรวมวันลารายเดือน ตามประเภท/ฝ่าย ใบลาค้างอนุมัติ ผู้ลาวันนี้</span>
-       <span class="badge">ต้องเข้าสู่ระบบ HR</span></div>
-     </a>
-     <a class="tile" href="report.html">
+      <b>แดชบอร์ดการลา</b>
+      <span>ภาพรวมวันลารายเดือน ตามประเภท/ฝ่าย ใบลาค้างอนุมัติ ผู้ลาวันนี้</span><br>
+      <span class="badge">ต้องเข้าสู่ระบบ HR</span>
+    </a>
+    <a class="tile" href="report.html">
       <div class="ico">📑</div>
-      <div class="tx"><b>รายงานการลา</b>
-       <span class="d">รายการลา สรุปรายคน/ฝ่าย สิทธิ์คงเหลือ ดาวน์โหลด CSV และพิมพ์</span>
-       <span class="badge">ต้องเข้าสู่ระบบ HR</span></div>
-     </a>
-     <a class="tile" href="summary.html">
+      <b>รายงานการลา</b>
+      <span>รายการลา สรุปรายคน/ฝ่าย สิทธิ์คงเหลือ ดาวน์โหลด CSV และพิมพ์</span><br>
+      <span class="badge">ต้องเข้าสู่ระบบ HR</span>
+    </a>
+    <a class="tile" href="summary.html">
       <div class="ico">📊</div>
-      <div class="tx"><b>สรุปการลาพนักงาน</b>
-       <span class="d">ภาพรวมวันลาคงเหลือของพนักงานทุกคน ค้นหา และดูรายละเอียดรายคน</span>
-       <span class="badge">ต้องเข้าสู่ระบบ HR</span></div>
-     </a>
-     <a class="tile" href="add-leave.html">
-      <div class="ico">📝</div>
-      <div class="tx"><b>บันทึกการลา</b>
-       <span class="d">เพิ่มรายการลาของพนักงาน รวมถึงลาครึ่งวัน/รายชั่วโมง และยกเลิกรายการ</span>
-       <span class="badge">ต้องเข้าสู่ระบบ HR</span></div>
-     </a>
-     <a class="tile" href="leave-types.html">
+      <b>สรุปการลาพนักงาน</b>
+      <span>ภาพรวมวันลาคงเหลือของพนักงานทุกคน ค้นหา และดูรายละเอียดรายคน</span><br>
+      <span class="badge">ต้องเข้าสู่ระบบ HR</span>
+    </a>
+    <a class="tile" href="leave-types.html">
       <div class="ico">⚙️</div>
-      <div class="tx"><b>จัดการประเภทการลา</b>
-       <span class="d">เพิ่ม/แก้ไขประเภทการลา กำหนดสิทธิ์ ลารายชั่วโมง และเพศที่มีสิทธิ์</span>
-       <span class="badge">ต้องเข้าสู่ระบบ HR</span></div>
-     </a>
-    </div>
-   </section>
+      <b>จัดการประเภทการลา</b>
+      <span>เพิ่ม/แก้ไขประเภทการลา กำหนดสิทธิ์ ลารายชั่วโมง และเพศที่มีสิทธิ์</span><br>
+      <span class="badge">ต้องเข้าสู่ระบบ HR</span>
+    </a>
+    <a class="tile" href="add-leave.html">
+      <div class="ico">📝</div>
+      <b>บันทึกการลา</b>
+      <span>เพิ่มรายการลาของพนักงาน รวมถึงลากิจรายชั่วโมง และยกเลิกรายการ</span><br>
+      <span class="badge">ต้องเข้าสู่ระบบ HR</span>
+    </a>
+  </div></div>
   </div>
  </div>
 </main>
@@ -177,24 +142,15 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     const { data, error } = await sb.rpc("leave_today_board");
     if (error || !data) return;           // ยังไม่ได้รัน leave_today_board.sql → ไม่แสดงบอร์ด
-    const rows = data.rows || [];
-    let ul = document.getElementById("blist");
+    const rows = data.rows || [], ul = document.getElementById("blist");
     const p = String(data.date||"").split("-");
-    document.getElementById("bdate").textContent = p.length===3 ? `วันที่ ${p[2]}/${p[1]}/${Number(p[0])+543}` : "";
-    document.getElementById("bcnt").textContent = rows.length;
-    if (!rows.length){
-      const d=document.createElement("div"); d.className="empty";
-      const i=document.createElement("i"); i.textContent="🎉";
-      d.append(i, document.createTextNode("วันนี้ไม่มีผู้ลา")); ul.replaceWith(d);
-    }
-    const initial = n => { const t=String(n||"").replace(/^\s*(นางสาว|น\.ส\.|นส\.|นาย|นาง)\s*/,""); return (t.charAt(0)||"?"); };
+    document.getElementById("bdate").textContent = p.length===3 ? `${p[2]}/${p[1]}/${Number(p[0])+543}` : "";
+    document.getElementById("bcnt").textContent = rows.length + " คน";
+    if (!rows.length){ const d=document.createElement("div"); d.className="empty"; d.textContent="วันนี้ไม่มีผู้ลา"; ul.replaceWith(d); }
     for (const r of rows){
-      const li=document.createElement("li"), av=document.createElement("div"), w=document.createElement("div"),
-            n=document.createElement("b"), s=document.createElement("small"), t=document.createElement("span");
-      av.className="av"; av.textContent=initial(r.name);
-      n.textContent=r.name; s.textContent=r.dept||""; n.title=r.name; w.className="who"; w.append(n,s);
-      t.className="part"+(/ครึ่ง/.test(r.part)?" half":/ชั่วโมง/.test(r.part)?" hr":""); t.textContent=r.part;
-      li.append(av,w,t); ul.appendChild(li);
+      const li=document.createElement("li"), w=document.createElement("div"), n=document.createElement("span"), s=document.createElement("small"), t=document.createElement("span");
+      n.textContent=r.name; s.textContent=r.dept||""; w.append(n,s);
+      t.className="part"; t.textContent=r.part; li.append(w,t); ul.appendChild(li);
     }
     document.getElementById("board").hidden=false;
   }catch(e){}
