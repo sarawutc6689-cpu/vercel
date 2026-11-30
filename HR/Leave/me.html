@@ -216,12 +216,14 @@ const ERR = {
   invalid_hours: "ลารายชั่วโมงทำได้เฉพาะลากิจ วันเดียว และไม่เกิน 8 ชั่วโมง",
   invalid_days:  "จำนวนวันลาไม่ถูกต้อง",
   invalid_half:  "ลาครึ่งวันทำได้เฉพาะวันเดียว (เลือกครึ่งเช้าหรือครึ่งบ่าย)",
+  notice_required: "ประเภทนี้ต้องยื่นล่วงหน้าอย่างน้อย",
   cross_year:    "ลาข้ามปีไม่ได้ กรุณาแยกเป็นสองใบ",
   overlap:       "ช่วงวันที่ซ้ำกับใบลาที่มีอยู่แล้ว (รออนุมัติหรืออนุมัติแล้ว)",
   not_entitled:  "ไม่มีสิทธิ์ลาประเภทนี้",
   cannot_cancel: "ยกเลิกรายการนี้ไม่ได้ (อาจอนุมัติหรือยกเลิกไปแล้ว)",
 };
 function errText(d){
+  if (d.error==="notice_required") return `${ERR.notice_required} ${d.days} วัน`;
   if (d.error==="over_quota") return `เกินสิทธิ์ที่เหลือ (สิทธิ์ ${fmt(Number(d.quota))} วัน · ใช้และรออนุมัติแล้ว ${fmt(Number(d.used))} วัน)`;
   return ERR[d.error] || ("เกิดข้อผิดพลาด: "+d.error);
 }
@@ -288,7 +290,7 @@ function render(d){
     const color = pct>=100?"var(--bad)":pct>=75?"var(--warn)":"var(--ok)";
     return `<div class="card lt">
       <h3>${esc(t.name)}${t.active?"":' <span class="muted" style="font-weight:400;font-size:12px">(ปิดใช้งานแล้ว)</span>'}</h3>
-      <div class="sub">${t.hourly?'<span class="tag">ลารายชั่วโมงได้</span>':''}</div>
+      <div class="sub">${t.hourly?'<span class="tag">ลารายชั่วโมงได้</span>':''}${t.min_notice>0?`<span class="tag">ยื่นล่วงหน้า ${t.min_notice} วัน</span>`:''}</div>
       <div class="num">${fmt(remain)} <small>/ ${fmt(quota)} วัน คงเหลือ</small></div>
       <div class="bar"><i style="width:${pct}%;background:${color}"></i></div>
       <div class="sub" style="margin-top:6px">ใช้แล้ว ${daysHours(u.approved)}${u.pending?` · รออนุมัติ ${daysHours(u.pending)}`:""}</div>
@@ -389,6 +391,11 @@ function onFormChange(){
   const e = (hourly || half) ? s : ($("fend").value || s);
   if (e < s){ box.className="info bad"; box.textContent="วันที่สิ้นสุดต้องไม่ก่อนวันที่เริ่ม"; return; }
   if (s.slice(0,4)!==e.slice(0,4)){ box.className="info bad"; box.textContent="ลาข้ามปีไม่ได้ กรุณาแยกเป็นสองใบ"; return; }
+
+  if (t?.min_notice > 0){
+    const earliest = new Date(); earliest.setHours(0,0,0,0); earliest.setDate(earliest.getDate()+Number(t.min_notice));
+    if (s < ymd(earliest)){ box.className="info bad"; box.textContent=`${t.name}ต้องยื่นล่วงหน้าอย่างน้อย ${t.min_notice} วัน — เลือกวันที่เริ่มลาตั้งแต่ ${thaiDate(ymd(earliest))} เป็นต้นไป`; return; }
+  }
 
   let days, hours = null, halfDay = null;
   if (half){
