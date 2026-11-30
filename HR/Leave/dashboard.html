@@ -69,19 +69,31 @@
   .note{font-size:12px;color:var(--muted);margin-top:8px}
   @media (max-width:520px){.rb{grid-template-columns:100px 1fr}.row2{grid-template-columns:1fr}}
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <script>
-const SUPABASE_URL      = "https://ppzdyvomrfiitahxwrwz.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBwemR5dm9tcmZpaXRhaHh3cnd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkwMjQ0MjIsImV4cCI6MjEwNDYwMDQyMn0.iArUz6swMfwhFT_1qEvCwK1B3aiCxdWt46_FBjT6_Y0";
+const SUPABASE_URL      = "https://YOUR-PROJECT.supabase.co";
+const SUPABASE_ANON_KEY = "YOUR-ANON-KEY";
 </script>
 
-<div id="login" class="card" style="display:none">
-  <h2 style="margin-top:0">เข้าสู่ระบบ HR</h2>
-  <input id="email" type="email" placeholder="อีเมล">
-  <input id="password" type="password" placeholder="รหัสผ่าน">
-  <div class="err" id="loginErr"></div>
-  <button id="loginBtn" style="width:100%">เข้าสู่ระบบ</button>
+<div id="login" style="display:none">
+  <div class="split">
+    <div class="brand">
+      <h1>แดชบอร์ดการลา</h1>
+      <p>ภาพรวมวันลารายเดือน ตามประเภท/ฝ่าย ใบลาค้างอนุมัติ</p>
+      <ul><li>กราฟวันลารายเดือนและตามฝ่าย</li><li>ใบลาค้างอนุมัติและผู้ลาวันนี้</li><li>คนที่ใช้สิทธิ์ใกล้เต็ม</li></ul>
+    </div>
+    <div class="form">
+      <h2>ฝ่ายบุคคล (HR)</h2>
+      <p style="margin:0 0 6px;font-size:14px;color:#5f7794">เข้าสู่ระบบด้วยอีเมล</p>
+      <input id="email" type="email" placeholder="อีเมล">
+      <input id="password" type="password" placeholder="รหัสผ่าน">
+      <div class="err" id="loginErr"></div>
+      <button id="loginBtn">เข้าสู่ระบบ</button>
+      <div class="links"><a class="lbtn" href="index.html"><span aria-hidden="true">←</span> กลับหน้าหลัก</a><a class="lbtn" href="guide.html#hr"><span aria-hidden="true">📖</span> คู่มือการใช้งาน</a></div>
+    </div>
+  </div>
 </div>
 
 <div id="app" style="display:none">
@@ -193,10 +205,10 @@ function niceMax(v){ if(v<=5) return 5; const p=Math.pow(10,Math.floor(Math.log1
 function drawMonth(host, vals){
   host.replaceChildren();
   if (TV.month){ host.appendChild(tableEl(["เดือน","วันลา"], vals.map((v,i)=>[HR.MONTHS[i], HR.fmt(v)]))); return; }
-  const W=720,H=250,L=44,R=8,T=14,B=28, pw=W-L-R, ph=H-T-B;
+  const W=Math.max(host.clientWidth||720,320),H=260,L=44,R=8,T=14,B=28, pw=W-L-R, ph=H-T-B;
   const max = Math.max(...vals), top = niceMax(max||1);
   const svg = document.createElementNS(SVGNS,"svg");
-  svg.setAttribute("viewBox",`0 0 ${W} ${H}`); svg.setAttribute("width","100%"); svg.setAttribute("role","img");
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`); svg.setAttribute("width",W); svg.setAttribute("height",H); svg.style.display="block"; svg.setAttribute("role","img");
   svg.setAttribute("aria-label","วันลาที่อนุมัติแล้วรายเดือน");
   const mk=(n,a)=>{const e=document.createElementNS(SVGNS,n); for(const k in a) e.setAttribute(k,a[k]); return e;};
   for(let i=0;i<=4;i++){
@@ -436,6 +448,7 @@ $("dept").onchange = render;
 document.querySelectorAll(".tv").forEach(b=>b.onclick=()=>{
   const k=b.dataset.tv; TV[k]=!TV[k]; b.textContent = TV[k]?"ดูเป็นกราฟ":"ดูเป็นตาราง"; render();
 });
+let _rt; addEventListener("resize",()=>{ clearTimeout(_rt); _rt=setTimeout(()=>{ if(LEAVES.length||EMP.list.length) try{render()}catch(e){} },200); });
 start();
 </script>
 </body>

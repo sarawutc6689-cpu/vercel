@@ -41,22 +41,34 @@
   #login input{margin-bottom:10px}
   .hide{display:none}
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 
 <script>
-const SUPABASE_URL      = "https://ppzdyvomrfiitahxwrwz.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBwemR5dm9tcmZpaXRhaHh3cnd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkwMjQ0MjIsImV4cCI6MjEwNDYwMDQyMn0.iArUz6swMfwhFT_1qEvCwK1B3aiCxdWt46_FBjT6_Y0";
+const SUPABASE_URL      = "https://YOUR-PROJECT.supabase.co";
+const SUPABASE_ANON_KEY = "YOUR-ANON-KEY";
 const T = { employees:"employees", leaves:"leave_requests", holidays:"leave_holidays" };
 const HOURS_PER_DAY = 8;
 </script>
 
-<div id="login" class="card hide">
-  <h2 style="margin-top:0">เข้าสู่ระบบ HR</h2>
-  <input id="email" type="email" placeholder="อีเมล">
-  <input id="password" type="password" placeholder="รหัสผ่าน">
-  <div class="msg err" id="loginErr"></div>
-  <button id="loginBtn" style="width:100%">เข้าสู่ระบบ</button>
+<div id="login" class="hide">
+  <div class="split">
+    <div class="brand">
+      <h1>บันทึกการลา</h1>
+      <p>เพิ่มรายการลาแทนพนักงาน รวมครึ่งวัน/รายชั่วโมง และยกเลิกรายการ</p>
+      <ul><li>เลือกพนักงานและประเภทการลา</li><li>ตรวจสิทธิ์คงเหลือก่อนบันทึก</li><li>ยกเลิกรายการที่บันทึกผิดได้</li></ul>
+    </div>
+    <div class="form">
+      <h2>ฝ่ายบุคคล (HR)</h2>
+      <p style="margin:0 0 6px;font-size:14px;color:#5f7794">เข้าสู่ระบบด้วยอีเมล</p>
+      <input id="email" type="email" placeholder="อีเมล">
+      <input id="password" type="password" placeholder="รหัสผ่าน">
+      <div class="msg err" id="loginErr"></div>
+      <button id="loginBtn">เข้าสู่ระบบ</button>
+      <div class="links"><a class="lbtn" href="index.html"><span aria-hidden="true">←</span> กลับหน้าหลัก</a><a class="lbtn" href="guide.html#hr"><span aria-hidden="true">📖</span> คู่มือการใช้งาน</a></div>
+    </div>
+  </div>
 </div>
 
 <div id="app" class="hide">

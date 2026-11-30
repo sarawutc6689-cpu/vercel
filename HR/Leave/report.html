@@ -41,18 +41,30 @@
   .pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:8px;font-size:13px}
   @media print{header,.filters,.tabs,.pager,button,footer{display:none!important}.wrap{max-height:none;overflow:visible}body{background:#fff}.card{border:0;padding:0}th{position:static}}
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <script>
-const SUPABASE_URL      = "https://ppzdyvomrfiitahxwrwz.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBwemR5dm9tcmZpaXRhaHh3cnd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkwMjQ0MjIsImV4cCI6MjEwNDYwMDQyMn0.iArUz6swMfwhFT_1qEvCwK1B3aiCxdWt46_FBjT6_Y0";
+const SUPABASE_URL      = "https://YOUR-PROJECT.supabase.co";
+const SUPABASE_ANON_KEY = "YOUR-ANON-KEY";
 </script>
-<div id="login" class="card" style="display:none">
-  <h2 style="margin-top:0">เข้าสู่ระบบ HR</h2>
-  <input id="email" type="email" placeholder="อีเมล">
-  <input id="password" type="password" placeholder="รหัสผ่าน">
-  <div class="err" id="loginErr"></div>
-  <button id="loginBtn" style="width:100%">เข้าสู่ระบบ</button>
+<div id="login" style="display:none">
+  <div class="split">
+    <div class="brand">
+      <h1>รายงานการลา</h1>
+      <p>รายการลา สรุปรายคน/ฝ่าย สิทธิ์คงเหลือ ดาวน์โหลด CSV</p>
+      <ul><li>กรองตามปี เดือน ฝ่าย ประเภท</li><li>สรุปรายคนและรายฝ่าย</li><li>ดาวน์โหลด CSV และพิมพ์</li></ul>
+    </div>
+    <div class="form">
+      <h2>ฝ่ายบุคคล (HR)</h2>
+      <p style="margin:0 0 6px;font-size:14px;color:#5f7794">เข้าสู่ระบบด้วยอีเมล</p>
+      <input id="email" type="email" placeholder="อีเมล">
+      <input id="password" type="password" placeholder="รหัสผ่าน">
+      <div class="err" id="loginErr"></div>
+      <button id="loginBtn">เข้าสู่ระบบ</button>
+      <div class="links"><a class="lbtn" href="index.html"><span aria-hidden="true">←</span> กลับหน้าหลัก</a><a class="lbtn" href="guide.html#hr"><span aria-hidden="true">📖</span> คู่มือการใช้งาน</a></div>
+    </div>
+  </div>
 </div>
 
 <div id="app" style="display:none">
