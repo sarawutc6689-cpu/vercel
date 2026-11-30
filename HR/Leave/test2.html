@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ระบบลาออนไลน์</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{--bg:#fff;--soft:#f5f8fc;--text:#14283f;--muted:#6b7f95;--line:#e4ebf3;--primary:#1d6fd8;--primary-soft:#eaf2fd}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;line-height:1.5}
+  a{color:inherit;text-decoration:none}
+
+  .top{border-bottom:1px solid var(--line)}
+  .top .in{max-width:1080px;margin:0 auto;padding:18px 24px;display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+  .brand{font-size:20px;font-weight:700;display:flex;align-items:center;gap:10px}
+  .brand i{width:10px;height:10px;border-radius:3px;background:var(--primary);display:inline-block}
+  .tag{color:var(--muted);font-size:13px;flex:1}
+  .top a.guide{font-size:14px;color:var(--primary);font-weight:600}
+  .top a.guide:hover{text-decoration:underline}
+
+  main{flex:1;max-width:1080px;width:100%;margin:0 auto;padding:36px 24px 24px}
+  .layout{display:grid;grid-template-columns:300px 1fr;gap:56px;align-items:start}
+
+  /* ---------- บอร์ดลาวันนี้ ---------- */
+  .board{position:sticky;top:24px}
+  .board .hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .eyebrow{font-size:12px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+  .board h3{margin:2px 0 0;font-size:16px;font-weight:600}
+  .board .num{font-size:44px;font-weight:700;line-height:1;color:var(--primary)}
+  .board .date{font-size:12.5px;color:var(--muted);margin:2px 0 14px}
+  .board ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line);max-height:58vh;overflow:auto}
+  .board li{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .dot{flex:0 0 8px;height:8px;border-radius:50%;background:var(--primary)}
+  .dot.half{background:#f0a020}.dot.hr{background:#2fa66a}
+  .who{flex:1;min-width:0}
+  .who b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .who small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .part{font-size:12px;color:var(--muted);white-space:nowrap}
+  .board .empty{color:var(--muted);font-size:14px;padding:18px 0;border-top:1px solid var(--line)}
+
+  /* ---------- เมนู ---------- */
+  .group{margin-bottom:32px}
+  .group h2{margin:0 0 4px;font-size:12px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;font-weight:600}
+  .row{display:flex;align-items:center;gap:16px;padding:14px 4px;border-bottom:1px solid var(--line);transition:.15s}
+  .group h2 + .row{border-top:1px solid var(--line)}
+  .row:hover,.row:focus-visible{background:var(--soft);outline:none}
+  .row .ico{flex:0 0 40px;height:40px;border-radius:10px;background:var(--primary-soft);display:flex;align-items:center;justify-content:center;font-size:19px}
+  .row .tx{flex:1;min-width:0}
+  .row b{display:block;font-size:15px;font-weight:600}
+  .row span.d{display:block;font-size:13px;color:var(--muted)}
+  .row .lock{font-size:11.5px;color:var(--muted);white-space:nowrap;border:1px solid var(--line);border-radius:99px;padding:1px 10px}
+  .row .go{color:var(--muted);font-size:18px;transition:.15s}
+  .row:hover .go{color:var(--primary);transform:translateX(3px)}
+
+  footer{text-align:center;padding:18px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr;gap:32px}
+    .board{position:static}.board ul{max-height:none}
+  }
+  @media (max-width:560px){
+    .top .in,main{padding-left:16px;padding-right:16px}
+    .row .lock{display:none}
+    .tag{flex-basis:100%;order:3}
+  }
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <div class="brand"><i></i>ระบบลาออนไลน์</div>
+  <div class="tag">สิทธิ์ลา วันลาที่ใช้ไป และวันลาคงเหลือของพนักงาน</div>
+  <a class="guide" href="guide.html">คู่มือการใช้งาน →</a>
+</div></div>
+
+<main>
+ <div class="layout">
+  <aside class="board" id="board" aria-live="polite" hidden>
+    <div class="hd">
+      <div><div class="eyebrow">วันนี้</div><h3>พนักงานที่ลา</h3></div>
+      <div class="num" id="bcnt">0</div>
+    </div>
+    <div class="date" id="bdate"></div>
+    <ul id="blist"></ul>
+  </aside>
+
+  <div class="menu">
+   <section class="group">
+    <h2>พนักงาน</h2>
+    <a class="row" href="me.html"><div class="ico">👤</div><div class="tx"><b>การลาของฉัน</b><span class="d">ยื่นใบลา ติดตามสถานะ ดูสิทธิ์และวันคงเหลือ</span></div><span class="lock">รหัสพนักงาน + วันเริ่มงาน</span><span class="go">›</span></a>
+   </section>
+
+   <section class="group">
+    <h2>ผู้จัดการฝ่าย</h2>
+    <a class="row" href="manager.html"><div class="ico">✅</div><div class="tx"><b>อนุมัติใบลา (ผู้จัดการฝ่าย)</b><span class="d">พิจารณาใบลาของพนักงานในฝ่ายที่ดูแล ก่อนส่งต่อฝ่ายบุคคล</span></div><span class="lock">อีเมล</span><span class="go">›</span></a>
+   </section>
+
+   <section class="group">
+    <h2>ฝ่ายบุคคล (HR)</h2>
+    <a class="row" href="hr-approve.html"><div class="ico">🗂️</div><div class="tx"><b>อนุมัติใบลา (ฝ่ายบุคคล)</b><span class="d">อนุมัติขั้นสุดท้าย แล้วจึงนับเป็นวันลาที่ใช้ไป</span></div><span class="lock">HR</span><span class="go">›</span></a>
+    <a class="row" href="dashboard.html"><div class="ico">📈</div><div class="tx"><b>แดชบอร์ดการลา</b><span class="d">ภาพรวมรายเดือน ตามประเภท/ฝ่าย ใบลาค้างอนุมัติ</span></div><span class="lock">HR</span><span class="go">›</span></a>
+    <a class="row" href="report.html"><div class="ico">📑</div><div class="tx"><b>รายงานการลา</b><span class="d">รายการ สรุปรายคน/ฝ่าย สิทธิ์คงเหลือ ดาวน์โหลด CSV</span></div><span class="lock">HR</span><span class="go">›</span></a>
+    <a class="row" href="summary.html"><div class="ico">📊</div><div class="tx"><b>สรุปการลาพนักงาน</b><span class="d">วันลาคงเหลือของทุกคน ค้นหา และดูรายละเอียดรายคน</span></div><span class="lock">HR</span><span class="go">›</span></a>
+    <a class="row" href="add-leave.html"><div class="ico">📝</div><div class="tx"><b>บันทึกการลา</b><span class="d">เพิ่มรายการลาแทนพนักงาน รวมครึ่งวัน/รายชั่วโมง และยกเลิกรายการ</span></div><span class="lock">HR</span><span class="go">›</span></a>
+    <a class="row" href="leave-types.html"><div class="ico">⚙️</div><div class="tx"><b>จัดการประเภทการลา</b><span class="d">เพิ่ม/แก้ไขประเภท กำหนดสิทธิ์ ลารายชั่วโมง และเพศที่มีสิทธิ์</span></div><span class="lock">HR</span><span class="go">›</span></a>
+   </section>
+  </div>
+ </div>
+</main>
+
+<script>
+// ใส่ค่าเดียวกับหน้าอื่น (ใช้ anon key เท่านั้น) — ถ้ายังไม่ใส่ บอร์ดจะซ่อนอยู่
+const SUPABASE_URL      = "https://ppzdyvomrfiitahxwrwz.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBwemR5dm9tcmZpaXRhaHh3cnd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkwMjQ0MjIsImV4cCI6MjEwNDYwMDQyMn0.iArUz6swMfwhFT_1qEvCwK1B3aiCxdWt46_FBjT6_Y0";
+(async function(){
+  if (!window.supabase || SUPABASE_URL.includes("YOUR-PROJECT")) return;
+  try{
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const { data, error } = await sb.rpc("leave_today_board");
+    if (error || !data) return;           // ยังไม่ได้รัน leave_today_board.sql → ไม่แสดงบอร์ด
+    const rows = data.rows || [];
+    const ul = document.getElementById("blist");
+    const p = String(data.date||"").split("-");
+    document.getElementById("bdate").textContent = p.length===3 ? `${p[2]}/${p[1]}/${Number(p[0])+543}` : "";
+    document.getElementById("bcnt").textContent = rows.length;
+    if (!rows.length){
+      const d=document.createElement("div"); d.className="empty"; d.textContent="วันนี้ไม่มีผู้ลา"; ul.replaceWith(d);
+    }
+    for (const r of rows){
+      const li=document.createElement("li"), dot=document.createElement("span"), w=document.createElement("div"),
+            n=document.createElement("b"), s=document.createElement("small"), t=document.createElement("span");
+      dot.className="dot"+(/ครึ่ง/.test(r.part)?" half":/ชั่วโมง/.test(r.part)?" hr":"");
+      n.textContent=r.name; n.title=r.name; s.textContent=r.dept||""; w.className="who"; w.append(n,s);
+      t.className="part"; t.textContent=r.part;
+      li.append(dot,w,t); ul.appendChild(li);
+    }
+    document.getElementById("board").hidden=false;
+  }catch(e){}
+})();
+</script>
+<footer>ระบบลาออนไลน์ | ใช้ภายในบริษัทเท่านั้น | พัฒนาโดย Sarawut.C</footer>
+</body>
+</html>
