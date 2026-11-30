@@ -39,7 +39,10 @@
   .split .form input{width:100%;margin:10px 0 0;padding:13px 14px}
   .split .form button{width:100%;margin-top:14px;padding:13px}
   .err{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
-  .links{font-size:13px;text-align:center;margin:18px 0 0}
+  .links{display:flex;gap:10px;margin-top:18px}
+  .lbtn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--primary);font-size:14px;font-weight:600;transition:.15s}
+  .lbtn:hover,.lbtn:focus-visible{background:var(--soft);border-color:var(--primary);transform:translateY(-1px);box-shadow:0 4px 12px rgba(29,111,216,.14);outline:none}
+  @media (max-width:420px){.links{flex-direction:column}}
 
   /* ---------- แถบบน ---------- */
   .bar-top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
@@ -123,7 +126,7 @@ const COUNT_SAT = true;    // true = นับวันเสาร์เป็�
       <div class="err" id="err"></div>
       <button id="loginBtn">เข้าสู่ระบบ</button>
       <p class="muted" style="font-size:12px;margin:12px 0 0">รหัสผ่าน = วัน/เดือน/ปี พ.ศ. ที่เริ่มงาน ต่อกันไม่มีเครื่องหมาย</p>
-      <p class="links"><a href="index.html">← กลับหน้าหลัก</a> &nbsp;·&nbsp; <a href="guide.html#employee">คู่มือการใช้งาน</a></p>
+      <div class="links"><a class="lbtn" href="index.html"><span aria-hidden="true">←</span> กลับหน้าหลัก</a><a class="lbtn" href="guide.html#employee"><span aria-hidden="true">📖</span> คู่มือการใช้งาน</a></div>
     </div>
   </div>
 </div>
