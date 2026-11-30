@@ -263,10 +263,11 @@ function render(d){
     `รหัส ${d.code}${d.department?` · ${d.department}`:""} · เริ่มงาน ${thaiDate(d.hire)} · อายุงาน ${tenureText(months)} · ปี ${d.year+543}`;
 
   const ys = $("year");
-  if (!ys.options.length){
-    for (let y=now.getFullYear(); y>=now.getFullYear()-3; y--)
-      ys.insertAdjacentHTML("beforeend", `<option value="${y}">${y+543}</option>`);
-  }
+  // ปีที่เลือกได้: ปีปัจจุบัน ย้อนไปถึงปีที่เริ่มงาน (ไม่เกิน 5 ปี) และปีที่เปิดดูอยู่ (เช่น ยื่นลาล่วงหน้าข้ามปี)
+  const hireY = d.hire ? Number(String(d.hire).slice(0,4)) : now.getFullYear();
+  const lo = Math.max(hireY, now.getFullYear()-4), hi = Math.max(now.getFullYear(), d.year);
+  ys.replaceChildren();
+  for (let y=hi; y>=Math.min(lo, d.year); y--) ys.add(new Option(y+543, y));
   ys.value = d.year;
 
   const types = d.types || [];
