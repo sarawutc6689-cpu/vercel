@@ -7,39 +7,84 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="ui.js"></script>
 <style>
-  :root{--bg:#eaf3fd;--card:#fff;--text:#1e3a5f;--muted:#5b7391;--line:#d6e4f5;--primary:#1d6fd8;--ok:#16a34a;--warn:#f59e0b;--bad:#dc2626}
+  :root{--bg:#eef4fc;--card:#fff;--text:#1b3556;--muted:#5f7794;--line:#dce7f5;--primary:#1d6fd8;--primary-d:#1558b8;--soft:#eaf2fd;--ok:#16a34a;--warn:#f59e0b;--bad:#dc2626}
   *{box-sizing:border-box}
-  body{margin:0;font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif;background:var(--bg);color:var(--text)}
-  header{background:linear-gradient(90deg,#1558b8,#2f8cf0);color:#fff;padding:14px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-  header h1{font-size:18px;margin:0;flex:1}
-  header a{color:#fff;text-decoration:none;font-size:14px}
-  main{max-width:900px;margin:0 auto;padding:16px}
-  input,textarea,button{font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff}
-  button{background:var(--primary);color:#fff;border:0;cursor:pointer}
-  button.ghost{background:#fff;color:var(--text);border:1px solid var(--line)}
-  button.ok{background:var(--ok)} button.no{background:var(--bad)}
-  button.small{padding:5px 12px;font-size:13px}
-  button:disabled{opacity:.6}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
-  .tabs{display:flex;gap:8px;margin-bottom:14px}
-  .tabs button{background:#fff;color:var(--text);border:1px solid var(--line)}
-  .tabs button.on{background:var(--primary);color:#fff;border-color:var(--primary)}
-  .head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  body{margin:0;font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;line-height:1.5}
+  input,textarea,button{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--text)}
+  input:focus,textarea:focus{outline:2px solid #b9d6fb;border-color:var(--primary)}
+  button{background:var(--primary);color:#fff;border:0;cursor:pointer;font-weight:600}
+  button:hover{background:var(--primary-d)}
+  button.ghost{background:#fff;color:var(--text);border:1px solid var(--line);font-weight:500}
+  button.ghost:hover{background:var(--soft)}
+  button.ok{background:var(--ok)} button.ok:hover{background:#12873c}
+  button.no{background:var(--bad)} button.no:hover{background:#b91c1c}
+  button.small{padding:7px 16px;font-size:14px}
+  button:disabled{opacity:.6;cursor:default}
+  a{color:var(--primary);text-decoration:none}
   .muted{color:var(--muted)}
-  .tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px}
+  .hide{display:none}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,1.6vw,24px);box-shadow:0 4px 14px rgba(29,80,160,.06)}
+
+  /* ---------- เข้าสู่ระบบ ---------- */
+  #login{flex:1;min-height:100vh}
+  .split{display:grid;grid-template-columns:minmax(320px,1.1fr) minmax(360px,1fr);min-height:100vh}
+  .split .brand{background:linear-gradient(135deg,#12489f,#1d6fd8 60%,#3b9bf5);color:#fff;padding:clamp(28px,5vw,72px);display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
+  .split .brand::after{content:"";position:absolute;width:420px;height:420px;border-radius:50%;background:rgba(255,255,255,.07);right:-140px;bottom:-140px}
+  .split .brand h1{font-size:clamp(28px,3.2vw,44px);margin:0 0 10px}
+  .split .brand p{margin:0;opacity:.92;font-size:clamp(14px,1.2vw,18px);max-width:420px}
+  .split .brand ul{margin:28px 0 0;padding:0;list-style:none;display:grid;gap:10px;font-size:15px;position:relative;z-index:1}
+  .split .brand li::before{content:"✓";display:inline-block;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.2);text-align:center;line-height:22px;font-size:13px;margin-right:10px}
+  .split .form{display:flex;flex-direction:column;justify-content:center;padding:clamp(28px,5vw,72px);max-width:560px;width:100%;margin:0 auto}
+  .split .form h2{margin:0 0 4px;font-size:24px}
+  .split .form input{width:100%;margin:10px 0 0;padding:13px 14px}
+  .split .form button#loginBtn{width:100%;margin-top:14px;padding:13px}
+  .err{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
+  .links{display:flex;gap:10px;margin-top:18px}
+  .lbtn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--primary);font-size:14px;font-weight:600;transition:.15s}
+  .lbtn:hover,.lbtn:focus-visible{background:var(--soft);border-color:var(--primary);transform:translateY(-1px);box-shadow:0 4px 12px rgba(29,111,216,.14);outline:none}
+  @media (max-width:420px){.links{flex-direction:column}}
+
+  /* ---------- แถบบน ---------- */
+  .bar-top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .bar-top .in{padding:12px clamp(16px,3vw,48px);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .who{display:flex;align-items:center;gap:14px;flex:1;min-width:240px}
+  .avatar{flex:0 0 46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#1d6fd8,#3b9bf5);color:#fff;font-weight:700;font-size:19px;display:flex;align-items:center;justify-content:center;text-transform:uppercase}
+  .who b{display:block;font-size:18px;line-height:1.25}
+  .who span{font-size:13px;color:var(--muted)}
+  .tools{display:flex;gap:8px;align-items:center}
+  .tools a{font-size:14px;margin-right:6px}
+
+  #app{flex:1}
+  main{padding:clamp(16px,2vw,32px) clamp(16px,3vw,48px)}
+  .tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+  .tabs button{background:#fff;color:var(--text);border:1px solid var(--line);font-weight:500}
+  .tabs button:hover{background:var(--soft)}
+  .tabs button.on{background:var(--primary);color:#fff;border-color:var(--primary);font-weight:600}
+  #list{display:grid;grid-template-columns:repeat(auto-fit,minmax(clamp(340px,30vw,520px),1fr));gap:clamp(12px,1.4vw,22px);align-items:start}
+  #list>.card.muted,#list>.card.err,#list>div.muted{grid-column:1/-1}
+  .head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-start}
+  .tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px}
   .st-approved,.st-pending_hr{background:#dcfce7;color:#166534}
   .st-pending_manager,.st-pending{background:#fef3c7;color:#92400e}
   .st-rejected,.st-cancelled{background:#fee2e2;color:#991b1b}
-  .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 16px;margin:10px 0;font-size:14px}
+  .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;margin:12px 0;font-size:14px;padding:12px;background:#f7faff;border-radius:10px}
   .kv small{display:block;color:var(--muted);font-size:12px}
-  .warnbox{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0}
-  .act{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;margin-top:10px}
+  .warnbox{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px 10px;font-size:13px;margin:8px 0}
+  .act{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;margin-top:12px}
   .act textarea{flex:1;min-width:200px}
-  .note{font-size:13px;margin-top:6px}
-  #login{max-width:340px;margin:80px auto}
-  #login input{width:100%;margin-bottom:10px}
-  .err{color:var(--bad);font-size:13px;min-height:18px;margin-bottom:6px}
-  .hide{display:none}
+  .note{font-size:13px;margin-top:8px;color:var(--muted)}
+
+  footer{text-align:center;padding:16px;font-size:12px;color:#5b7391;border-top:1px solid #d6e4f5;background:#fff}
+
+  @media (max-width:820px){
+    .split{grid-template-columns:1fr}
+    .split .brand{min-height:0;padding:28px 20px}
+    .split .brand ul{display:none}
+    .split .form{padding:24px 20px}
+    #login{min-height:0}
+    #list{grid-template-columns:1fr}
+  }
+  @media (min-width:1600px){body{font-size:17px}.kv{font-size:15px}}
 </style>
 </head>
 <body>
@@ -49,24 +94,38 @@ const SUPABASE_URL      = "https://ppzdyvomrfiitahxwrwz.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBwemR5dm9tcmZpaXRhaHh3cnd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkwMjQ0MjIsImV4cCI6MjEwNDYwMDQyMn0.iArUz6swMfwhFT_1qEvCwK1B3aiCxdWt46_FBjT6_Y0";
 </script>
 
-<div id="login" class="card">
-  <h2 style="margin-top:0">ผู้จัดการฝ่าย — เข้าสู่ระบบ</h2>
-  <input id="email" type="email" placeholder="อีเมล" autocomplete="username">
-  <input id="password" type="password" placeholder="รหัสผ่าน" autocomplete="current-password">
-  <div class="err" id="loginErr"></div>
-  <button id="loginBtn" style="width:100%">เข้าสู่ระบบ</button>
-  <p style="font-size:13px;text-align:center;margin:12px 0 0"><a href="index.html" style="color:var(--primary);text-decoration:none">← กลับหน้าหลัก</a> &nbsp;·&nbsp; <a href="guide.html#manager" style="color:var(--primary);text-decoration:none">คู่มือการใช้งาน</a></p>
+<div id="login">
+  <div class="split">
+    <div class="brand">
+      <h1>อนุมัติใบลา</h1>
+      <p>สำหรับผู้จัดการฝ่าย พิจารณาใบลาของพนักงานในฝ่ายที่ดูแล ก่อนส่งต่อฝ่ายบุคคล</p>
+      <ul><li>ดูใบลาที่รออนุมัติของฝ่ายคุณ</li><li>ตรวจสิทธิ์คงเหลือก่อนอนุมัติ</li><li>ดูประวัติใบลาที่ตัดสินแล้ว</li></ul>
+    </div>
+    <div class="form">
+      <h2>ผู้จัดการฝ่าย</h2>
+      <p class="muted" style="margin:0 0 6px;font-size:14px">เข้าสู่ระบบด้วยอีเมล</p>
+      <input id="email" type="email" placeholder="อีเมล" autocomplete="username">
+      <input id="password" type="password" placeholder="รหัสผ่าน" autocomplete="current-password">
+      <div class="err" id="loginErr"></div>
+      <button id="loginBtn">เข้าสู่ระบบ</button>
+      <div class="links"><a class="lbtn" href="index.html"><span aria-hidden="true">←</span> กลับหน้าหลัก</a><a class="lbtn" href="guide.html#manager"><span aria-hidden="true">📖</span> คู่มือการใช้งาน</a></div>
+    </div>
+  </div>
 </div>
 
 <div id="app" class="hide">
-  <header>
-    <h1>อนุมัติใบลา — ผู้จัดการฝ่าย</h1>
-    <a href="index.html">หน้าหลัก</a>
-    <a href="guide.html#manager">คู่มือ</a>
-    <button class="ghost small" id="logout">ออกจากระบบ</button>
-  </header>
+  <div class="bar-top"><div class="in">
+    <div class="who">
+      <div class="avatar" id="avatar">M</div>
+      <div><b>อนุมัติใบลา — ผู้จัดการฝ่าย</b><span id="who"></span></div>
+    </div>
+    <div class="tools">
+      <a href="index.html">หน้าหลัก</a>
+      <a href="guide.html#manager">คู่มือ</a>
+      <button class="ghost small" id="logout">ออกจากระบบ</button>
+    </div>
+  </div></div>
   <main>
-    <div class="muted" style="margin-bottom:10px;font-size:14px" id="who"></div>
     <div class="tabs">
       <button id="tabPending" class="on">รออนุมัติ <span id="cnt"></span></button>
       <button id="tabHistory">ประวัติที่ตัดสินแล้ว</button>
@@ -110,6 +169,7 @@ async function load(){
   if (error) { $("list").innerHTML = `<div class="card err">โหลดไม่สำเร็จ: ${esc(error.message)}<br>(ตรวจว่ารัน approval_flow.sql แล้ว)</div>`; return; }
   if (data.error) { $("list").innerHTML = `<div class="card err">${esc(ERR[data.error]||data.error)}<br>เข้าสู่ระบบในชื่อ ${esc((await sb.auth.getUser()).data.user?.email||"")}</div>`; return; }
   $("who").textContent = `${data.email} · ฝ่ายที่ดูแล: ${data.divisions||"-"}`;
+  $("avatar").textContent = String(data.email||"M").charAt(0);
   if (VIEW==="pending") $("cnt").textContent = data.rows.length ? `(${data.rows.length})` : "";
   render(data.rows);
 }
@@ -118,7 +178,7 @@ function render(rows){
   ROWS = rows;
   if (!rows.length){ $("list").innerHTML = `<div class="card muted">${VIEW==="pending"?"ไม่มีใบลารออนุมัติ":"ยังไม่มีประวัติ"}</div>`; return; }
   $("list").innerHTML = rows.map(r=>{
-    const qty = r.hours ? `${fmt(Number(r.hours))} ชม. (${fmt(Number(r.days))} วัน)` : daysHours(Number(r.days));
+    const qty = r.half_day ? `ครึ่งวัน (${r.half_day==="AM"?"เช้า":"บ่าย"})` : r.hours ? `${fmt(Number(r.hours))} ชม. (${fmt(Number(r.days))} วัน)` : daysHours(Number(r.days));
     const quota = r.quota==null ? null : Number(r.quota);
     const after = quota==null ? null : quota - Number(r.used_other) - Number(r.days);
     const warn = quota==null ? `<div class="warnbox">⚠ พนักงานไม่มีสิทธิ์ลาประเภทนี้</div>`
@@ -156,7 +216,7 @@ function leaveRows(r){
     ["พนักงาน", r.full_name || r.employee_code],
     ["ประเภท", TYPE_NAME[r.leave_type] || r.leave_type],
     ["วันที่ลา", thaiDate(r.start_date) + (r.end_date!==r.start_date ? " – "+thaiDate(r.end_date) : "")],
-    ["จำนวน", r.hours ? `${fmt(Number(r.hours))} ชม.` : daysHours(Number(r.days))]
+    ["จำนวน", r.half_day ? `ครึ่งวัน (${r.half_day==="AM"?"เช้า":"บ่าย"})` : r.hours ? `${fmt(Number(r.hours))} ชม.` : daysHours(Number(r.days))]
   ];
 }
 
