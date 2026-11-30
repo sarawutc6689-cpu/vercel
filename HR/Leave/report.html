@@ -225,7 +225,7 @@ async function start(){
   $("login").style.display=session?"none":"block"; $("app").style.display=session?"block":"none";
   if(session){
     if(!$("year").options.length){
-      const y=new Date().getFullYear(); for(let i=y;i>=y-4;i--) $("year").add(new Option(i+543,i+543));
+      await HR.fillYears(sb,$("year"),{valueBE:true});
       HR.MONTHS.forEach((m,i)=>{ $("m1").add(new Option(m,i+1)); $("m2").add(new Option(m,i+1)); }); $("m2").value=12;
       $("tabs").replaceChildren(...TABS.map(([k,l])=>{ const b=document.createElement("button"); b.textContent=l; b.dataset.t=k;
         b.onclick=()=>{TAB=k;SORT={col:null,dir:1};PAGE=0;render();}; return b; }));
