@@ -170,7 +170,7 @@ async function load(){
   TYPES = data;
   $("tbl").innerHTML = `<thead><tr><th>ชื่อ</th><th>สิทธิ์</th><th>ผู้มีสิทธิ์</th><th>รายชั่วโมง</th><th>ล่วงหน้า</th><th>สถานะ</th><th></th></tr></thead><tbody>${
     TYPES.map(t=>`<tr>
-      <td><b>${esc(t.name)}</b><div class="muted" style="font-size:12px"><code>${esc(t.code)}</code></div></td>
+      <td><b>${esc(t.name)}</b></td>
       <td>${esc(quotaText(t))}</td>
       <td>${esc(GENDER_TH[t.gender]||t.gender)}</td>
       <td>${t.hourly_allowed?'<span class="tag">ได้</span>':'<span class="muted">-</span>'}</td>
