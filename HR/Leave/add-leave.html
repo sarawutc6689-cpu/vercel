@@ -353,10 +353,18 @@ function calcDays(){
   }
   const r = key && CUR ? remainOf(key) : null;
   const after = r ? r.remain - days : null;
+  let late = null;
+  const nt = TYPE[key], need = Number(nt?.min_notice_days)||0;
+  if (need > 0){
+    const earliest = new Date(); earliest.setHours(0,0,0,0); earliest.setDate(earliest.getDate()+need);
+    if (s < ymd(earliest)) late = { need, earliest: ymd(earliest) };
+  }
   box.className = "info" + (after!=null && after<0 ? " warn" : "");
   box.innerHTML = `จำนวนที่ลา: <b>${half?`ครึ่งวัน (${halfDay==="AM"?"เช้า":"บ่าย"}) = 0.5 วัน`:hourly?`${fmt(hours)} ชม. (${fmt(days)} วัน)`:daysHours(days)}</b>` +
-    (r ? `<br>คงเหลือก่อนลา ${fmt(r.remain)} วัน → หลังลา <b>${fmt(after)}</b> วัน${after<0?" ⚠ เกินสิทธิ์":""}` : "");
-  CALC = { days, hours, half:halfDay, start:s, end:e, over: after!=null && after<0 };
+    (r ? `<br>คงเหลือก่อนลา ${fmt(r.remain)} วัน → หลังลา <b>${fmt(after)}</b> วัน${after<0?" ⚠ เกินสิทธิ์":""}` : "") +
+    (late ? `<br>⚠ ${esc(nt.name)}ต้องยื่นล่วงหน้า ${late.need} วัน (ควรเริ่มลาตั้งแต่ ${thaiDate(late.earliest)}) — HR บันทึกได้โดยกดยืนยันข้ามเงื่อนไข` : "");
+  if (late) box.className = "info warn";
+  CALC = { days, hours, half:halfDay, start:s, end:e, over: after!=null && after<0, late };
 }
 
 /* ---------- บันทึก ---------- */
@@ -368,6 +376,7 @@ async function save(){
   if (!$("start").value) return setMsg("เลือกวันที่เริ่มลา","err");
   calcDays();
   if (!CALC) return setMsg("ตรวจสอบวันที่/จำนวนชั่วโมงอีกครั้ง","err");
+  if (CALC.late && !await uiConfirm({ title:"ไม่ถึงกำหนดยื่นล่วงหน้า", message:`${TYPE[$("type").value].name}ต้องยื่นล่วงหน้าอย่างน้อย ${CALC.late.need} วัน แต่วันที่เริ่มลาเร็วกว่านั้น ต้องการบันทึกต่อ (ข้ามเงื่อนไข) หรือไม่?`, rows:[["พนักงาน", CUR.name], ["เริ่มลา", thaiDate(CALC.start)]], okText:"บันทึกต่อ", cancelText:"กลับไปแก้ไข", tone:"warn" })) return;
   if (CALC.over && !await uiConfirm({ title:"ลาเกินสิทธิ์คงเหลือ", message:"จำนวนวันลาเกินสิทธิ์ที่เหลืออยู่ ต้องการบันทึกต่อหรือไม่?", rows:[["พนักงาน", CUR.name], ["จำนวนที่ลา", CALC.half ? "ครึ่งวัน" : CALC.hours!=null ? `${fmt(CALC.hours)} ชม.` : daysHours(CALC.days)]], okText:"บันทึกต่อ", cancelText:"กลับไปแก้ไข", tone:"warn" })) return;
   if (CALC.start.slice(0,4) !== CALC.end.slice(0,4))
     return setMsg("ช่วงลาข้ามปี กรุณาแยกบันทึกเป็นสองรายการ","err");
