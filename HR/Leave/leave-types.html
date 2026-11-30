@@ -126,6 +126,11 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
       </div>
 
       <div class="row">
+        <div><label>ต้องยื่นล่วงหน้า (วัน)</label><input id="fnotice" type="number" min="0" step="1" value="0">
+          <div class="muted" style="font-size:12px;margin-top:4px">0 = ไม่กำหนด · เช่น 7 = วันที่เริ่มลาต้องห่างจากวันที่ยื่นอย่างน้อย 7 วัน</div></div>
+      </div>
+
+      <div class="row">
         <label class="chk"><input type="checkbox" id="fhourly"> ลารายชั่วโมงได้ (8 ชม. = 1 วัน)</label>
         <label class="chk"><input type="checkbox" id="factive" checked> เปิดใช้งาน (ให้พนักงานยื่นลาประเภทนี้ได้)</label>
       </div>
@@ -163,12 +168,13 @@ async function load(){
   const { data, error } = await sb.from("leave_types").select("*").order("sort_order").order("created_at");
   if (error){ msg("listMsg","โหลดไม่สำเร็จ: "+error.message+" (ตรวจว่ารัน leave_types.sql แล้ว และบัญชีนี้อยู่ใน hr_users / hr_admins)","er"); return; }
   TYPES = data;
-  $("tbl").innerHTML = `<thead><tr><th>ชื่อ</th><th>สิทธิ์</th><th>ผู้มีสิทธิ์</th><th>รายชั่วโมง</th><th>สถานะ</th><th></th></tr></thead><tbody>${
+  $("tbl").innerHTML = `<thead><tr><th>ชื่อ</th><th>สิทธิ์</th><th>ผู้มีสิทธิ์</th><th>รายชั่วโมง</th><th>ล่วงหน้า</th><th>สถานะ</th><th></th></tr></thead><tbody>${
     TYPES.map(t=>`<tr>
       <td><b>${esc(t.name)}</b><div class="muted" style="font-size:12px"><code>${esc(t.code)}</code></div></td>
       <td>${esc(quotaText(t))}</td>
       <td>${esc(GENDER_TH[t.gender]||t.gender)}</td>
       <td>${t.hourly_allowed?'<span class="tag">ได้</span>':'<span class="muted">-</span>'}</td>
+      <td>${Number(t.min_notice_days)>0?esc(t.min_notice_days)+' วัน':'<span class="muted">-</span>'}</td>
       <td><span class="tag ${t.active?'on':'off'}">${t.active?'เปิดใช้งาน':'ปิดใช้งาน'}</span></td>
       <td style="white-space:nowrap"><button class="ghost small" data-edit="${esc(t.code)}">แก้ไข</button>
           <button class="ghost small" data-toggle="${esc(t.code)}">${t.active?'ปิดใช้งาน':'เปิดใช้งาน'}</button></td>
@@ -205,6 +211,7 @@ function openForm(code){
   $("fsort").value   = t?.sort_order ?? (Math.max(0, ...TYPES.map(x=>x.sort_order)) + 10);
   $("fmode").value   = t?.quota_mode || "fixed";
   $("fdays").value   = t ? Number(t.quota_days) : 0;
+  $("fnotice").value = t?.min_notice_days ?? 0;
   $("fhourly").checked = !!t?.hourly_allowed;
   $("factive").checked = t ? t.active : true;
   $("tiers").innerHTML = "";
@@ -222,7 +229,7 @@ function collect(){
 
   const mode = $("fmode").value;
   const row = { name, gender:$("fgender").value, quota_mode:mode,
-                hourly_allowed:$("fhourly").checked, active:$("factive").checked,
+                min_notice_days: Math.max(0, parseInt($("fnotice").value)||0), hourly_allowed:$("fhourly").checked, active:$("factive").checked,
                 sort_order: Number.isFinite(parseInt($("fsort").value)) ? parseInt($("fsort").value) : 100 };
   if (mode==="fixed"){
     const d = Number($("fdays").value);
