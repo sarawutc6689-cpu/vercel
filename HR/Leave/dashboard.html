@@ -429,10 +429,7 @@ async function start(){
   $("login").style.display = session?"none":"block";
   $("app").style.display = session?"block":"none";
   if(session){
-    if(!$("year").options.length){
-      const y=new Date().getFullYear();
-      for(let i=y;i>=y-4;i--) $("year").add(new Option(i+543,i+543));
-    }
+    if(!$("year").options.length) await HR.fillYears(sb,$("year"),{valueBE:true});
     load();
   }
 }
