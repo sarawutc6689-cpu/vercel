@@ -130,6 +130,31 @@
     return out;
   };
 
+
+  /* ---------- ตัวเลือกปี: ถึงปีปัจจุบันเสมอ, ปีถัดไปแสดงเมื่อมีใบลาในปีนั้น, ย้อนหลังเฉพาะปีที่มีข้อมูล ---------- */
+  HR.yearList = async function (sb) {
+    var cur = new Date().getFullYear(), lo = cur, hi = cur;
+    try {
+      var a = await sb.from("leave_requests").select("start_date").order("start_date", { ascending: true }).limit(1);
+      var b = await sb.from("leave_requests").select("start_date").order("start_date", { ascending: false }).limit(1);
+      if (!a.error && a.data && a.data[0]) lo = Math.min(lo, Number(String(a.data[0].start_date).slice(0, 4)));
+      if (!b.error && b.data && b.data[0]) hi = Math.max(hi, Number(String(b.data[0].start_date).slice(0, 4)));
+    } catch (e) {}
+    var out = [];
+    for (var y = hi; y >= lo; y--) out.push(y);
+    return out;
+  };
+  // opts.valueBE=true ให้ value เป็น พ.ศ. (dashboard/report); ไม่ใส่ = value เป็น ค.ศ. (ข้อความเป็น พ.ศ. เสมอ)
+  HR.fillYears = async function (sb, sel, opts) {
+    opts = opts || {};
+    var years = await HR.yearList(sb), cur = new Date().getFullYear(), keep = sel.value;
+    sel.replaceChildren();
+    years.forEach(function (y) { sel.add(new Option(String(y + 543), String(opts.valueBE ? y + 543 : y))); });
+    var want = String(opts.valueBE ? cur + 543 : cur);
+    if (keep && Array.prototype.some.call(sel.options, function (o) { return o.value === keep; })) sel.value = keep;
+    else sel.value = want;
+  };
+
   /* ---------- CSV (เปิดใน Excel ได้ภาษาไทย: UTF-8 + BOM) ---------- */
   HR.csvCell = function (v) {
     if (v == null) return "";
