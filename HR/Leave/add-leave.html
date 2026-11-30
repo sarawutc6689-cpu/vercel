@@ -47,7 +47,7 @@
 <script>
 const SUPABASE_URL      = "https://ppzdyvomrfiitahxwrwz.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBwemR5dm9tcmZpaXRhaHh3cnd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkwMjQ0MjIsImV4cCI6MjEwNDYwMDQyMn0.iArUz6swMfwhFT_1qEvCwK1B3aiCxdWt46_FBjT6_Y0";
-const T = { employees:"employees", leaves:"leave_requests", holidays:"holidays" };
+const T = { employees:"employees", leaves:"leave_requests", holidays:"leave_holidays" };
 const HOURS_PER_DAY = 8;
 </script>
 
@@ -112,7 +112,7 @@ const HOURS_PER_DAY = 8;
 
       <div class="row" id="optDay">
         <label class="chk"><input type="checkbox" id="countSat" checked> นับวันเสาร์เป็นวันทำงาน</label>
-        <label class="chk"><input type="checkbox" id="skipHol" checked> ไม่นับวันหยุดนักขัตฤกษ์ (ตาราง holidays)</label>
+        <label class="chk"><input type="checkbox" id="skipHol" checked> ไม่นับวันหยุดนักขัตฤกษ์ (จาก calendar_holidays)</label>
       </div>
 
       <div class="row">
