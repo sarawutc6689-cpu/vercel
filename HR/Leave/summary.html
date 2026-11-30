@@ -263,7 +263,11 @@ async function start(){
   const { data:{ session } } = await sb.auth.getSession();
   document.getElementById("login").style.display = session ? "none":"block";
   document.getElementById("app").style.display   = session ? "block":"none";
-  if (session) load();
+  if (session){
+    const ysel = document.getElementById("year");
+    if (!ysel.options.length){ await HR.fillYears(sb, ysel); YEAR = Number(ysel.value); }
+    load();
+  }
 }
 document.getElementById("loginBtn").onclick = async ()=>{
   const { error } = await sb.auth.signInWithPassword({
@@ -275,7 +279,6 @@ document.getElementById("logout").onclick = async ()=>{ await sb.auth.signOut();
 document.getElementById("search").oninput = render;
 
 const ys = document.getElementById("year");
-for (let y=YEAR; y>=YEAR-3; y--) ys.insertAdjacentHTML("beforeend",`<option>${y}</option>`);
 ys.onchange = ()=>{ YEAR=Number(ys.value); load(); };
 
 start();
