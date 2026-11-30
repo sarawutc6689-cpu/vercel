@@ -7,48 +7,97 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="ui.js"></script>
 <style>
-  :root{--bg:#eaf3fd;--card:#fff;--text:#1e3a5f;--muted:#5b7391;--line:#d6e4f5;--primary:#1d6fd8;--ok:#16a34a;--warn:#f59e0b;--bad:#dc2626}
+  :root{--bg:#eef4fc;--card:#fff;--text:#1b3556;--muted:#5f7794;--line:#dce7f5;--primary:#1d6fd8;--primary-d:#1558b8;--soft:#eaf2fd;--ok:#16a34a;--warn:#f59e0b;--bad:#dc2626}
   *{box-sizing:border-box}
-  body::before{content:"";display:block;height:8px;background:linear-gradient(90deg,#1558b8,#2f8cf0)}
-  body{margin:0;font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif;background:var(--bg);color:var(--text)}
-  main{max-width:900px;margin:0 auto;padding:16px}
-  select,input,textarea,button{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
-  button{background:var(--primary);color:#fff;border:0;cursor:pointer}
-  button.ghost{background:#fff;color:var(--text);border:1px solid var(--line)}
+  html,body{min-height:100%}
+  body{margin:0;font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;line-height:1.5}
+  select,input,textarea,button{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--text)}
+  select:focus,input:focus,textarea:focus{outline:2px solid #b9d6fb;border-color:var(--primary)}
+  button{background:var(--primary);color:#fff;border:0;cursor:pointer;font-weight:600}
+  button:hover{background:var(--primary-d)}
+  button.ghost{background:#fff;color:var(--text);border:1px solid var(--line);font-weight:500}
+  button.ghost:hover{background:var(--soft)}
   button.small{padding:4px 10px;font-size:13px}
-  button:disabled{opacity:.6}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+  button:disabled{opacity:.6;cursor:default}
+  a{color:var(--primary);text-decoration:none}
+  .muted{color:var(--muted)}
+  .hide{display:none}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,1.6vw,24px);box-shadow:0 4px 14px rgba(29,80,160,.06)}
+  .card h2.ct{margin:0 0 4px;font-size:17px}
+
+  /* ---------- เข้าสู่ระบบ ---------- */
+  #login{flex:1;min-height:100vh}
+  .split{display:grid;grid-template-columns:minmax(320px,1.1fr) minmax(360px,1fr);min-height:100vh}
+  .split .brand{background:linear-gradient(135deg,#12489f,#1d6fd8 60%,#3b9bf5);color:#fff;padding:clamp(28px,5vw,72px);display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
+  .split .brand::after{content:"";position:absolute;width:420px;height:420px;border-radius:50%;background:rgba(255,255,255,.07);right:-140px;bottom:-140px}
+  .split .brand h1{font-size:clamp(28px,3.2vw,44px);margin:0 0 10px}
+  .split .brand p{margin:0;opacity:.92;font-size:clamp(14px,1.2vw,18px);max-width:420px}
+  .split .brand ul{margin:28px 0 0;padding:0;list-style:none;display:grid;gap:10px;font-size:15px;position:relative;z-index:1}
+  .split .brand li::before{content:"✓";display:inline-block;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.2);text-align:center;line-height:22px;font-size:13px;margin-right:10px}
+  .split .form{display:flex;flex-direction:column;justify-content:center;padding:clamp(28px,5vw,72px);max-width:560px;width:100%;margin:0 auto}
+  .split .form h2{margin:0 0 4px;font-size:24px}
+  .split .form input{width:100%;margin:10px 0 0;padding:13px 14px}
+  .split .form button{width:100%;margin-top:14px;padding:13px}
+  .err{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
+  .links{font-size:13px;text-align:center;margin:18px 0 0}
+
+  /* ---------- แถบบน ---------- */
+  .bar-top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .bar-top .in{padding:12px clamp(16px,3vw,48px);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .who{display:flex;align-items:center;gap:14px;flex:1;min-width:240px}
+  .avatar{flex:0 0 46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#1d6fd8,#3b9bf5);color:#fff;font-weight:700;font-size:19px;display:flex;align-items:center;justify-content:center}
+  .who b{display:block;font-size:18px;line-height:1.25}
+  .who span{font-size:13px;color:var(--muted)}
+  .tools{display:flex;gap:8px;align-items:center}
+  .tools a.home{font-size:14px;margin-right:6px}
+
+  /* ---------- เนื้อหา ---------- */
+  #app{flex:1}
+  .shell{padding:clamp(16px,2vw,32px) clamp(16px,3vw,48px)}
+  .left{display:flex;flex-direction:column;gap:clamp(16px,2vw,28px);min-width:0}
+  .sec-h{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 12px}
+  .sec-h h2{margin:0;font-size:17px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(230px,17vw,300px),1fr));gap:clamp(12px,1.2vw,18px)}
   .lt{margin:0}
   .lt h3{margin:0 0 2px;font-size:15px}
   .lt .sub{color:var(--muted);font-size:12px;min-height:16px}
-  .lt .num{font-size:26px;font-weight:700;margin:8px 0 4px}
+  .lt .num{font-size:30px;font-weight:700;margin:8px 0 6px;line-height:1.1}
   .lt .num small{font-size:13px;font-weight:400;color:var(--muted)}
   .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden}
   .bar>i{display:block;height:100%}
   .lt.na{opacity:.45}
-  .muted{color:var(--muted)}
   .tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:#dbeafe;color:#1e40af}
   .st-approved{background:#dcfce7;color:#166534}
   .st-pending,.st-pending_manager,.st-pending_hr{background:#fef3c7;color:#92400e}
   .st-rejected,.st-cancelled{background:#fee2e2;color:#991b1b}
-  #login{max-width:380px;margin:60px auto}
-  #login input{width:100%;margin-bottom:10px}
-  .err{color:var(--bad);font-size:13px;min-height:18px;margin-bottom:6px}
   table{width:100%;border-collapse:collapse;font-size:14px}
-  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{font-size:12px;color:var(--muted);font-weight:600;background:#f7faff}
   .wrap{overflow-x:auto}
-  .top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-start;margin-bottom:12px}
-  .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px}
+  .note{font-size:12px;color:#991b1b;margin-top:4px}
+
+  .formcard .actions{display:flex;justify-content:flex-end}
+  .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(clamp(200px,16vw,280px),1fr));gap:12px;margin-bottom:12px}
   label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
   .row input,.row select,.row textarea{width:100%}
-  .info{background:#f0f5ff;border:1px solid #dbe6ff;border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+  .info{background:#f0f5ff;border:1px solid #dbe6ff;border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px}
   .info.warn{background:#fffbeb;border-color:#fde68a}
   .info.bad{background:#fef2f2;border-color:#fecaca;color:#991b1b}
-  .msg{font-size:14px;min-height:20px;margin:8px 0}
+  .msg{font-size:14px;min-height:20px;margin:6px 0}
   .msg.ok{color:var(--ok)} .msg.er{color:var(--bad)}
-  .hide{display:none}
-  .note{font-size:12px;color:#991b1b;margin-top:4px}
+  #fsubmit{padding:12px 36px;min-width:200px}
+  @media (max-width:640px){#fsubmit{width:100%}}
+
+  footer{text-align:center;padding:16px;font-size:12px;color:#5b7391;border-top:1px solid #d6e4f5;background:#fff}
+
+  @media (max-width:820px){
+    .split{grid-template-columns:1fr}
+    .split .brand{min-height:0;padding:28px 20px}
+    .split .brand ul{display:none}
+    .split .form{padding:24px 20px}
+    #login{min-height:0}
+  }
+  @media (min-width:1600px){body{font-size:17px}.lt .num{font-size:34px}table{font-size:15px}}
 </style>
 </head>
 <body>
@@ -59,57 +108,74 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const COUNT_SAT = true;    // true = นับวันเสาร์เป็นวันทำงาน (จันทร์-เสาร์) ตั้งเป็น false ถ้าต้องการไม่นับวันเสาร์
 </script>
 
-<main>
-  <div id="login" class="card">
-    <h2 style="margin-top:0">การลาของฉัน</h2>
-    <input id="code" placeholder="รหัสพนักงาน" autocomplete="username" inputmode="text">
-    <input id="pass" type="password" placeholder="รหัสผ่าน (วันเริ่มงาน เช่น 01112569)" autocomplete="current-password" inputmode="numeric">
-    <div class="err" id="err"></div>
-    <button id="loginBtn" style="width:100%">เข้าสู่ระบบ</button>
-    <p class="muted" style="font-size:12px;margin-bottom:0">รหัสผ่าน = วัน/เดือน/ปี พ.ศ. ที่เริ่มงาน ต่อกันไม่มีเครื่องหมาย</p>
-    <p style="font-size:13px;text-align:center;margin:12px 0 0"><a href="index.html" style="color:var(--primary);text-decoration:none">← กลับหน้าหลัก</a> &nbsp;·&nbsp; <a href="guide.html#employee" style="color:var(--primary);text-decoration:none">คู่มือการใช้งาน</a></p>
-  </div>
-
-  <div id="app" style="display:none">
-    <div class="card">
-      <div class="top">
-        <div><b style="font-size:18px" id="name"></b><br><span class="muted" id="info"></span></div>
-        <div style="display:flex;gap:8px">
-          <select id="year"></select>
-          <button class="ghost" id="logout">ออกจากระบบ</button>
-        </div>
-      </div>
-      <div class="grid" id="cards"></div>
+<div id="login">
+  <div class="split">
+    <div class="brand">
+      <h1>ระบบลาออนไลน์</h1>
+      <p>ยื่นใบลา ติดตามสถานะอนุมัติ และดูสิทธิ์วันลาคงเหลือของคุณได้ในที่เดียว</p>
+      <ul><li>ยื่นใบลาออนไลน์ ลาเต็มวัน ครึ่งวัน หรือรายชั่วโมง</li><li>ติดตามสถานะอนุมัติแบบเรียลไทม์</li><li>ดูสิทธิ์และวันลาคงเหลือทุกประเภท</li></ul>
     </div>
-
-    <div class="card">
-      <b>ยื่นใบลา</b>
-      <p class="muted" style="font-size:13px;margin:4px 0 12px">ใบลาจะส่งให้ผู้จัดการฝ่ายอนุมัติก่อน แล้วส่งต่อฝ่ายบุคคล เมื่อฝ่ายบุคคลอนุมัติจึงนับเป็นวันลาที่ใช้แล้ว</p>
-      <div class="row">
-        <div><label>ประเภทการลา</label><select id="ftype"></select></div>
-        <div id="fmodeBox">
-          <label>รูปแบบการลา</label>
-          <select id="fmode"><option value="day">เต็มวัน / หลายวัน</option><option value="half">ครึ่งวัน</option><option value="hour">รายชั่วโมง</option></select>
-        </div>
-      </div>
-      <div class="row">
-        <div><label>วันที่เริ่มลา</label><input type="date" id="fstart"></div>
-        <div id="fendBox"><label>ถึงวันที่</label><input type="date" id="fend"></div>
-        <div id="fhalfBox" class="hide"><label>ช่วงเวลา</label><select id="fhalf"><option value="AM">ครึ่งเช้า</option><option value="PM">ครึ่งบ่าย</option></select></div>
-        <div id="fhoursBox" class="hide"><label>จำนวนชั่วโมง (ไม่เกิน 8)</label><input type="number" id="fhours" min="0.5" max="8" step="0.5" placeholder="เช่น 2"></div>
-      </div>
-      <div class="row"><div style="grid-column:1/-1"><label>เหตุผล</label><textarea id="freason" rows="2" placeholder="ระบุเหตุผลการลา"></textarea></div></div>
-      <div id="fcalc" class="info hide"></div>
-      <div class="msg" id="fmsg"></div>
-      <button id="fsubmit">ส่งใบลา</button>
-    </div>
-
-    <div class="card">
-      <b>ประวัติการลา</b>
-      <div class="wrap"><table id="hist" style="margin-top:8px"></table></div>
+    <div class="form">
+      <h2>การลาของฉัน</h2>
+      <p class="muted" style="margin:0 0 6px;font-size:14px">เข้าสู่ระบบด้วยรหัสพนักงาน</p>
+      <input id="code" placeholder="รหัสพนักงาน" autocomplete="username" inputmode="text">
+      <input id="pass" type="password" placeholder="รหัสผ่าน (วันเริ่มงาน เช่น 01112569)" autocomplete="current-password" inputmode="numeric">
+      <div class="err" id="err"></div>
+      <button id="loginBtn">เข้าสู่ระบบ</button>
+      <p class="muted" style="font-size:12px;margin:12px 0 0">รหัสผ่าน = วัน/เดือน/ปี พ.ศ. ที่เริ่มงาน ต่อกันไม่มีเครื่องหมาย</p>
+      <p class="links"><a href="index.html">← กลับหน้าหลัก</a> &nbsp;·&nbsp; <a href="guide.html#employee">คู่มือการใช้งาน</a></p>
     </div>
   </div>
-</main>
+</div>
+
+<div id="app" style="display:none">
+  <div class="bar-top"><div class="in">
+    <div class="who">
+      <div class="avatar" id="avatar">?</div>
+      <div><b id="name"></b><span id="info"></span></div>
+    </div>
+    <div class="tools">
+      <a class="home" href="index.html">หน้าหลัก</a>
+      <select id="year" aria-label="ปี"></select>
+      <button class="ghost" id="logout">ออกจากระบบ</button>
+    </div>
+  </div></div>
+
+  <div class="shell">
+    <div class="left">
+      <section>
+        <div class="sec-h"><h2>สิทธิ์การลาและวันคงเหลือ</h2></div>
+        <div class="grid" id="cards"></div>
+      </section>
+
+      <section class="card formcard">
+        <h2 class="ct">ยื่นใบลา</h2>
+        <p class="muted" style="font-size:13px;margin:0 0 14px">ใบลาจะส่งให้ผู้จัดการฝ่ายอนุมัติก่อน แล้วส่งต่อฝ่ายบุคคล เมื่อฝ่ายบุคคลอนุมัติจึงนับเป็นวันลาที่ใช้แล้ว</p>
+        <div class="row">
+          <div><label>ประเภทการลา</label><select id="ftype"></select></div>
+          <div id="fmodeBox">
+            <label>รูปแบบการลา</label>
+            <select id="fmode"><option value="day">เต็มวัน / หลายวัน</option><option value="half">ครึ่งวัน</option><option value="hour">รายชั่วโมง</option></select>
+          </div>
+          <div><label>วันที่เริ่มลา</label><input type="date" id="fstart"></div>
+          <div id="fendBox"><label>ถึงวันที่</label><input type="date" id="fend"></div>
+          <div id="fhalfBox" class="hide"><label>ช่วงเวลา</label><select id="fhalf"><option value="AM">ครึ่งเช้า</option><option value="PM">ครึ่งบ่าย</option></select></div>
+          <div id="fhoursBox" class="hide"><label>จำนวนชั่วโมง (ไม่เกิน 8)</label><input type="number" id="fhours" min="0.5" max="8" step="0.5" placeholder="เช่น 2"></div>
+        </div>
+        <div class="row"><div style="grid-column:1/-1"><label>เหตุผล</label><textarea id="freason" rows="3" placeholder="ระบุเหตุผลการลา"></textarea></div></div>
+        <div id="fcalc" class="info hide"></div>
+        <div class="msg" id="fmsg"></div>
+        <div class="actions"><button id="fsubmit">ส่งใบลา</button></div>
+      </section>
+
+      <section class="card">
+        <div class="sec-h"><h2>ประวัติการลา</h2></div>
+        <div class="wrap"><table id="hist"></table></div>
+      </section>
+    </div>
+
+  </div>
+</div>
 
 <script>
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -189,6 +255,7 @@ function render(d){
   const months = monthsBetween(d.hire, asOf);
 
   $("name").textContent = name || d.code;
+  $("avatar").textContent = (String(name||d.code).replace(/^\s*(นางสาว|น\.ส\.|นส\.|นาย|นาง)\s*/,"").charAt(0) || "?");
   $("info").textContent =
     `รหัส ${d.code}${d.department?` · ${d.department}`:""} · เริ่มงาน ${thaiDate(d.hire)} · อายุงาน ${tenureText(months)} · ปี ${d.year+543}`;
 
