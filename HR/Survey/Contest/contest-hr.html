@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ฝ่ายบุคคล · ผลคัดสรรการประกวดร้านค้า</title>
+<style>
+  :root { --bg:#f3f8ff; --card:#fff; --ink:#16263d; --muted:#5b6f8a; --brand:#1d6fe0; --brand-dark:#1456b3; --brand-soft:#e8f1fd; --line:#d3e2f6; --gold:#f5b301; }
+  * { box-sizing: border-box; }
+  [hidden] { display:none !important; }
+  html, body { margin:0; }
+  body { min-height:100vh; display:flex; flex-direction:column; font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+
+  .app { flex:1; display:grid; grid-template-columns:260px minmax(0,1fr); width:100%; }
+  .side { background:linear-gradient(180deg,#1456b3 0%,#1d6fe0 60%,#3b8df0 100%); color:#fff; }
+  .side-in { position:sticky; top:0; min-height:calc(100vh - 46px); padding:26px 18px; display:flex; flex-direction:column; gap:22px; }
+  .brand { display:flex; gap:10px; align-items:center; font-weight:700; line-height:1.25; }
+  .brand .ic { font-size:1.9rem; }
+  .brand small { display:block; font-weight:400; font-size:.78rem; color:#cfe2ff; }
+  .menu { display:flex; flex-direction:column; gap:6px; }
+  .menu button { display:flex; align-items:center; justify-content:space-between; gap:8px; text-align:left; background:transparent; color:#e3efff; padding:11px 14px; border-radius:12px; font-size:.95rem; font-weight:500; }
+  .menu button:hover { background:rgba(255,255,255,.14); }
+  .menu button.on { background:#fff; color:var(--brand-dark); font-weight:700; }
+  .menu em { font-style:normal; font-size:.75rem; background:rgba(255,255,255,.25); border-radius:999px; padding:1px 9px; }
+  .menu button.on em { background:var(--brand-soft); }
+  .side-sec { display:flex; flex-direction:column; gap:8px; background:rgba(255,255,255,.12); border-radius:14px; padding:14px; }
+  .side-sec label { font-size:.8rem; color:#d7e8ff; }
+  .side-sec select { width:100%; }
+  .side-sec button { background:#fff; color:var(--brand-dark); padding:10px; border-radius:10px; }
+  .side-sec button:hover:not(:disabled) { background:var(--brand-soft); }
+  .side-sec button.warn { background:#fff7e0; color:#8a6100; }
+  .side-foot { margin-top:auto; font-size:.8rem; color:#d7e8ff; display:flex; flex-direction:column; gap:8px; word-break:break-all; }
+  .side-foot button { background:rgba(255,255,255,.18); padding:8px; font-weight:500; }
+  .side-foot button:hover:not(:disabled) { background:rgba(255,255,255,.3); }
+
+  .content { padding:28px 32px 36px; min-width:0; }
+  .page-head h1 { font-size:1.6rem; margin:0 0 4px; color:var(--brand-dark); }
+  .page-head p { margin:0 0 20px; color:var(--muted); }
+  .status { display:inline-block; font-size:.78rem; font-weight:600; border-radius:999px; padding:2px 12px; margin-left:8px; vertical-align:middle; }
+  .status.open { background:#dcfce7; color:#166534; }
+  .status.closed { background:#fee2e2; color:#7f1d1d; }
+
+  button { font:inherit; font-weight:600; color:#fff; background:var(--brand); border:0; border-radius:10px; padding:9px 16px; cursor:pointer; transition:background .15s; }
+  button:hover:not(:disabled) { background:var(--brand-dark); }
+  button:disabled { opacity:.6; cursor:wait; }
+  input, select { font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); }
+  input:focus, select:focus { outline:2px solid var(--brand); border-color:transparent; }
+
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; box-shadow:0 2px 10px rgba(29,111,224,.06); min-width:0; }
+  .card h2 { font-size:1.02rem; margin:0 0 12px; color:var(--brand-dark); }
+  .winner { display:flex; flex-wrap:wrap; align-items:center; gap:18px; background:linear-gradient(135deg,#fffaf0,#fff); border:2px solid var(--gold); border-radius:18px; padding:20px 24px; margin-bottom:16px; box-shadow:0 10px 26px rgba(245,179,1,.2); }
+  .winner .tr { font-size:3rem; }
+  .winner .nm { font-size:1.7rem; font-weight:700; color:#8a6100; line-height:1.2; }
+  .winner .sub { color:var(--muted); font-size:.9rem; }
+  .kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin-bottom:16px; }
+  .kpi { border-top:4px solid var(--brand); }
+  .kpi .n { font-size:2.2rem; font-weight:700; color:var(--brand); line-height:1.1; }
+  .kpi .l { color:var(--muted); font-size:.86rem; margin-top:2px; }
+  .charts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-bottom:16px; }
+  .chartbox { position:relative; height:320px; }
+  .full { margin-bottom:16px; }
+  .comments { display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:12px; }
+  .cmt { background:#f7fbff; border:1px solid #e3eefc; border-radius:12px; padding:12px 14px; font-size:.9rem; }
+  .badge { display:inline-block; background:var(--brand-soft); color:var(--brand-dark); border-radius:999px; padding:1px 10px; font-size:.78rem; margin-right:6px; }
+  .score { font-weight:700; color:var(--brand-dark); }
+
+  .bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px; }
+  .bar .grow { flex:1; min-width:200px; }
+  .count { color:var(--muted); font-size:.85rem; margin:6px 0; }
+  .tbl-wrap { overflow:auto; max-height:calc(100vh - 250px); border:1px solid var(--line); border-radius:12px; background:#fff; }
+  table { border-collapse:collapse; width:100%; font-size:.88rem; }
+  th, td { padding:10px 14px; text-align:left; border-bottom:1px solid #e8f0fb; white-space:nowrap; }
+  td.wrap { white-space:normal; min-width:200px; }
+  th { background:var(--brand-soft); color:var(--brand-dark); position:sticky; top:0; z-index:1; }
+  tr:hover td { background:#f7fbff; }
+  tr.top td { background:#fffaf0; }
+  .pbar { display:inline-block; vertical-align:middle; background:#e3eefc; border-radius:999px; height:8px; width:90px; overflow:hidden; }
+  .pbar i { display:block; height:100%; background:var(--brand); }
+  .msg { padding:12px 14px; border-radius:10px; margin:0 0 14px; background:#fee2e2; color:#7f1d1d; font-size:.9rem; }
+
+  .gate { flex:1; display:grid; place-items:center; padding:24px; background:linear-gradient(160deg,#1456b3,#1d6fe0 55%,#8ec1ff); }
+  .gate .card { width:100%; max-width:400px; padding:28px; box-shadow:0 16px 40px rgba(8,40,100,.3); }
+  .gate label { display:block; font-size:.9rem; margin:12px 0 4px; }
+  .gate input { width:100%; }
+  .gate button { width:100%; margin-top:16px; padding:12px; }
+
+  footer { text-align:center; font-size:.8rem; color:var(--muted); background:#fff; border-top:1px solid var(--line); min-height:46px; padding:14px 16px; display:flex; flex-wrap:wrap; justify-content:center; gap:4px 10px; }
+  footer .sep { color:#a9c3e6; }
+  .print-only { display:none; }
+
+  @media (max-width:1300px) { .charts { grid-template-columns:1fr; } .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media (max-width:860px) {
+    .app { grid-template-columns:1fr; }
+    .side-in { position:static; min-height:0; padding:16px 14px; gap:14px; }
+    .menu { flex-direction:row; flex-wrap:wrap; }
+    .side-foot { margin-top:0; flex-direction:row; align-items:center; justify-content:space-between; }
+    .content { padding:20px 14px 28px; }
+    .tbl-wrap { max-height:none; }
+  }
+  @media print {
+    body { background:#fff; }
+    .side, footer, .bar, .no-print { display:none !important; }
+    .app { display:block; }
+    .content { padding:0; }
+    .print-only { display:block; margin-bottom:8px; }
+    .print-only h1 { font-size:1.2rem; margin:0; color:#1456b3; }
+    .tbl-wrap { overflow:visible; max-height:none; border:0; }
+    th { position:static; }
+    td, th { white-space:normal; font-size:11px; padding:4px 6px; }
+    .card, .winner { box-shadow:none; break-inside:avoid; }
+    .kpis { grid-template-columns:repeat(4,1fr); }
+    .charts { grid-template-columns:repeat(3,1fr); }
+    .chartbox { height:230px; }
+    @page { size:A4 landscape; margin:12mm; }
+  }
+</style>
+</head>
+<body>
+
+<div id="gate" class="gate" hidden></div>
+
+<div id="app" class="app" hidden>
+  <aside class="side">
+    <div class="side-in">
+      <div class="brand"><span class="ic">🏅</span><span>คัดสรรการประกวดร้านค้า<small>ระบบฝ่ายบุคคล</small></span></div>
+
+      <nav class="menu">
+        <button id="tDash" class="on">📊 Dashboard</button>
+        <button id="tRep">📄 Report คะแนน</button>
+        <button id="tVote">🗳️ รายการโหวต <em id="nVote">0</em></button>
+        <button id="tPend">⏳ ยังไม่ตอบ <em id="nPend">0</em></button>
+      </nav>
+
+      <div class="side-sec">
+        <label for="event">งานประกวด</label>
+        <select id="event"></select>
+        <button id="toggle" class="warn">🔒 ปิดรับการประเมิน</button>
+        <button id="csv" hidden>⬇️ Export CSV</button>
+        <button id="pdf">🖨️ Export PDF</button>
+      </div>
+
+      <div class="side-foot">
+        <span id="who"></span>
+        <button id="logout">ออกจากระบบ</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="content">
+    <div class="print-only" id="printTitle"></div>
+    <div class="page-head no-print">
+      <h1><span id="pageTitle">Dashboard สรุปผล</span><span id="evStatus" class="status"></span></h1>
+      <p id="pageSub"></p>
+    </div>
+    <div id="err" class="msg" hidden></div>
+
+    <!-- Dashboard -->
+    <section id="vDash">
+      <div class="winner" id="winner" hidden>
+        <div class="tr">🏆</div>
+        <div>
+          <div class="sub">ร้านที่มีคะแนนสูงสุดขณะนี้</div>
+          <div class="nm" id="wName">-</div>
+          <div class="sub" id="wSub"></div>
+        </div>
+      </div>
+      <div class="kpis">
+        <div class="card kpi"><div class="n" id="kResp">-</div><div class="l">ผู้ประเมิน (คน)</div></div>
+        <div class="card kpi"><div class="n" id="kPct">-</div><div class="l">อัตราการตอบกลับ</div></div>
+        <div class="card kpi"><div class="n" id="kAvg">-</div><div class="l">คะแนนเฉลี่ยทุกร้าน (เต็ม 5)</div></div>
+        <div class="card kpi"><div class="n" id="kVotes">-</div><div class="l">จำนวนโหวตทั้งหมด</div></div>
+      </div>
+      <div class="charts">
+        <div class="card"><h2>คะแนนเฉลี่ยรายร้าน</h2><div class="chartbox"><canvas id="cScore"></canvas></div></div>
+        <div class="card"><h2>เปรียบเทียบรายหัวข้อ</h2><div class="chartbox"><canvas id="cCrit"></canvas></div></div>
+        <div class="card"><h2>จำนวนโหวตรายร้าน</h2><div class="chartbox"><canvas id="cVotes"></canvas></div></div>
+      </div>
+      <div class="card full">
+        <h2>ตารางจัดอันดับ</h2>
+        <div class="tbl-wrap" style="max-height:none"><table id="rankTbl"></table></div>
+        <div class="count">จัดอันดับตามคะแนนเฉลี่ย 5 หัวข้อ หากเท่ากันตัดสินด้วยจำนวนโหวต · พึงพอใจ = สัดส่วนผู้ให้คะแนนเฉลี่ย 4 ดาวขึ้นไป</div>
+      </div>
+      <div class="card">
+        <h2>ความเห็นล่าสุด</h2>
+        <div id="comments" class="comments"></div>
+      </div>
+    </section>
+
+    <!-- Report -->
+    <section id="vRep" hidden>
+      <div class="bar">
+        <select id="shop"><option value="">ทุกร้าน</option></select>
+        <input id="q" class="grow" placeholder="ค้นหา รหัส / ชื่อ / ฝ่าย / แผนก">
+      </div>
+      <div class="count" id="countRep"></div>
+      <div class="tbl-wrap"><table id="repTbl"></table></div>
+    </section>
+
+    <!-- โหวต -->
+    <section id="vVote" hidden>
+      <div class="bar">
+        <select id="shopV"><option value="">ทุกร้าน</option></select>
+        <input id="qv" class="grow" placeholder="ค้นหา รหัส / ชื่อ / ฝ่าย / แผนก">
+      </div>
+      <div class="count" id="countVote"></div>
+      <div class="tbl-wrap"><table id="voteTbl"></table></div>
+    </section>
+
+    <!-- ยังไม่ตอบ -->
+    <section id="vPend" hidden>
+      <div class="bar"><input id="q2" class="grow" placeholder="ค้นหา รหัส / ชื่อ / ฝ่าย / แผนก"></div>
+      <div class="count" id="countPend"></div>
+      <div class="tbl-wrap"><table id="pendTbl"></table></div>
+    </section>
+
+    <p class="count no-print" style="margin-top:12px">Export PDF: เมื่อหน้าต่างพิมพ์เปิดขึ้น ให้เลือกปลายทางเป็น "บันทึกเป็น PDF" (Save as PDF)</p>
+  </main>
+</div>
+
+<footer>
+  <span>แบบประเมินความพึงพอใจคัดสรรการประกวดร้านค้า</span><span class="sep">|</span>
+  <span>ใช้สำหรับภายในองค์กรเท่านั้น</span><span class="sep">|</span>
+  <span>พัฒนาโดย Sarawut.C</span>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script>
+  // ===== ใส่ค่าจาก Supabase > Project Settings > API =====
+  const SUPABASE_URL = "https://ppzdyvomrfiitahxwrwz.supabase.co";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBwemR5dm9tcmZpaXRhaHh3cnd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkwMjQ0MjIsImV4cCI6MjEwNDYwMDQyMn0.iArUz6swMfwhFT_1qEvCwK1B3aiCxdWt46_FBjT6_Y0";
+  // =======================================================
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmtDate = s => s ? new Date(s).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Bangkok" }) : "";
+  const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
+
+  const KEYS = [["quality", "คุณภาพ"], ["hygiene", "สะอาด"], ["price", "ราคา"], ["service", "บริการ"], ["atmosphere", "บรรยากาศ"]];
+  const rowScore = r => avg(KEYS.map(([k]) => r[k]));
+  const PALETTE = ["#1d6fe0", "#38bdf8", "#0f766e", "#f59e0b", "#8b5cf6", "#ef4444", "#14b8a6", "#64748b"];
+  const MEDAL = ["🥇", "🥈", "🥉"];
+
+  let events = [], shopsAdm = [], rows = [], votes = [], pend = [], tab = "dash", charts = {};
+
+  async function fetchAll(fn, args) {
+    const out = [], size = 1000;
+    for (let from = 0; ; from += size) {
+      const { data, error } = await sb.rpc(fn, args || {}).range(from, from + size - 1);
+      if (error) throw error;
+      out.push(...data);
+      if (data.length < size) break;
+    }
+    return out;
+  }
+  function downloadCSV(filename, headers, data) {
+    const q = v => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+    const csv = "\uFEFF" + [headers, ...data].map(r => r.map(q).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  const curEvent = () => events.find(e => String(e.id) === $("event").value);
+
+  // ---------- สถิติรายร้าน ----------
+  function stats() {
+    return shopsAdm.map(s => {
+      const list = rows.filter(r => r.shop_id === s.id);
+      const by = {}; KEYS.forEach(([k]) => by[k] = avg(list.map(r => r[k])));
+      return {
+        id: s.id, name: s.name, n: list.length, by,
+        score: list.length ? avg(list.map(rowScore)) : null,
+        sat: list.length ? list.filter(r => rowScore(r) >= 4).length * 100 / list.length : null,
+        votes: votes.filter(v => v.shop_id === s.id).length
+      };
+    }).sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.votes - a.votes);
+  }
+
+  // ---------- Dashboard ----------
+  function renderDash() {
+    const st = stats();
+    const resp = new Set(rows.map(r => r.employee_code)).size;
+    const total = resp + pend.length;
+    $("kResp").textContent = resp.toLocaleString();
+    $("kPct").textContent = total ? (resp * 100 / total).toFixed(1) + "%" : "-";
+    $("kAvg").textContent = rows.length ? avg(rows.map(rowScore)).toFixed(2) : "-";
+    $("kVotes").textContent = votes.length.toLocaleString();
+
+    const top = st[0];
+    $("winner").hidden = !(top && top.score !== null);
+    if (top && top.score !== null) {
+      $("wName").textContent = top.name;
+      $("wSub").textContent = `คะแนนเฉลี่ย ${top.score.toFixed(2)} / 5 · ${top.votes} โหวต · ${top.n} ผู้ประเมิน`;
+    }
+
+    Object.values(charts).forEach(c => c.destroy());
+    const names = st.map(s => s.name);
+    charts.score = new Chart($("cScore"), {
+      type: "bar",
+      data: { labels: names, datasets: [{ data: st.map(s => s.score === null ? 0 : +s.score.toFixed(2)), backgroundColor: "#1d6fe0", borderRadius: 8 }] },
+      options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 5 } } }
+    });
+    charts.crit = new Chart($("cCrit"), {
+      type: "bar",
+      data: {
+        labels: KEYS.map(k => k[1]),
+        datasets: st.map((s, i) => ({ label: s.name, backgroundColor: PALETTE[i % PALETTE.length], borderRadius: 4, data: KEYS.map(([k]) => +s.by[k].toFixed(2)) }))
+      },
+      options: { maintainAspectRatio: false, scales: { y: { min: 0, max: 5 } } }
+    });
+    charts.votes = new Chart($("cVotes"), {
+      type: "bar",
+      data: { labels: names, datasets: [{ data: st.map(s => s.votes), backgroundColor: "#f5b301", borderRadius: 8 }] },
+      options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+
+    $("rankTbl").innerHTML =
+      "<thead><tr><th>อันดับ</th><th>ร้าน</th><th>ผู้ประเมิน</th>" + KEYS.map(k => `<th>${k[1]}</th>`).join("") + "<th>คะแนนเฉลี่ย</th><th>โหวต</th><th>พึงพอใจ</th></tr></thead><tbody>" +
+      (st.length ? st.map((s, i) => `<tr class="${i === 0 && s.score !== null ? "top" : ""}"><td>${s.score === null ? "-" : (MEDAL[i] || i + 1)}</td><td><b>${esc(s.name)}</b></td><td>${s.n}</td>` +
+        KEYS.map(([k]) => `<td>${s.n ? s.by[k].toFixed(2) : "-"}</td>`).join("") +
+        `<td class="score">${s.score === null ? "-" : s.score.toFixed(2)}</td><td><b>${s.votes}</b></td>` +
+        `<td>${s.sat === null ? "-" : `<span class="pbar"><i style="width:${s.sat.toFixed(0)}%"></i></span> ${s.sat.toFixed(0)}%`}</td></tr>`).join("")
+        : `<tr><td colspan="${KEYS.length + 6}" style="text-align:center;color:#5b6f8a">ยังไม่มีร้านในงานนี้</td></tr>`) + "</tbody>";
+
+    const cm = rows.filter(r => r.comment).sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at)).slice(0, 30);
+    $("comments").innerHTML = cm.length
+      ? cm.map(r => `<div class="cmt"><span class="badge">${esc(r.shop_name)}</span><span class="score">${rowScore(r).toFixed(1)}★</span> ${esc(r.comment)}</div>`).join("")
+      : '<div class="count">ยังไม่มีความเห็น</div>';
+  }
+
+  // ---------- ตาราง ----------
+  const BASE = [["รหัสพนักงาน", r => r.employee_code], ["ชื่อ-นามสกุล", r => r.full_name], ["ฝ่าย", r => r.section], ["แผนก", r => r.department]];
+  const REP_COLS = [...BASE, ["ร้าน", r => r.shop_name],
+    ...KEYS.map(([k, l]) => [l, r => r[k]]),
+    ["คะแนนเฉลี่ย", r => rowScore(r).toFixed(2)], ["ความเห็น", r => r.comment], ["อัปเดตล่าสุด", r => fmtDate(r.updated_at)]];
+  const VOTE_COLS = [...BASE, ["ร้านที่โหวต", r => r.shop_name], ["เวลาที่โหวต", r => fmtDate(r.voted_at)]];
+  const PEND_COLS = BASE;
+
+  const textOf = r => [r.employee_code, r.full_name, r.section, r.department].join(" ").toLowerCase();
+  const repRows = () => { const s = $("shop").value, q = $("q").value.trim().toLowerCase(); return rows.filter(r => (!s || r.shop_name === s) && (!q || textOf(r).includes(q))); };
+  const voteRows = () => { const s = $("shopV").value, q = $("qv").value.trim().toLowerCase(); return votes.filter(r => (!s || r.shop_name === s) && (!q || textOf(r).includes(q))); };
+  const pendRows = () => { const q = $("q2").value.trim().toLowerCase(); return pend.filter(r => !q || textOf(r).includes(q)); };
+
+  function table(el, cols, data, wrapCol) {
+    $(el).innerHTML = "<thead><tr>" + cols.map(c => `<th>${c[0]}</th>`).join("") + "</tr></thead><tbody>" +
+      (data.length
+        ? data.map(r => "<tr>" + cols.map(c => `<td class="${c[0] === wrapCol ? "wrap" : ""}">${esc(c[1](r) ?? "")}</td>`).join("") + "</tr>").join("")
+        : `<tr><td colspan="${cols.length}" style="text-align:center;color:#5b6f8a">ไม่พบข้อมูล</td></tr>`) + "</tbody>";
+  }
+  function renderRep()  { const d = repRows();  table("repTbl", REP_COLS, d, "ความเห็น"); $("countRep").textContent = `แสดง ${d.length.toLocaleString()} รายการ`; }
+  function renderVote() { const d = voteRows(); table("voteTbl", VOTE_COLS, d);            $("countVote").textContent = `แสดง ${d.length.toLocaleString()} รายการ`; $("nVote").textContent = votes.length.toLocaleString(); }
+  function renderPend() { const d = pendRows(); table("pendTbl", PEND_COLS, d);            $("countPend").textContent = `แสดง ${d.length.toLocaleString()} รายการ`; $("nPend").textContent = pend.length.toLocaleString(); }
+
+  // ---------- Tabs ----------
+  const TITLES = {
+    dash: ["Dashboard สรุปผล", "จัดอันดับร้านจากคะแนนเฉลี่ยและจำนวนโหวต เพื่อคัดสรรผู้ชนะ"],
+    rep:  ["Report คะแนนรายบุคคล", "ดูคะแนนที่พนักงานให้แต่ละร้าน กรองตามร้าน แล้ว Export เป็น CSV / PDF ได้"],
+    vote: ["รายการโหวตร้านยอดเยี่ยม", "ใครโหวตร้านไหน (1 คน 1 โหวต)"],
+    pend: ["พนักงานที่ยังไม่ตอบ", "รายชื่อพนักงานที่ยังไม่ส่งแบบประเมินในงานที่เลือก"]
+  };
+  function setTab(t) {
+    tab = t;
+    ["dash", "rep", "vote", "pend"].forEach(k => {
+      $("v" + { dash: "Dash", rep: "Rep", vote: "Vote", pend: "Pend" }[k]).hidden = t !== k;
+      $({ dash: "tDash", rep: "tRep", vote: "tVote", pend: "tPend" }[k]).classList.toggle("on", t === k);
+    });
+    $("csv").hidden = t === "dash";
+    $("pageTitle").textContent = TITLES[t][0];
+    $("pageSub").textContent = TITLES[t][1];
+  }
+  $("tDash").addEventListener("click", () => setTab("dash"));
+  $("tRep").addEventListener("click", () => { setTab("rep"); renderRep(); });
+  $("tVote").addEventListener("click", () => { setTab("vote"); renderVote(); });
+  $("tPend").addEventListener("click", () => { setTab("pend"); renderPend(); });
+  $("shop").addEventListener("change", renderRep);
+  $("q").addEventListener("input", renderRep);
+  $("shopV").addEventListener("change", renderVote);
+  $("qv").addEventListener("input", renderVote);
+  $("q2").addEventListener("input", renderPend);
+
+  $("csv").addEventListener("click", () => {
+    const id = $("event").value;
+    const pick = { rep: [REP_COLS, repRows()], vote: [VOTE_COLS, voteRows()], pend: [PEND_COLS, pendRows()] }[tab];
+    downloadCSV(`contest_${tab}_${id}.csv`, pick[0].map(c => c[0]), pick[1].map(x => pick[0].map(c => c[1](x))));
+  });
+  $("pdf").addEventListener("click", () => {
+    const ev = curEvent();
+    $("printTitle").innerHTML = `<h1>ผลคัดสรรการประกวดร้านค้า — ${TITLES[tab][0]}</h1>` +
+      `<div class="count">${esc(ev ? ev.name : "")} · พิมพ์เมื่อ ${fmtDate(new Date().toISOString())}</div>`;
+    window.print();
+  });
+
+  // ---------- เปิด/ปิดรับการประเมิน ----------
+  function updateEventUI() {
+    const ev = curEvent();
+    if (!ev) return;
+    $("evStatus").textContent = ev.is_open ? "เปิดรับอยู่" : "ปิดรับแล้ว";
+    $("evStatus").className = "status " + (ev.is_open ? "open" : "closed");
+    $("toggle").textContent = ev.is_open ? "🔒 ปิดรับการประเมิน" : "🔓 เปิดรับการประเมิน";
+  }
+  $("toggle").addEventListener("click", async () => {
+    const ev = curEvent();
+    if (!ev) return;
+    const to = !ev.is_open;
+    if (!confirm(to ? `เปิดรับการประเมิน "${ev.name}" ?` : `ปิดรับการประเมิน "${ev.name}" ? พนักงานจะส่งแบบประเมินไม่ได้อีก`)) return;
+    $("toggle").disabled = true;
+    const { error } = await sb.rpc("contest_set_open", { p_event: ev.id, p_open: to });
+    $("toggle").disabled = false;
+    if (error) { $("err").hidden = false; $("err").textContent = "เปลี่ยนสถานะไม่สำเร็จ: " + error.message; return; }
+    await loadEvents(ev.id);
+  });
+
+  // ---------- โหลดข้อมูล ----------
+  async function load() {
+    $("err").hidden = true;
+    const id = +$("event").value;
+    updateEventUI();
+    if (!id) return;
+    try {
+      const { data: sh, error } = await sb.rpc("contest_shops_admin", { p_event: id });
+      if (error) throw error;
+      shopsAdm = sh;
+      [rows, votes, pend] = await Promise.all([
+        fetchAll("contest_report", { p_event: id }),
+        fetchAll("contest_vote_rows", { p_event: id }),
+        fetchAll("contest_pending", { p_event: id })
+      ]);
+    } catch (e) {
+      $("err").hidden = false; $("err").textContent = "โหลดข้อมูลไม่สำเร็จ: " + e.message; return;
+    }
+    const opts = '<option value="">ทุกร้าน</option>' + shopsAdm.map(s => `<option>${esc(s.name)}</option>`).join("");
+    $("shop").innerHTML = opts; $("shopV").innerHTML = opts;
+    renderDash(); renderRep(); renderVote(); renderPend();
+  }
+  $("event").addEventListener("change", load);
+
+  async function loadEvents(selectId) {
+    const { data, error } = await sb.rpc("contest_events_list");
+    if (error) { $("err").hidden = false; $("err").textContent = "โหลดรายการงานไม่สำเร็จ: " + error.message; return; }
+    events = data;
+    if (!events.length) { $("err").hidden = false; $("err").textContent = "ยังไม่มีงานประกวดในระบบ (เพิ่มที่ตาราง contest_events)"; return; }
+    $("event").innerHTML = events.map(e => `<option value="${e.id}">${esc(e.name)}${e.is_open ? " (เปิดอยู่)" : " (ปิดแล้ว)"}</option>`).join("");
+    $("event").value = String(selectId ?? events[0].id);
+    await load();
+  }
+  async function onReady() { setTab("dash"); await loadEvents(); }
+
+  // ---------- เข้าสู่ระบบ + ตรวจสิทธิ์ hr_admins ----------
+  const gate = $("gate"), app = $("app");
+  let started = false;
+
+  function showLogin(note) {
+    app.hidden = true; gate.hidden = false;
+    gate.innerHTML = `
+      <div class="card"><h2 style="font-size:1.2rem">🏅 เข้าสู่ระบบฝ่ายบุคคล</h2>
+        <div class="count" style="margin-top:0">ผลคัดสรรการประกวดร้านค้า</div>
+        <form id="lf">
+          <label for="em">อีเมล</label><input id="em" type="email" required autocomplete="username">
+          <label for="pw">รหัสผ่าน</label><input id="pw" type="password" required autocomplete="current-password">
+          <button type="submit">เข้าสู่ระบบ</button>
+          <div class="msg" style="margin:12px 0 0" ${note ? "" : "hidden"}>${esc(note || "")}</div>
+        </form></div>`;
+    $("lf").addEventListener("submit", async e => {
+      e.preventDefault();
+      const btn = e.target.querySelector("button"); btn.disabled = true;
+      const { error } = await sb.auth.signInWithPassword({ email: $("em").value.trim(), password: $("pw").value });
+      btn.disabled = false;
+      if (error) return showLogin("เข้าสู่ระบบไม่สำเร็จ: อีเมลหรือรหัสผ่านไม่ถูกต้อง");
+      check();
+    });
+  }
+  function showDenied(email) {
+    app.hidden = true; gate.hidden = false;
+    gate.innerHTML = `<div class="card"><h2>ไม่มีสิทธิ์เข้าใช้งาน</h2>
+      <p>บัญชี <b>${esc(email)}</b> ไม่อยู่ในรายชื่อผู้ดูแลฝ่ายบุคคล (hr_admins)</p>
+      <button id="lo2">ออกจากระบบ</button></div>`;
+    $("lo2").addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
+  }
+  async function check() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return showLogin();
+    const { data, error } = await sb.rpc("contest_check_admin");
+    if (error || data !== true) return showDenied(session.user.email);
+    gate.hidden = true; app.hidden = false; $("who").textContent = session.user.email;
+    if (!started) { started = true; await onReady(); }
+  }
+  $("logout").addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
+  check();
+</script>
+</body>
+</html>
