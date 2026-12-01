@@ -1,1 +1,188 @@
 
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แบบสำรวจชุดพนักงาน</title>
+<style>
+  :root { --bg:#f3f8ff; --card:#fff; --ink:#16263d; --muted:#5b6f8a; --brand:#1d6fe0; --brand-dark:#1456b3; --brand-soft:#e8f1fd; --line:#d3e2f6; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:flex; flex-direction:column; font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif; background:linear-gradient(180deg,#dbeafe 0,var(--bg) 280px,#fff 100%) no-repeat; background-color:var(--bg); color:var(--ink); }
+  .wrap { width:100%; max-width:560px; margin:0 auto; padding:20px 16px 32px; flex:1; }
+  .hero { background:linear-gradient(135deg,#1d6fe0,#3b8df0); color:#fff; border-radius:16px; padding:20px 18px; margin-bottom:16px; box-shadow:0 6px 18px rgba(29,111,224,.25); }
+  .hero h1 { font-size:1.4rem; margin:0 0 6px; }
+  .hero p.sub { color:#e3efff; margin:0; font-size:.92rem; }
+  .card { background:var(--card); border:1px solid var(--line); border-top:3px solid var(--brand); border-radius:14px; padding:18px; margin-bottom:14px; box-shadow:0 2px 8px rgba(29,111,224,.06); }
+  .card h2 { font-size:1rem; margin:0 0 12px; color:var(--brand-dark); }
+  footer { text-align:center; font-size:.8rem; color:var(--muted); background:#fff; border-top:1px solid var(--line); padding:14px 16px; display:flex; flex-wrap:wrap; justify-content:center; gap:4px 10px; }
+  footer .sep { color:#a9c3e6; }
+  label { display:block; font-size:.9rem; margin:10px 0 4px; }
+  input[type=text], select, textarea { width:100%; padding:11px 12px; font:inherit; border:1px solid var(--line); border-radius:10px; background:#fff; }
+  input:focus, select:focus, textarea:focus { outline:2px solid var(--brand); border-color:transparent; }
+  .row { display:flex; gap:8px; }
+  .row input { flex:1; }
+  .row button { width:auto; padding:0 18px; }
+  .hint { font-size:.8rem; color:var(--muted); margin-top:4px; }
+  button { width:100%; padding:14px; font:inherit; font-weight:600; color:#fff; background:var(--brand); border:0; border-radius:12px; cursor:pointer; transition:background .15s; }
+  button:hover:not(:disabled) { background:var(--brand-dark); }
+  button:disabled { opacity:.6; cursor:wait; }
+  .msg { padding:12px; border-radius:10px; margin-top:12px; display:none; }
+  .msg.ok { display:block; background:#dcfce7; color:#14532d; }
+  .msg.err { display:block; background:#fee2e2; color:#7f1d1d; }
+  .emp { display:none; background:var(--brand-soft); border:1px solid #b7d3f7; border-radius:10px; padding:10px 12px; margin-top:12px; }
+  .emp b { display:block; }
+  .check { display:flex; align-items:center; gap:10px; margin:0; padding:12px; border:1px solid var(--line); border-radius:10px; cursor:pointer; }
+  .check input { width:20px; height:20px; margin:0; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>📋 แบบสำรวจชุดพนักงาน</h1>
+    <p class="sub">เสื้อ · รองเท้า · เสื้อ Shop — ค้นหาด้วยรหัสพนักงาน หากต้องแก้ไข ให้ค้นหาใหม่แล้วส่งซ้ำได้</p>
+  </div>
+
+  <form id="f">
+    <div class="card">
+      <h2>ค้นหาพนักงาน</h2>
+      <label for="code" style="margin-top:0">รหัสพนักงาน</label>
+      <div class="row">
+        <input type="text" id="code" autocomplete="off" placeholder="พิมพ์รหัสแล้วกด ค้นหา">
+        <button type="button" id="search">ค้นหา</button>
+      </div>
+      <div id="emp" class="emp">
+        <b id="empName"></b>
+        <span id="empDept" class="hint"></span>
+      </div>
+    </div>
+
+    <div id="form2" class="hidden">
+      <div class="card">
+        <h2>ไซซ์ที่ต้องการ</h2>
+        <label for="shirt">👔 เสื้อยูนิฟอร์ม</label>
+        <select id="shirt"></select>
+        <div class="hint">เทียบรอบอกเสื้อที่ใส่ประจำ ถ้าไม่แน่ใจให้เลือกไซซ์ใหญ่ขึ้น 1 ไซซ์</div>
+
+        <label for="shoe">👟 รองเท้า (เบอร์ EU)</label>
+        <select id="shoe"></select>
+        <div class="hint">เช่น EU 40 ≈ ยาวเท้า 25.0 ซม. / EU 42 ≈ 26.5 ซม.</div>
+      </div>
+
+      <!-- เสื้อ Shop: แสดงเฉพาะฝ่ายวิศวกรรม / แผนกยานยนต์ -->
+      <div id="shopCard" class="card hidden">
+        <h2>🛍️ เสื้อ Shop</h2>
+        <label class="check" for="shopWant" style="margin:0">
+          <input type="checkbox" id="shopWant">
+          <span>ต้องการเสื้อ Shop</span>
+        </label>
+        <div id="shopSizeBox" class="hidden">
+          <label for="shop">ไซซ์เสื้อ Shop</label>
+          <select id="shop"></select>
+        </div>
+      </div>
+
+      <div class="card">
+        <label for="note" style="margin-top:0">หมายเหตุ (ถ้ามี)</label>
+        <textarea id="note" rows="2" placeholder="เช่น เท้าบาน / ขอไซซ์พิเศษ"></textarea>
+      </div>
+
+      <button id="btn" type="submit">ส่งแบบสำรวจ</button>
+    </div>
+    <div id="msg" class="msg"></div>
+  </form>
+</div>
+
+<footer>
+  <span>แบบสำรวจชุดพนักงาน</span><span class="sep">|</span>
+  <span>ใช้สำหรับภายในองค์กรเท่านั้น</span><span class="sep">|</span>
+  <span>พัฒนาโดย Sarawut.C</span>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // ===== ใส่ค่าจาก Supabase > Project Settings > API =====
+  const SUPABASE_URL = "https://ppzdyvomrfiitahxwrwz.supabase.co";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBwemR5dm9tcmZpaXRhaHh3cnd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkwMjQ0MjIsImV4cCI6MjEwNDYwMDQyMn0.iArUz6swMfwhFT_1qEvCwK1B3aiCxdWt46_FBjT6_Y0";
+  // =======================================================
+
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const $ = id => document.getElementById(id);
+  const msg = (t, ok) => { const m = $("msg"); m.textContent = t; m.className = "msg " + (ok ? "ok" : "err"); };
+  const clearMsg = () => { $("msg").className = "msg"; };
+
+  const SHIRT_SIZES = ["S","M","L","XL","2XL","3XL","4XL","5XL"];
+  const SHOE_SIZES  = Array.from({length: 12}, (_, i) => String(36 + i)); // 36-47
+
+  function fill(id, list, allowNone) {
+    $(id).innerHTML = '<option value="">— เลือก —</option>' +
+      list.map(v => `<option>${v}</option>`).join("") +
+      (allowNone ? '<option>ไม่ต้องการ</option>' : "");
+  }
+  fill("shirt", SHIRT_SIZES, true);
+  fill("shoe", SHOE_SIZES, true);
+  fill("shop", SHIRT_SIZES, false);
+
+  let current = null; // พนักงานที่ค้นหาเจอ
+
+  function resetForm() {
+    current = null;
+    $("emp").style.display = "none";
+    $("form2").classList.add("hidden");
+    $("shopCard").classList.add("hidden");
+    $("shopWant").checked = false;
+    $("shopSizeBox").classList.add("hidden");
+  }
+
+  async function search() {
+    const code = $("code").value.trim();
+    clearMsg(); resetForm();
+    if (!code) return msg("กรุณากรอกรหัสพนักงาน", false);
+    $("search").disabled = true;
+    const { data, error } = await sb.rpc("lookup_employee", { p_code: code });
+    $("search").disabled = false;
+    if (error) return msg("ค้นหาไม่สำเร็จ: " + error.message, false);
+    if (!data || !data.length) return msg("ไม่พบรหัสพนักงานนี้ กรุณาตรวจสอบอีกครั้ง", false);
+
+    current = data[0];
+    $("empName").textContent = current.full_name;
+    $("empDept").textContent = "ฝ่าย: " + (current.section || "-") + "  |  แผนก: " + (current.department || "-");
+    $("emp").style.display = "block";
+    $("form2").classList.remove("hidden");
+    if (current.shop_eligible) $("shopCard").classList.remove("hidden");
+  }
+
+  $("search").addEventListener("click", search);
+  $("code").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); search(); } });
+  $("code").addEventListener("input", resetForm);
+  $("shopWant").addEventListener("change", e => {
+    $("shopSizeBox").classList.toggle("hidden", !e.target.checked);
+  });
+
+  $("f").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!current) return msg("กรุณาค้นหาพนักงานก่อน", false);
+    if (!$("shirt").value || !$("shoe").value) {
+      return msg("กรุณาเลือกเสื้อและรองเท้า (หรือเลือก \"ไม่ต้องการ\")", false);
+    }
+    const wantShop = current.shop_eligible && $("shopWant").checked;
+    if (wantShop && !$("shop").value) return msg("กรุณาเลือกไซซ์เสื้อ Shop", false);
+
+    $("btn").disabled = true;
+    const { error } = await sb.rpc("submit_uniform_survey", {
+      p_employee_code: current.employee_code,
+      p_shirt_size: $("shirt").value,
+      p_shoe_size: $("shoe").value,
+      p_shop_shirt_wanted: wantShop,
+      p_shop_shirt_size: wantShop ? $("shop").value : null,
+      p_note: $("note").value
+    });
+    $("btn").disabled = false;
+    if (error) return msg("ส่งไม่สำเร็จ: " + error.message, false);
+    $("f").reset(); resetForm();
+    msg("✅ บันทึกเรียบร้อย ขอบคุณครับ/ค่ะ (ค้นหาด้วยรหัสเดิมเพื่อแก้ไขได้)", true);
+  });
+</script>
+</body>
+</html>
