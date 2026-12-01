@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard · แบบสำรวจชุดพนักงาน</title>
+<link rel="stylesheet" href="hr.css">
+</head>
+<body>
+<div id="hdr"></div>
+<div id="gate" class="gate" hidden></div>
+
+<main id="main" hidden>
+  <div class="bar" style="justify-content:space-between">
+    <div>
+      <h1>📊 Dashboard แบบสำรวจชุดพนักงาน</h1>
+      <div class="sub" id="updated" style="margin:0"></div>
+    </div>
+    <button id="refresh" class="light">🔄 รีเฟรช</button>
+  </div>
+
+  <div id="err" class="msg" hidden></div>
+
+  <div class="grid kpis">
+    <div class="card kpi"><div class="n" id="kTotal">-</div><div class="l">พนักงานทั้งหมด</div></div>
+    <div class="card kpi"><div class="n" id="kDone">-</div><div class="l">ตอบแล้ว</div></div>
+    <div class="card kpi"><div class="n" id="kPend">-</div><div class="l">ยังไม่ตอบ</div></div>
+    <div class="card kpi"><div class="n" id="kPct">-</div><div class="l">อัตราการตอบกลับ</div></div>
+    <div class="card kpi"><div class="n" id="kShop">-</div><div class="l">ขอเสื้อ Shop (คน)</div></div>
+  </div>
+
+  <div class="grid charts">
+    <div class="card"><h2>👔 เสื้อยูนิฟอร์ม (ตามไซซ์)</h2><canvas id="cShirt"></canvas></div>
+    <div class="card"><h2>👟 รองเท้า (เบอร์ EU)</h2><canvas id="cShoe"></canvas></div>
+    <div class="card"><h2>🛍️ เสื้อ Shop (ตามไซซ์)</h2><canvas id="cShop"></canvas></div>
+  </div>
+
+  <div class="card">
+    <h2>อัตราการตอบกลับแยกตามฝ่าย</h2>
+    <div class="tbl-wrap"><table id="secTbl"></table></div>
+  </div>
+</main>
+
+<footer>
+  <span>แบบสำรวจชุดพนักงาน</span><span class="sep">|</span>
+  <span>ใช้สำหรับภายในองค์กรเท่านั้น</span><span class="sep">|</span>
+  <span>พัฒนาโดย Sarawut.C</span>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="hr-common.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const SHIRT = ["S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"];
+  const NONE = "ไม่ต้องการ";
+  const charts = {};
+
+  function countBy(rows, key, pick) {
+    const m = {};
+    rows.forEach(r => { if (pick && !pick(r)) return; const v = r[key]; if (v) m[v] = (m[v] || 0) + 1; });
+    return m;
+  }
+  function sortedKeys(m, order) {
+    return Object.keys(m).sort((a, b) => {
+      if (a === NONE) return 1;
+      if (b === NONE) return -1;
+      const ia = order.indexOf(a), ib = order.indexOf(b);
+      if (ia >= 0 && ib >= 0) return ia - ib;
+      return (parseFloat(a) || 0) - (parseFloat(b) || 0) || a.localeCompare(b);
+    });
+  }
+  function draw(id, m, order) {
+    const keys = sortedKeys(m, order);
+    if (charts[id]) charts[id].destroy();
+    charts[id] = new Chart($(id), {
+      type: "bar",
+      data: { labels: keys, datasets: [{ data: keys.map(k => m[k]), backgroundColor: "#1d6fe0", borderRadius: 6 }] },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
+    });
+  }
+
+  async function load() {
+    $("err").hidden = true;
+    $("refresh").disabled = true;
+    try {
+      const [done, pend] = await Promise.all([HR.fetchAll("hr_uniform_report"), HR.fetchAll("hr_uniform_pending")]);
+      const total = done.length + pend.length;
+      const shop = done.filter(r => r.shop_shirt_wanted);
+
+      $("kTotal").textContent = total.toLocaleString();
+      $("kDone").textContent = done.length.toLocaleString();
+      $("kPend").textContent = pend.length.toLocaleString();
+      $("kPct").textContent = total ? (done.length * 100 / total).toFixed(1) + "%" : "-";
+      $("kShop").textContent = shop.length.toLocaleString();
+
+      draw("cShirt", countBy(done, "shirt_size"), SHIRT);
+      draw("cShoe", countBy(done, "shoe_size"), []);
+      draw("cShop", countBy(shop, "shop_shirt_size"), SHIRT);
+
+      // แยกตามฝ่าย
+      const secs = {};
+      done.forEach(r => { const k = r.section || "(ไม่ระบุฝ่าย)"; (secs[k] ||= { done: 0, pend: 0 }).done++; });
+      pend.forEach(r => { const k = r.section || "(ไม่ระบุฝ่าย)"; (secs[k] ||= { done: 0, pend: 0 }).pend++; });
+      const rows = Object.entries(secs).sort((a, b) => a[0].localeCompare(b[0], "th"));
+      $("secTbl").innerHTML =
+        "<thead><tr><th>ฝ่าย</th><th>ทั้งหมด</th><th>ตอบแล้ว</th><th>ยังไม่ตอบ</th><th>ความคืบหน้า</th></tr></thead><tbody>" +
+        rows.map(([k, v]) => {
+          const t = v.done + v.pend, p = t ? v.done * 100 / t : 0;
+          return `<tr><td>${HR.esc(k)}</td><td>${t}</td><td>${v.done}</td><td>${v.pend}</td>` +
+                 `<td><div class="pbar"><i style="width:${p.toFixed(0)}%"></i></div> ${p.toFixed(0)}%</td></tr>`;
+        }).join("") + "</tbody>";
+
+      $("updated").textContent = "อัปเดตล่าสุด " + HR.fmtDate(new Date().toISOString());
+    } catch (e) {
+      $("err").hidden = false;
+      $("err").textContent = "โหลดข้อมูลไม่สำเร็จ: " + e.message;
+    }
+    $("refresh").disabled = false;
+  }
+
+  $("refresh").addEventListener("click", load);
+  HR.mount("dashboard", load);
+</script>
+</body>
+</html>
