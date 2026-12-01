@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report · แบบสำรวจชุดพนักงาน</title>
+<link rel="stylesheet" href="hr.css">
+</head>
+<body>
+<div id="hdr"></div>
+<div id="gate" class="gate" hidden></div>
+
+<main id="main" hidden>
+  <h1>📄 Report แบบสำรวจชุดพนักงาน</h1>
+  <p class="sub no-print">ดูรายชื่อผู้ตอบ / ผู้ยังไม่ตอบ กรองตามฝ่าย แล้ว Export เป็น CSV หรือ PDF ได้</p>
+  <div class="print-only" id="printTitle"></div>
+
+  <div class="tabs">
+    <button id="tabR" class="on">ตอบแล้ว (<span id="nR">0</span>)</button>
+    <button id="tabP">ยังไม่ตอบ (<span id="nP">0</span>)</button>
+  </div>
+
+  <div class="bar">
+    <select id="sec"><option value="">ทุกฝ่าย</option></select>
+    <input id="q" class="grow" placeholder="ค้นหา รหัส / ชื่อ / แผนก">
+    <button id="csv" class="light">⬇️ Export CSV</button>
+    <button id="pdf">🖨️ Export PDF</button>
+  </div>
+
+  <div id="err" class="msg" hidden></div>
+  <div class="count" id="count"></div>
+  <div class="tbl-wrap"><table id="tbl"></table></div>
+  <p class="sub no-print" style="margin-top:10px">Export PDF: เมื่อหน้าต่างพิมพ์เปิดขึ้น ให้เลือกปลายทางเป็น "บันทึกเป็น PDF" (Save as PDF)</p>
+</main>
+
+<footer>
+  <span>แบบสำรวจชุดพนักงาน</span><span class="sep">|</span>
+  <span>ใช้สำหรับภายในองค์กรเท่านั้น</span><span class="sep">|</span>
+  <span>พัฒนาโดย Sarawut.C</span>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="hr-common.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  let responded = [], pending = [], tab = "responded";
+
+  const COLS = {
+    responded: [
+      ["รหัสพนักงาน", r => r.employee_code],
+      ["ชื่อ-นามสกุล", r => r.full_name],
+      ["ฝ่าย", r => r.section],
+      ["แผนก", r => r.department],
+      ["เสื้อ", r => r.shirt_size],
+      ["รองเท้า (EU)", r => r.shoe_size],
+      ["เสื้อ Shop", r => r.shop_shirt_wanted ? r.shop_shirt_size : "-"],
+      ["หมายเหตุ", r => r.note],
+      ["อัปเดตล่าสุด", r => HR.fmtDate(r.updated_at)]
+    ],
+    pending: [
+      ["รหัสพนักงาน", r => r.employee_code],
+      ["ชื่อ-นามสกุล", r => r.full_name],
+      ["ฝ่าย", r => r.section],
+      ["แผนก", r => r.department]
+    ]
+  };
+
+  function filtered() {
+    const sec = $("sec").value, q = $("q").value.trim().toLowerCase();
+    return (tab === "responded" ? responded : pending).filter(r =>
+      (!sec || r.section === sec) &&
+      (!q || [r.employee_code, r.full_name, r.department, r.section].join(" ").toLowerCase().includes(q)));
+  }
+
+  function render() {
+    const cols = COLS[tab], rows = filtered();
+    $("tbl").innerHTML =
+      "<thead><tr>" + cols.map(c => `<th>${c[0]}</th>`).join("") + "</tr></thead><tbody>" +
+      (rows.length
+        ? rows.map(r => "<tr>" + cols.map(c => `<td class="${c[0] === "หมายเหตุ" ? "wrap" : ""}">${HR.esc(c[1](r) ?? "")}</td>`).join("") + "</tr>").join("")
+        : `<tr><td colspan="${cols.length}" style="text-align:center;color:#5b6f8a">ไม่พบข้อมูล</td></tr>`) +
+      "</tbody>";
+    $("count").textContent = `แสดง ${rows.length.toLocaleString()} รายการ`;
+    $("nR").textContent = responded.length.toLocaleString();
+    $("nP").textContent = pending.length.toLocaleString();
+    $("tabR").classList.toggle("on", tab === "responded");
+    $("tabP").classList.toggle("on", tab === "pending");
+  }
+
+  function setTab(t) { tab = t; render(); }
+  $("tabR").addEventListener("click", () => setTab("responded"));
+  $("tabP").addEventListener("click", () => setTab("pending"));
+  $("sec").addEventListener("change", render);
+  $("q").addEventListener("input", render);
+
+  $("csv").addEventListener("click", () => {
+    const cols = COLS[tab], rows = filtered();
+    const stamp = new Date().toISOString().slice(0, 10);
+    HR.downloadCSV(`uniform_${tab}_${stamp}.csv`, cols.map(c => c[0]), rows.map(r => cols.map(c => c[1](r))));
+  });
+
+  $("pdf").addEventListener("click", () => {
+    const sec = $("sec").value;
+    $("printTitle").innerHTML =
+      `<h1>แบบสำรวจชุดพนักงาน — ${tab === "responded" ? "รายชื่อผู้ตอบแล้ว" : "รายชื่อผู้ยังไม่ตอบ"}</h1>` +
+      `<div class="sub">${sec ? "ฝ่าย: " + HR.esc(sec) + " · " : ""}จำนวน ${filtered().length.toLocaleString()} รายการ · พิมพ์เมื่อ ${HR.fmtDate(new Date().toISOString())}</div>`;
+    window.print();
+  });
+
+  HR.mount("report", async () => {
+    try {
+      [responded, pending] = await Promise.all([HR.fetchAll("hr_uniform_report"), HR.fetchAll("hr_uniform_pending")]);
+    } catch (e) {
+      $("err").hidden = false;
+      $("err").textContent = "โหลดข้อมูลไม่สำเร็จ: " + e.message;
+      return;
+    }
+    const secs = [...new Set([...responded, ...pending].map(r => r.section).filter(Boolean))].sort((a, b) => a.localeCompare(b, "th"));
+    $("sec").innerHTML = '<option value="">ทุกฝ่าย</option>' + secs.map(s => `<option>${HR.esc(s)}</option>`).join("");
+    render();
+  });
+</script>
+</body>
+</html>
