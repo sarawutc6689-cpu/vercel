@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal · ระบบสำรวจและประเมินพนักงาน</title>
+<style>
+  :root { --bg:#f3f8ff; --card:#fff; --ink:#16263d; --muted:#5b6f8a; --brand:#1d6fe0; --brand-dark:#1456b3; --brand-soft:#e8f1fd; --line:#d3e2f6; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; }
+  body { min-height:100vh; display:flex; flex-direction:column; font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+
+  .hero { background:linear-gradient(135deg,#1456b3 0%,#1d6fe0 55%,#3b8df0 100%); color:#fff; padding:56px 40px 96px; position:relative; overflow:hidden; }
+  .hero::before { content:""; position:absolute; right:-90px; top:-110px; width:420px; height:420px; border-radius:50%; background:rgba(255,255,255,.08); }
+  .hero::after { content:""; position:absolute; left:-70px; bottom:-150px; width:340px; height:340px; border-radius:50%; background:rgba(255,255,255,.06); }
+  .hero-in { position:relative; z-index:1; }
+  .eyebrow { display:inline-block; background:rgba(255,255,255,.18); border-radius:999px; padding:4px 16px; font-size:.85rem; margin-bottom:14px; }
+  .hero h1 { margin:0 0 10px; font-size:2.7rem; line-height:1.15; }
+  .hero p { margin:0; color:#dcebff; font-size:1.05rem; max-width:720px; line-height:1.6; }
+
+  main { flex:1; width:100%; padding:0 40px 40px; margin-top:-52px; position:relative; z-index:2; }
+  .group { margin-bottom:30px; }
+  .group-head { display:flex; align-items:center; gap:10px; margin:0 0 14px; color:var(--brand-dark); }
+  .group-head h2 { margin:0; font-size:1.2rem; }
+  .group-head span.tag { font-size:.78rem; background:#fff; border:1px solid var(--line); border-radius:999px; padding:2px 12px; color:var(--muted); }
+  .group:first-child .group-head { color:#fff; }
+  .group:first-child .group-head span.tag { background:rgba(255,255,255,.2); border-color:transparent; color:#fff; }
+
+  .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
+  .tile { position:relative; display:flex; flex-direction:column; gap:8px; text-decoration:none; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:20px; padding:24px; box-shadow:0 4px 16px rgba(29,111,224,.08); transition:transform .15s, box-shadow .15s, border-color .15s; }
+  .tile:hover, .tile:focus-visible { transform:translateY(-4px); border-color:var(--brand); box-shadow:0 14px 30px rgba(29,111,224,.18); outline:none; }
+  .ic { width:56px; height:56px; border-radius:16px; background:var(--brand-soft); display:grid; place-items:center; font-size:1.8rem; }
+  .tile h3 { margin:6px 0 0; font-size:1.2rem; color:var(--brand-dark); }
+  .tile p { margin:0; color:var(--muted); font-size:.92rem; line-height:1.55; flex:1; }
+  .go { margin-top:6px; font-weight:600; color:var(--brand); font-size:.92rem; }
+  .tile:hover .go { text-decoration:underline; }
+  .lock { position:absolute; top:18px; right:18px; font-size:.75rem; background:#fff7e0; color:#8a6100; border:1px solid #f3dc9a; border-radius:999px; padding:2px 10px; }
+  .tile.hr .ic { background:#eaf0fb; }
+
+  footer { text-align:center; font-size:.8rem; color:var(--muted); background:#fff; border-top:1px solid var(--line); min-height:46px; padding:14px 16px; display:flex; flex-wrap:wrap; justify-content:center; gap:4px 10px; }
+  footer .sep { color:#a9c3e6; }
+
+  @media (max-width:1100px) { .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media (max-width:720px) {
+    .hero { padding:36px 18px 84px; } .hero h1 { font-size:1.9rem; }
+    main { padding:0 14px 28px; }
+    .grid { grid-template-columns:1fr; gap:14px; }
+  }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-in">
+    <span class="eyebrow">ระบบภายในองค์กร</span>
+    <h1>🏠 Portal สำรวจและประเมินพนักงาน</h1>
+    <p>รวมแบบสำรวจชุดพนักงานและแบบประเมินความพึงพอใจโรงอาหารไว้ในที่เดียว เลือกเมนูที่ต้องการได้เลย</p>
+  </div>
+</header>
+
+<main>
+  <section class="group">
+    <div class="group-head"><h2>สำหรับพนักงานทุกคน</h2><span class="tag">เปิดใช้ได้ทันที ไม่ต้องล็อกอิน</span></div>
+    <div class="grid">
+      <a class="tile" href="index.html">
+        <div class="ic">👕</div>
+        <h3>แบบสำรวจชุดพนักงาน</h3>
+        <p>แจ้งไซซ์เสื้อ รองเท้า และเสื้อ Shop (เฉพาะฝ่ายวิศวกรรม / แผนกยานยนต์) ด้วยรหัสพนักงาน</p>
+        <div class="go">เริ่มทำแบบสำรวจ →</div>
+      </a>
+      <a class="tile" href="canteen.html">
+        <div class="ic">🍽️</div>
+        <h3>แบบประเมินโรงอาหาร</h3>
+        <p>ให้คะแนนรสชาติ ความสะอาด ความรวดเร็ว ราคา และการบริการของแต่ละร้าน ประเมินได้เดือนละครั้ง</p>
+        <div class="go">เริ่มประเมิน →</div>
+      </a>
+      <a class="tile" href="canteen-scoreboard.html">
+        <div class="ic">🏆</div>
+        <h3>Scoreboard โรงอาหาร</h3>
+        <p>ดูอันดับและคะแนนเฉลี่ยของแต่ละร้านแบบเรียลไทม์ พร้อมเทียบกับเดือนก่อน</p>
+        <div class="go">ดูอันดับ →</div>
+      </a>
+    </div>
+  </section>
+
+  <section class="group">
+    <div class="group-head"><h2>สำหรับฝ่ายบุคคล</h2><span class="tag">🔒 ต้องล็อกอินและอยู่ในรายชื่อ hr_admins</span></div>
+    <div class="grid">
+      <a class="tile hr" href="hr-dashboard.html">
+        <span class="lock">🔒 HR</span>
+        <div class="ic">📊</div>
+        <h3>Dashboard ชุดพนักงาน</h3>
+        <p>สรุปอัตราการตอบ จำนวนตามไซซ์ และความคืบหน้าแยกตามฝ่าย</p>
+        <div class="go">เปิด Dashboard →</div>
+      </a>
+      <a class="tile hr" href="hr-report.html">
+        <span class="lock">🔒 HR</span>
+        <div class="ic">📄</div>
+        <h3>Report ชุดพนักงาน</h3>
+        <p>รายชื่อผู้ตอบและผู้ยังไม่ตอบ กรองตามฝ่าย พร้อม Export CSV / PDF</p>
+        <div class="go">เปิด Report →</div>
+      </a>
+      <a class="tile hr" href="canteen-hr.html">
+        <span class="lock">🔒 HR</span>
+        <div class="ic">🗂️</div>
+        <h3>ผลประเมินโรงอาหาร</h3>
+        <p>Dashboard รายละเอียดรายบุคคล รายชื่อผู้ยังไม่ตอบ และ Export CSV / PDF</p>
+        <div class="go">เปิดหน้าฝ่ายบุคคล →</div>
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>Portal สำรวจและประเมินพนักงาน</span><span class="sep">|</span>
+  <span>ใช้สำหรับภายในองค์กรเท่านั้น</span><span class="sep">|</span>
+  <span>พัฒนาโดย Sarawut.C</span>
+</footer>
+</body>
+</html>
