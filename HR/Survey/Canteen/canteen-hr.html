@@ -4,84 +4,190 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ฝ่ายบุคคล · ผลประเมินโรงอาหาร</title>
-<link rel="stylesheet" href="hr.css">
 <style>
-  .score { font-weight:700; color:var(--brand-dark); }
-  .cmt { border-bottom:1px solid #e8f0fb; padding:10px 2px; font-size:.9rem; }
-  .cmt .meta { color:var(--muted); font-size:.78rem; }
+  :root { --bg:#f3f8ff; --card:#fff; --ink:#16263d; --muted:#5b6f8a; --brand:#1d6fe0; --brand-dark:#1456b3; --brand-soft:#e8f1fd; --line:#d3e2f6; }
+  * { box-sizing: border-box; }
+  [hidden] { display:none !important; }
+  html, body { margin:0; }
+  body { min-height:100vh; display:flex; flex-direction:column; font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+
+  /* ===== โครงหน้าเต็มจอ: เมนูซ้าย + เนื้อหา ===== */
+  .app { flex:1; display:grid; grid-template-columns:260px minmax(0,1fr); width:100%; }
+  .side { background:linear-gradient(180deg,#1456b3 0%,#1d6fe0 60%,#3b8df0 100%); color:#fff; }
+  .side-in { position:sticky; top:0; min-height:calc(100vh - 46px); padding:26px 18px; display:flex; flex-direction:column; gap:22px; }
+  .brand { display:flex; gap:10px; align-items:center; font-weight:700; line-height:1.25; }
+  .brand .ic { font-size:1.9rem; }
+  .brand small { display:block; font-weight:400; font-size:.78rem; color:#cfe2ff; }
+  .menu { display:flex; flex-direction:column; gap:6px; }
+  .menu button { display:flex; align-items:center; justify-content:space-between; gap:8px; text-align:left; background:transparent; color:#e3efff; padding:11px 14px; border-radius:12px; font-size:.95rem; font-weight:500; }
+  .menu button:hover { background:rgba(255,255,255,.14); }
+  .menu button.on { background:#fff; color:var(--brand-dark); font-weight:700; }
+  .menu em { font-style:normal; font-size:.75rem; background:rgba(255,255,255,.25); border-radius:999px; padding:1px 9px; }
+  .menu button.on em { background:var(--brand-soft); }
+  .side-sec { display:flex; flex-direction:column; gap:8px; background:rgba(255,255,255,.12); border-radius:14px; padding:14px; }
+  .side-sec label { font-size:.8rem; color:#d7e8ff; }
+  .side-sec select { width:100%; }
+  .side-sec button { background:#fff; color:var(--brand-dark); padding:10px; border-radius:10px; }
+  .side-sec button:hover:not(:disabled) { background:var(--brand-soft); }
+  .side-foot { margin-top:auto; font-size:.8rem; color:#d7e8ff; display:flex; flex-direction:column; gap:8px; word-break:break-all; }
+  .side-foot button { background:rgba(255,255,255,.18); padding:8px; font-weight:500; }
+  .side-foot button:hover:not(:disabled) { background:rgba(255,255,255,.3); }
+
+  .content { padding:28px 32px 36px; min-width:0; }
+  .page-head h1 { font-size:1.6rem; margin:0 0 4px; color:var(--brand-dark); }
+  .page-head p { margin:0 0 20px; color:var(--muted); }
+
+  button { font:inherit; font-weight:600; color:#fff; background:var(--brand); border:0; border-radius:10px; padding:9px 16px; cursor:pointer; transition:background .15s; }
+  button:hover:not(:disabled) { background:var(--brand-dark); }
+  button:disabled { opacity:.6; cursor:wait; }
+  input, select { font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); }
+  input:focus, select:focus { outline:2px solid var(--brand); border-color:transparent; }
+
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; box-shadow:0 2px 10px rgba(29,111,224,.06); min-width:0; }
+  .card h2 { font-size:1.02rem; margin:0 0 12px; color:var(--brand-dark); }
+  .kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin-bottom:16px; }
+  .kpi { border-top:4px solid var(--brand); }
+  .kpi .n { font-size:2.2rem; font-weight:700; color:var(--brand); line-height:1.1; }
+  .kpi .l { color:var(--muted); font-size:.86rem; margin-top:2px; }
+  .charts { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); gap:16px; margin-bottom:16px; }
+  .chartbox { position:relative; height:340px; }
+  .full { margin-bottom:16px; }
+  .comments { display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:12px; }
+  .cmt { background:#f7fbff; border:1px solid #e3eefc; border-radius:12px; padding:12px 14px; font-size:.9rem; }
   .badge { display:inline-block; background:var(--brand-soft); color:var(--brand-dark); border-radius:999px; padding:1px 10px; font-size:.78rem; margin-right:6px; }
-  canvas { max-height:320px; }
+  .score { font-weight:700; color:var(--brand-dark); }
+
+  .bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px; }
+  .bar .grow { flex:1; min-width:200px; }
+  .count { color:var(--muted); font-size:.85rem; margin:6px 0; }
+  .tbl-wrap { overflow:auto; max-height:calc(100vh - 250px); border:1px solid var(--line); border-radius:12px; background:#fff; }
+  table { border-collapse:collapse; width:100%; font-size:.88rem; }
+  th, td { padding:10px 14px; text-align:left; border-bottom:1px solid #e8f0fb; white-space:nowrap; }
+  td.wrap { white-space:normal; min-width:200px; }
+  th { background:var(--brand-soft); color:var(--brand-dark); position:sticky; top:0; z-index:1; }
+  tr:hover td { background:#f7fbff; }
+  .pbar { display:inline-block; vertical-align:middle; background:#e3eefc; border-radius:999px; height:8px; width:90px; overflow:hidden; }
+  .pbar i { display:block; height:100%; background:var(--brand); }
+  .msg { padding:12px 14px; border-radius:10px; margin:0 0 14px; background:#fee2e2; color:#7f1d1d; font-size:.9rem; }
+
+  /* หน้าเข้าสู่ระบบ */
+  .gate { flex:1; display:grid; place-items:center; padding:24px; background:linear-gradient(160deg,#1456b3,#1d6fe0 55%,#8ec1ff); }
+  .gate .card { width:100%; max-width:400px; padding:28px; box-shadow:0 16px 40px rgba(8,40,100,.3); }
+  .gate label { display:block; font-size:.9rem; margin:12px 0 4px; }
+  .gate input { width:100%; }
+  .gate button { width:100%; margin-top:16px; padding:12px; }
+
+  footer { text-align:center; font-size:.8rem; color:var(--muted); background:#fff; border-top:1px solid var(--line); min-height:46px; padding:14px 16px; display:flex; flex-wrap:wrap; justify-content:center; gap:4px 10px; }
+  footer .sep { color:#a9c3e6; }
+  .print-only { display:none; }
+
+  @media (max-width:1200px) { .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } .charts { grid-template-columns:1fr; } }
+  @media (max-width:860px) {
+    .app { grid-template-columns:1fr; }
+    .side-in { position:static; min-height:0; padding:16px 14px; gap:14px; }
+    .menu { flex-direction:row; flex-wrap:wrap; }
+    .side-foot { margin-top:0; flex-direction:row; align-items:center; justify-content:space-between; }
+    .content { padding:20px 14px 28px; }
+    .tbl-wrap { max-height:none; }
+  }
+  @media print {
+    body { background:#fff; }
+    .side, footer, .bar, .no-print { display:none !important; }
+    .app { display:block; }
+    .content { padding:0; }
+    .print-only { display:block; margin-bottom:8px; }
+    .print-only h1 { font-size:1.2rem; margin:0; color:#1456b3; }
+    .tbl-wrap { overflow:visible; max-height:none; border:0; }
+    th { position:static; }
+    td, th { white-space:normal; font-size:11px; padding:4px 6px; }
+    .card { box-shadow:none; break-inside:avoid; }
+    .kpis { grid-template-columns:repeat(4,1fr); }
+    .charts { grid-template-columns:1fr 1.4fr; }
+    .chartbox { height:260px; }
+    @page { size:A4 landscape; margin:12mm; }
+  }
 </style>
 </head>
 <body>
-<header class="top">
-  <div class="brand">👥 ฝ่ายบุคคล · ผลประเมินโรงอาหาร</div>
-  <nav></nav>
-  <div class="who"><span id="who"></span><button id="logout" class="ghost" hidden>ออกจากระบบ</button></div>
-</header>
+
 <div id="gate" class="gate" hidden></div>
 
-<main id="main" hidden>
-  <div class="print-only" id="printTitle"></div>
-  <h1>🍽️ ผลประเมินความพึงพอใจโรงอาหาร</h1>
-  <p class="sub no-print">สรุปคะแนนรายร้าน ดูรายละเอียดรายบุคคล และ Export เป็น CSV / PDF</p>
+<div id="app" class="app" hidden>
+  <aside class="side">
+    <div class="side-in">
+      <div class="brand"><span class="ic">🍽️</span><span>ผลประเมินโรงอาหาร<small>ระบบฝ่ายบุคคล</small></span></div>
 
-  <div class="bar">
-    <label>รอบการประเมิน&nbsp;<select id="round"></select></label>
-    <span class="grow"></span>
-    <button id="csv" class="light" hidden>⬇️ Export CSV</button>
-    <button id="pdf">🖨️ Export PDF</button>
-  </div>
+      <nav class="menu">
+        <button id="tDash" class="on">📊 Dashboard</button>
+        <button id="tRep">📄 Report</button>
+        <button id="tPend">⏳ ยังไม่ตอบ <em id="nPend">0</em></button>
+      </nav>
 
-  <div class="tabs">
-    <button id="tDash" class="on">📊 Dashboard</button>
-    <button id="tRep">📄 Report</button>
-    <button id="tPend">⏳ ยังไม่ตอบ (<span id="nPend">0</span>)</button>
-  </div>
-  <div id="err" class="msg" hidden></div>
+      <div class="side-sec">
+        <label for="round">รอบการประเมิน</label>
+        <select id="round"></select>
+        <button id="csv" hidden>⬇️ Export CSV</button>
+        <button id="pdf">🖨️ Export PDF</button>
+      </div>
 
-  <!-- Dashboard -->
-  <section id="vDash">
-    <div class="grid kpis">
-      <div class="card kpi"><div class="n" id="kResp">-</div><div class="l">ผู้ตอบแบบประเมิน (คน)</div></div>
-      <div class="card kpi"><div class="n" id="kPct">-</div><div class="l">อัตราการตอบกลับ</div></div>
-      <div class="card kpi"><div class="n" id="kAvg">-</div><div class="l">คะแนนโดยรวมเฉลี่ย (เต็ม 5)</div></div>
-      <div class="card kpi"><div class="n" id="kBest" style="font-size:1.3rem">-</div><div class="l">ร้านที่คะแนนสูงสุด</div></div>
+      <div class="side-foot">
+        <span id="who"></span>
+        <button id="logout">ออกจากระบบ</button>
+      </div>
     </div>
-    <div class="grid charts">
-      <div class="card"><h2>ความพึงพอใจโดยรวมรายร้าน</h2><canvas id="cShop"></canvas></div>
-      <div class="card"><h2>เปรียบเทียบรายหัวข้อ</h2><canvas id="cCrit"></canvas></div>
-    </div>
-    <div class="card" style="margin-bottom:14px">
-      <h2>สรุปคะแนนเฉลี่ยรายร้าน</h2>
-      <div class="tbl-wrap"><table id="rankTbl"></table></div>
-      <div class="count">พึงพอใจ = สัดส่วนผู้ให้คะแนนโดยรวม 4–5 ดาว</div>
-    </div>
-    <div class="card">
-      <h2>ความเห็นล่าสุด</h2>
-      <div id="comments"></div>
-    </div>
-  </section>
+  </aside>
 
-  <!-- Report -->
-  <section id="vRep" hidden>
-    <div class="bar">
-      <select id="shop"><option value="">ทุกร้าน</option></select>
-      <input id="q" class="grow" placeholder="ค้นหา รหัส / ชื่อ / ฝ่าย / แผนก">
+  <main class="content">
+    <div class="print-only" id="printTitle"></div>
+    <div class="page-head no-print">
+      <h1 id="pageTitle">Dashboard สรุปผล</h1>
+      <p id="pageSub"></p>
     </div>
-    <div class="count" id="countRep"></div>
-    <div class="tbl-wrap"><table id="repTbl"></table></div>
-  </section>
+    <div id="err" class="msg" hidden></div>
 
-  <!-- ยังไม่ตอบ -->
-  <section id="vPend" hidden>
-    <div class="bar"><input id="q2" class="grow" placeholder="ค้นหา รหัส / ชื่อ / ฝ่าย / แผนก"></div>
-    <div class="count" id="countPend"></div>
-    <div class="tbl-wrap"><table id="pendTbl"></table></div>
-  </section>
+    <!-- Dashboard -->
+    <section id="vDash">
+      <div class="kpis">
+        <div class="card kpi"><div class="n" id="kResp">-</div><div class="l">ผู้ตอบแบบประเมิน (คน)</div></div>
+        <div class="card kpi"><div class="n" id="kPct">-</div><div class="l">อัตราการตอบกลับ</div></div>
+        <div class="card kpi"><div class="n" id="kAvg">-</div><div class="l">คะแนนโดยรวมเฉลี่ย (เต็ม 5)</div></div>
+        <div class="card kpi"><div class="n" id="kBest" style="font-size:1.35rem;line-height:1.6">-</div><div class="l">ร้านที่คะแนนสูงสุด</div></div>
+      </div>
+      <div class="charts">
+        <div class="card"><h2>ความพึงพอใจโดยรวมรายร้าน</h2><div class="chartbox"><canvas id="cShop"></canvas></div></div>
+        <div class="card"><h2>เปรียบเทียบรายหัวข้อ</h2><div class="chartbox"><canvas id="cCrit"></canvas></div></div>
+      </div>
+      <div class="card full">
+        <h2>สรุปคะแนนเฉลี่ยรายร้าน</h2>
+        <div class="tbl-wrap" style="max-height:none"><table id="rankTbl"></table></div>
+        <div class="count">พึงพอใจ = สัดส่วนผู้ให้คะแนนโดยรวม 4–5 ดาว</div>
+      </div>
+      <div class="card">
+        <h2>ความเห็นล่าสุด</h2>
+        <div id="comments" class="comments"></div>
+      </div>
+    </section>
 
-  <p class="sub no-print" style="margin-top:10px">Export PDF: เมื่อหน้าต่างพิมพ์เปิดขึ้น ให้เลือกปลายทางเป็น "บันทึกเป็น PDF" (Save as PDF)</p>
-</main>
+    <!-- Report -->
+    <section id="vRep" hidden>
+      <div class="bar">
+        <select id="shop"><option value="">ทุกร้าน</option></select>
+        <input id="q" class="grow" placeholder="ค้นหา รหัส / ชื่อ / ฝ่าย / แผนก">
+      </div>
+      <div class="count" id="countRep"></div>
+      <div class="tbl-wrap"><table id="repTbl"></table></div>
+    </section>
+
+    <!-- ยังไม่ตอบ -->
+    <section id="vPend" hidden>
+      <div class="bar"><input id="q2" class="grow" placeholder="ค้นหา รหัส / ชื่อ / ฝ่าย / แผนก"></div>
+      <div class="count" id="countPend"></div>
+      <div class="tbl-wrap"><table id="pendTbl"></table></div>
+    </section>
+
+    <p class="count no-print" style="margin-top:12px">Export PDF: เมื่อหน้าต่างพิมพ์เปิดขึ้น ให้เลือกปลายทางเป็น "บันทึกเป็น PDF" (Save as PDF)</p>
+  </main>
+</div>
 
 <footer>
   <span>แบบประเมินความพึงพอใจโรงอาหาร</span><span class="sep">|</span>
@@ -120,7 +226,7 @@
     return out;
   }
 
-  // ---------- CSV ----------
+  // ---------- CSV (UTF-8 BOM ให้ Excel อ่านภาษาไทยได้) ----------
   function downloadCSV(filename, headers, data) {
     const q = v => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
     const csv = "\uFEFF" + [headers, ...data].map(r => r.map(q).join(",")).join("\r\n");
@@ -141,15 +247,14 @@
     $("kResp").textContent = resp.toLocaleString();
     $("kPct").textContent = total ? (resp * 100 / total).toFixed(1) + "%" : "-";
     $("kAvg").textContent = rows.length ? avg(rows.map(r => r.overall)).toFixed(2) : "-";
-
     const ranked = names.map(n => [n, avg(byShop[n].map(r => r.overall))]).sort((a, b) => b[1] - a[1]);
     $("kBest").textContent = ranked.length ? `${ranked[0][0]} (${ranked[0][1].toFixed(2)})` : "-";
 
     Object.values(charts).forEach(c => c.destroy());
     charts.shop = new Chart($("cShop"), {
       type: "bar",
-      data: { labels: names, datasets: [{ data: names.map(n => +avg(byShop[n].map(r => r.overall)).toFixed(2)), backgroundColor: "#1d6fe0", borderRadius: 6 }] },
-      options: { plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 5 } } }
+      data: { labels: names, datasets: [{ data: names.map(n => +avg(byShop[n].map(r => r.overall)).toFixed(2)), backgroundColor: "#1d6fe0", borderRadius: 8 }] },
+      options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 5 } } }
     });
     charts.crit = new Chart($("cCrit"), {
       type: "bar",
@@ -160,16 +265,16 @@
           data: CRIT.map(([k]) => +avg(byShop[n].map(r => r[k])).toFixed(2))
         }))
       },
-      options: { scales: { y: { min: 0, max: 5 } } }
+      options: { maintainAspectRatio: false, scales: { y: { min: 0, max: 5 } } }
     });
 
     $("rankTbl").innerHTML =
       "<thead><tr><th>ร้าน</th><th>จำนวนผู้ประเมิน</th>" + CRIT.map(c => `<th>${c[1]}</th>`).join("") + "<th>พึงพอใจ</th></tr></thead><tbody>" +
       (names.length ? names.map(n => {
         const list = byShop[n], sat = list.filter(r => r.overall >= 4).length * 100 / list.length;
-        return `<tr><td>${esc(n)}</td><td>${list.length}</td>` +
+        return `<tr><td><b>${esc(n)}</b></td><td>${list.length}</td>` +
           CRIT.map(([k]) => `<td class="${k === "overall" ? "score" : ""}">${avg(list.map(r => r[k])).toFixed(2)}</td>`).join("") +
-          `<td><div class="pbar"><i style="width:${sat.toFixed(0)}%"></i></div> ${sat.toFixed(0)}%</td></tr>`;
+          `<td><span class="pbar"><i style="width:${sat.toFixed(0)}%"></i></span> ${sat.toFixed(0)}%</td></tr>`;
       }).join("") : `<tr><td colspan="${CRIT.length + 3}" style="text-align:center;color:#5b6f8a">ยังไม่มีข้อมูลในรอบนี้</td></tr>`) +
       "</tbody>";
 
@@ -219,6 +324,11 @@
   }
 
   // ---------- Tabs ----------
+  const TITLES = {
+    dash: ["Dashboard สรุปผล", "ภาพรวมคะแนนความพึงพอใจ เปรียบเทียบรายร้านและรายหัวข้อ"],
+    rep:  ["Report รายละเอียดผลประเมิน", "ดูคะแนนรายบุคคล กรองตามร้าน แล้ว Export เป็น CSV / PDF ได้"],
+    pend: ["พนักงานที่ยังไม่ตอบ", "รายชื่อพนักงานที่ยังไม่ส่งแบบประเมินในรอบที่เลือก"]
+  };
   function setTab(t) {
     tab = t;
     $("vDash").hidden = t !== "dash";
@@ -228,6 +338,8 @@
     $("tRep").classList.toggle("on", t === "rep");
     $("tPend").classList.toggle("on", t === "pend");
     $("csv").hidden = t === "dash";
+    $("pageTitle").textContent = TITLES[t][0];
+    $("pageSub").textContent = TITLES[t][1];
   }
   $("tDash").addEventListener("click", () => setTab("dash"));
   $("tRep").addEventListener("click", () => { setTab("rep"); renderRep(); });
@@ -242,9 +354,8 @@
     if (tab === "pend") downloadCSV(`canteen_pending_${r}.csv`, PEND_COLS.map(c => c[0]), pendRows().map(x => PEND_COLS.map(c => c[1](x))));
   });
   $("pdf").addEventListener("click", () => {
-    const name = { dash: "สรุปผล (Dashboard)", rep: "รายละเอียดผลประเมิน", pend: "รายชื่อผู้ยังไม่ตอบ" }[tab];
-    $("printTitle").innerHTML = `<h1>ผลประเมินความพึงพอใจโรงอาหาร — ${name}</h1>` +
-      `<div class="sub">รอบ ${roundLabel($("round").value)} · พิมพ์เมื่อ ${fmtDate(new Date().toISOString())}</div>`;
+    $("printTitle").innerHTML = `<h1>ผลประเมินความพึงพอใจโรงอาหาร — ${TITLES[tab][0]}</h1>` +
+      `<div class="count">รอบ ${roundLabel($("round").value)} · พิมพ์เมื่อ ${fmtDate(new Date().toISOString())}</div>`;
     window.print();
   });
 
@@ -264,6 +375,7 @@
   $("round").addEventListener("change", load);
 
   async function onReady() {
+    setTab("dash");
     let list = [];
     try {
       const [{ data: rs, error: e1 }, { data: cur, error: e2 }] = await Promise.all([sb.rpc("canteen_rounds"), sb.rpc("canteen_current_round")]);
@@ -277,18 +389,19 @@
   }
 
   // ---------- เข้าสู่ระบบ + ตรวจสิทธิ์ hr_admins ----------
-  const gate = $("gate"), main = $("main"), who = $("who"), logout = $("logout");
+  const gate = $("gate"), app = $("app");
   let started = false;
 
   function showLogin(note) {
-    main.hidden = true; logout.hidden = true; who.textContent = ""; gate.hidden = false;
+    app.hidden = true; gate.hidden = false;
     gate.innerHTML = `
-      <div class="card"><h2>เข้าสู่ระบบฝ่ายบุคคล</h2>
+      <div class="card"><h2 style="font-size:1.2rem">🍽️ เข้าสู่ระบบฝ่ายบุคคล</h2>
+        <div class="count" style="margin-top:0">ผลประเมินความพึงพอใจโรงอาหาร</div>
         <form id="lf">
           <label for="em">อีเมล</label><input id="em" type="email" required autocomplete="username">
           <label for="pw">รหัสผ่าน</label><input id="pw" type="password" required autocomplete="current-password">
           <button type="submit">เข้าสู่ระบบ</button>
-          <div class="msg" ${note ? "" : "hidden"}>${esc(note || "")}</div>
+          <div class="msg" style="margin:12px 0 0" ${note ? "" : "hidden"}>${esc(note || "")}</div>
         </form></div>`;
     $("lf").addEventListener("submit", async e => {
       e.preventDefault();
@@ -300,19 +413,21 @@
     });
   }
   function showDenied(email) {
-    main.hidden = true; who.textContent = email; logout.hidden = false; gate.hidden = false;
+    app.hidden = true; gate.hidden = false;
     gate.innerHTML = `<div class="card"><h2>ไม่มีสิทธิ์เข้าใช้งาน</h2>
-      <p>บัญชี <b>${esc(email)}</b> ไม่อยู่ในรายชื่อผู้ดูแลฝ่ายบุคคล (hr_admins)</p></div>`;
+      <p>บัญชี <b>${esc(email)}</b> ไม่อยู่ในรายชื่อผู้ดูแลฝ่ายบุคคล (hr_admins)</p>
+      <button id="lo2">ออกจากระบบ</button></div>`;
+    $("lo2").addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
   }
   async function check() {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return showLogin();
     const { data, error } = await sb.rpc("canteen_check_admin");
     if (error || data !== true) return showDenied(session.user.email);
-    gate.hidden = true; main.hidden = false; who.textContent = session.user.email; logout.hidden = false;
+    gate.hidden = true; app.hidden = false; $("who").textContent = session.user.email;
     if (!started) { started = true; await onReady(); }
   }
-  logout.addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
+  $("logout").addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
   check();
 </script>
 </body>
