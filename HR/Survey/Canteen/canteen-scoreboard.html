@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scoreboard โรงอาหาร</title>
+<style>
+  :root { --bg:#f3f8ff; --card:#fff; --ink:#16263d; --muted:#5b6f8a; --brand:#1d6fe0; --brand-dark:#1456b3; --brand-soft:#e8f1fd; --line:#d3e2f6; --gold:#f5b301; --up:#16a34a; --down:#dc2626; }
+  * { box-sizing: border-box; }
+  [hidden] { display:none !important; }
+  html, body { margin:0; }
+  body { min-height:100vh; display:flex; flex-direction:column; font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+
+  .hero { background:linear-gradient(135deg,#1456b3 0%,#1d6fe0 55%,#3b8df0 100%); color:#fff; padding:34px 40px 74px; position:relative; overflow:hidden; }
+  .hero::after { content:""; position:absolute; right:-80px; top:-80px; width:340px; height:340px; border-radius:50%; background:rgba(255,255,255,.08); }
+  .hero-in { position:relative; z-index:1; display:flex; flex-wrap:wrap; gap:20px; align-items:flex-end; justify-content:space-between; }
+  .hero h1 { margin:0 0 6px; font-size:2.4rem; line-height:1.15; }
+  .hero p { margin:0; color:#dcebff; }
+  .tools { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  select { font:inherit; padding:10px 14px; border:0; border-radius:10px; background:#fff; color:var(--brand-dark); font-weight:600; }
+  .btn { display:inline-block; text-decoration:none; font-weight:600; color:var(--brand-dark); background:#fff; padding:10px 18px; border-radius:10px; }
+  .btn:hover { background:var(--brand-soft); }
+
+  main { flex:1; width:100%; padding:0 40px 36px; margin-top:-48px; position:relative; z-index:2; }
+  .summary { display:flex; flex-wrap:wrap; gap:14px; margin-bottom:20px; }
+  .chip { background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 20px; box-shadow:0 6px 18px rgba(29,111,224,.12); }
+  .chip b { display:block; font-size:1.5rem; color:var(--brand); line-height:1.1; }
+  .chip span { color:var(--muted); font-size:.85rem; }
+
+  .board { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:20px; align-items:stretch; }
+  .shop { position:relative; background:var(--card); border:1px solid var(--line); border-radius:22px; padding:26px 24px 22px; box-shadow:0 4px 16px rgba(29,111,224,.08); display:flex; flex-direction:column; gap:10px; }
+  .shop.r1 { border:2px solid var(--gold); box-shadow:0 14px 34px rgba(245,179,1,.28); background:linear-gradient(180deg,#fffaf0 0,#fff 40%); }
+  .shop.r2, .shop.r3 { border-color:#a9c7f3; }
+  .rank { position:absolute; top:-18px; left:22px; min-width:48px; height:48px; padding:0 8px; display:grid; place-items:center; font-size:1.7rem; background:#fff; border:2px solid var(--line); border-radius:50%; font-weight:700; color:var(--brand-dark); box-shadow:0 4px 10px rgba(0,0,0,.08); }
+  .shop h2 { margin:14px 0 0; font-size:1.35rem; color:var(--brand-dark); }
+  .big { font-size:3.6rem; font-weight:700; line-height:1; color:var(--brand); }
+  .big small { font-size:1.1rem; color:var(--muted); font-weight:500; }
+  .shop.r1 .big { color:#d98e00; }
+  .stars { font-size:1.7rem; letter-spacing:3px; line-height:1; background:linear-gradient(90deg,var(--gold) var(--p),#d7e3f5 var(--p)); -webkit-background-clip:text; background-clip:text; color:transparent; width:max-content; }
+  .meta { color:var(--muted); font-size:.9rem; display:flex; flex-wrap:wrap; gap:4px 14px; }
+  .trend { font-size:.85rem; font-weight:600; color:var(--muted); }
+  .trend.up { color:var(--up); } .trend.down { color:var(--down); }
+  .crits { list-style:none; margin:8px 0 0; padding:12px 0 0; border-top:1px dashed var(--line); display:flex; flex-direction:column; gap:9px; }
+  .crits li { display:grid; grid-template-columns:96px 1fr 38px; align-items:center; gap:8px; font-size:.86rem; }
+  .bar { background:#e3eefc; border-radius:999px; height:9px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:linear-gradient(90deg,#3b8df0,#1d6fe0); border-radius:999px; }
+  .crits b { text-align:right; color:var(--brand-dark); }
+  .wait { margin:auto 0; padding:28px 8px; text-align:center; color:var(--muted); }
+  .wait .e { font-size:2.4rem; }
+
+  .state { text-align:center; padding:70px 10px; color:var(--muted); background:#fff; border:1px solid var(--line); border-radius:18px; }
+  .note { margin-top:20px; color:var(--muted); font-size:.85rem; display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 20px; }
+
+  footer { text-align:center; font-size:.8rem; color:var(--muted); background:#fff; border-top:1px solid var(--line); min-height:46px; padding:14px 16px; display:flex; flex-wrap:wrap; justify-content:center; gap:4px 10px; }
+  footer .sep { color:#a9c3e6; }
+
+  @media (max-width:1500px) { .board { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media (max-width:760px) {
+    .hero { padding:24px 18px 66px; } .hero h1 { font-size:1.7rem; }
+    main { padding:0 14px 28px; }
+    .board { grid-template-columns:1fr; gap:26px; }
+    .big { font-size:3rem; }
+  }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-in">
+    <div>
+      <h1>🏆 Scoreboard โรงอาหาร</h1>
+      <p>คะแนนความพึงพอใจจากพนักงาน — จัดอันดับรายร้าน</p>
+    </div>
+    <div class="tools">
+      <select id="round" aria-label="เลือกเดือน"></select>
+      <a class="btn" href="canteen.html">📝 ร่วมประเมิน</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="summary" id="summary" hidden>
+    <div class="chip"><b id="sTotal">-</b><span>จำนวนการประเมินรวม</span></div>
+    <div class="chip"><b id="sAvg">-</b><span>คะแนนเฉลี่ยทุกร้าน (เต็ม 5)</span></div>
+    <div class="chip"><b id="sTop" style="font-size:1.25rem;line-height:1.6">-</b><span>ร้านอันดับ 1</span></div>
+  </div>
+
+  <div id="state" class="state">กำลังโหลดข้อมูล…</div>
+  <div id="board" class="board" hidden></div>
+
+  <div class="note">
+    <span>แสดงเฉพาะค่าเฉลี่ยรายร้าน ไม่เปิดเผยชื่อผู้ประเมิน · ร้านที่มีผู้ประเมินน้อยกว่า 3 ครั้งจะยังไม่แสดงคะแนน</span>
+    <span id="updated"></span>
+  </div>
+</main>
+
+<footer>
+  <span>แบบประเมินความพึงพอใจโรงอาหาร</span><span class="sep">|</span>
+  <span>ใช้สำหรับภายในองค์กรเท่านั้น</span><span class="sep">|</span>
+  <span>พัฒนาโดย Sarawut.C</span>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // ===== ใส่ค่าจาก Supabase > Project Settings > API =====
+  const SUPABASE_URL = "https://ppzdyvomrfiitahxwrwz.supabase.co";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBwemR5dm9tcmZpaXRhaHh3cnd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkwMjQ0MjIsImV4cCI6MjEwNDYwMDQyMn0.iArUz6swMfwhFT_1qEvCwK1B3aiCxdWt46_FBjT6_Y0";
+  // =======================================================
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const roundLabel = r => new Date(r + "-01T00:00:00+07:00").toLocaleDateString("th-TH", { month: "long", year: "numeric", timeZone: "Asia/Bangkok" });
+
+  const CRIT = [["taste", "🍜 รสชาติ"], ["cleanliness", "🧼 สะอาด"], ["speed", "⚡ รวดเร็ว"], ["price", "💰 คุ้มค่า"], ["service", "🙂 บริการ"]];
+  const MEDAL = { 1: "🥇", 2: "🥈", 3: "🥉" };
+  const REFRESH_MS = 60000;
+
+  function card(s, rank) {
+    const has = s.overall !== null;
+    const trend = has && s.prev_overall !== null ? +(s.overall - s.prev_overall).toFixed(2) : null;
+    const rankCls = has && rank <= 3 ? " r" + rank : "";
+
+    const head = `<div class="rank">${has ? (MEDAL[rank] || rank) : "–"}</div><h2>${esc(s.shop_name)}</h2>`;
+    if (!has) {
+      return `<article class="shop">${head}
+        <div class="wait"><div class="e">⏳</div>รอข้อมูลเพิ่ม<br><small>มี ${s.responses} การประเมิน (ต้องมีอย่างน้อย 3)</small></div></article>`;
+    }
+    return `<article class="shop${rankCls}">${head}
+      <div class="big">${Number(s.overall).toFixed(2)} <small>/ 5</small></div>
+      <div class="stars" style="--p:${(s.overall / 5 * 100).toFixed(1)}%" aria-label="${s.overall} จาก 5">★★★★★</div>
+      <div class="meta"><span>👥 ${s.responses} การประเมิน</span><span>😊 พึงพอใจ ${Number(s.satisfied_pct).toFixed(0)}%</span></div>
+      <div class="trend ${trend === null ? "" : trend > 0 ? "up" : trend < 0 ? "down" : ""}">
+        ${trend === null ? "— ยังไม่มีข้อมูลเดือนก่อนเทียบ" : trend === 0 ? "● เท่าเดือนก่อน" : (trend > 0 ? "▲ +" : "▼ ") + trend.toFixed(2) + " จากเดือนก่อน"}
+      </div>
+      <ul class="crits">
+        ${CRIT.map(([k, l]) => `<li><span>${l}</span><div class="bar"><i style="width:${(s[k] / 5 * 100).toFixed(0)}%"></i></div><b>${Number(s[k]).toFixed(1)}</b></li>`).join("")}
+      </ul></article>`;
+  }
+
+  async function load() {
+    const round = $("round").value || null;
+    const { data, error } = await sb.rpc("canteen_scoreboard", { p_round: round });
+    if (error) {
+      $("state").hidden = false; $("board").hidden = true; $("summary").hidden = true;
+      $("state").textContent = "โหลดข้อมูลไม่สำเร็จ: " + error.message;
+      return;
+    }
+    if (!data.length) {
+      $("state").hidden = false; $("board").hidden = true; $("summary").hidden = true;
+      $("state").textContent = "ยังไม่มีร้านค้าในระบบ";
+      return;
+    }
+
+    // จัดอันดับ: คะแนนเท่ากัน = อันดับเดียวกัน, ร้านที่ยังไม่มีคะแนนไปท้ายสุด
+    const sorted = [...data].sort((a, b) => (b.overall ?? -1) - (a.overall ?? -1));
+    let rank = 0, last = null;
+    const html = sorted.map(s => {
+      if (s.overall !== null && s.overall !== last) { rank++; last = s.overall; }
+      return card(s, rank);
+    }).join("");
+
+    const scored = sorted.filter(s => s.overall !== null);
+    const total = data.reduce((n, s) => n + Number(s.responses), 0);
+    $("sTotal").textContent = total.toLocaleString();
+    $("sAvg").textContent = scored.length ? (scored.reduce((n, s) => n + Number(s.overall), 0) / scored.length).toFixed(2) : "-";
+    $("sTop").textContent = scored.length ? scored.filter(s => s.overall === scored[0].overall).map(s => s.shop_name).join(" / ") : "-";
+
+    $("board").innerHTML = html;
+    $("state").hidden = true; $("board").hidden = false; $("summary").hidden = false;
+    $("updated").textContent = "อัปเดตล่าสุด " + new Date().toLocaleTimeString("th-TH", { timeStyle: "short", timeZone: "Asia/Bangkok" }) + " (รีเฟรชอัตโนมัติทุก 1 นาที)";
+  }
+
+  async function init() {
+    const { data, error } = await sb.rpc("canteen_public_rounds");
+    if (error) { $("state").textContent = "โหลดข้อมูลไม่สำเร็จ: " + error.message; return; }
+    $("round").innerHTML = data.map(x => `<option value="${x.survey_round}">${roundLabel(x.survey_round)}</option>`).join("");
+    $("round").addEventListener("change", load);
+    await load();
+    setInterval(load, REFRESH_MS);
+  }
+  init();
+</script>
+</body>
+</html>
