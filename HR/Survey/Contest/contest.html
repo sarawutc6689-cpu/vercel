@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แบบประเมินความพึงพอใจคัดสรรการประกวดร้านค้า</title>
+<style>
+  :root { --bg:#f3f8ff; --card:#fff; --ink:#16263d; --muted:#5b6f8a; --brand:#1d6fe0; --brand-dark:#1456b3; --brand-soft:#e8f1fd; --line:#d3e2f6; --gold:#f5b301; }
+  * { box-sizing: border-box; }
+  [hidden], .hidden { display:none !important; }
+  html, body { margin:0; }
+  body { min-height:100vh; display:flex; flex-direction:column; font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+
+  /* ===== โครงหน้าเต็มจอ: แถบซ้าย + พื้นที่ประเมิน ===== */
+  .app { flex:1; display:grid; grid-template-columns:400px 1fr; width:100%; }
+  .side { background:linear-gradient(170deg,#1456b3 0%,#1d6fe0 55%,#3b8df0 100%); color:#fff; }
+  .side-in { position:sticky; top:0; min-height:calc(100vh - 46px); padding:44px 32px; display:flex; flex-direction:column; gap:20px; }
+  .eyebrow { display:inline-block; align-self:flex-start; background:rgba(255,255,255,.18); border-radius:999px; padding:4px 14px; font-size:.82rem; }
+  .side h1 { font-size:1.75rem; line-height:1.3; margin:0; }
+  .lead { margin:0; color:#dcebff; font-size:.95rem; line-height:1.55; }
+  .panel { background:#fff; color:var(--ink); border-radius:16px; padding:18px; box-shadow:0 10px 28px rgba(8,40,100,.25); }
+  .panel label { display:block; font-size:.88rem; font-weight:600; color:var(--brand-dark); margin-bottom:6px; }
+  .row { display:flex; gap:8px; }
+  .row input { flex:1; min-width:0; }
+  input[type=text], textarea { width:100%; padding:12px 13px; font:inherit; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); }
+  input:focus, textarea:focus { outline:2px solid var(--brand); border-color:transparent; }
+  button { font:inherit; font-weight:600; color:#fff; background:var(--brand); border:0; border-radius:10px; padding:0 20px; cursor:pointer; transition:background .15s; }
+  button:hover:not(:disabled) { background:var(--brand-dark); }
+  button:disabled { opacity:.6; cursor:wait; }
+  .emp { display:none; margin-top:14px; background:var(--brand-soft); border:1px solid #b7d3f7; border-radius:10px; padding:10px 12px; }
+  .emp b { display:block; font-size:1.02rem; }
+  .hint { font-size:.8rem; color:var(--muted); }
+  .legend { margin-top:auto; font-size:.85rem; color:#dcebff; background:rgba(255,255,255,.12); border-radius:12px; padding:12px 14px; line-height:1.7; }
+
+  .stage { padding:36px 44px 0; background:linear-gradient(180deg,#e6f0ff 0,var(--bg) 220px); display:flex; flex-direction:column; min-width:0; }
+  .stage form { flex:1; display:flex; flex-direction:column; }
+  .stage-head h2 { font-size:1.5rem; margin:0 0 4px; color:var(--brand-dark); }
+  .stage-head p { margin:0 0 20px; color:var(--muted); }
+  .empty { margin:auto; text-align:center; color:var(--muted); padding:40px 10px; }
+  .empty .big { font-size:3.4rem; }
+  .empty h3 { color:var(--brand-dark); margin:8px 0 4px; font-size:1.25rem; }
+
+  .shops { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:start; }
+  .shop { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; box-shadow:0 2px 10px rgba(29,111,224,.07); transition:box-shadow .2s, border-color .2s; }
+  .shop.on { border-color:var(--brand); box-shadow:0 8px 24px rgba(29,111,224,.16); }
+  .shop-head { display:flex; align-items:center; gap:12px; }
+  .num { flex:none; width:40px; height:40px; border-radius:12px; background:var(--brand-soft); color:var(--brand-dark); font-weight:700; display:grid; place-items:center; font-size:1.1rem; }
+  .shop.on .num { background:var(--brand); color:#fff; }
+  .shop-head .t { flex:1; min-width:0; }
+  .shop-head h3 { margin:0; font-size:1.1rem; }
+  .shop-head .d { font-size:.8rem; color:var(--muted); }
+  .prog { font-size:.78rem; color:var(--muted); background:var(--brand-soft); border-radius:999px; padding:3px 10px; white-space:nowrap; }
+  .prog.done { background:#dcfce7; color:#166534; }
+
+  .switch { display:flex; align-items:center; gap:12px; margin-top:14px; padding:10px 12px; border:1px dashed var(--line); border-radius:12px; cursor:pointer; user-select:none; }
+  .switch input { position:absolute; opacity:0; pointer-events:none; }
+  .slider { flex:none; width:44px; height:25px; border-radius:999px; background:#c7d7ee; position:relative; transition:background .2s; }
+  .slider::after { content:""; position:absolute; top:3px; left:3px; width:19px; height:19px; border-radius:50%; background:#fff; transition:transform .2s; box-shadow:0 1px 3px rgba(0,0,0,.25); }
+  .switch input:checked + .slider { background:var(--brand); }
+  .switch input:checked + .slider::after { transform:translateX(19px); }
+  .switch input:focus-visible + .slider { outline:2px solid var(--brand); outline-offset:2px; }
+
+  .crit { padding:12px 0; border-bottom:1px solid #edf3fc; }
+  .crit .cl { display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:.93rem; margin-bottom:4px; }
+  .stars { display:flex; }
+  .stars button { background:none; color:#c7d7ee; font-size:2.1rem; line-height:1; padding:0 4px; border-radius:6px; }
+  .stars button:hover:not(:disabled) { background:none; color:#f8cd5a; transform:scale(1.12); }
+  .stars button.on { color:var(--gold); }
+  .lv { font-size:.82rem; font-weight:600; color:var(--brand-dark); text-align:right; white-space:nowrap; }
+  .cm-wrap label { display:block; font-size:.88rem; margin:14px 0 4px; }
+
+  /* โหวตร้านยอดเยี่ยม */
+  .vote { margin-top:20px; background:linear-gradient(180deg,#fffaf0 0,#fff 60%); border:2px solid var(--gold); border-radius:18px; padding:20px; box-shadow:0 8px 24px rgba(245,179,1,.18); }
+  .vote h3 { margin:0 0 2px; font-size:1.15rem; color:#8a6100; }
+  .vote .hint { margin-bottom:12px; }
+  .opts { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; }
+  .opt { display:flex; align-items:center; gap:10px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:#fff; cursor:pointer; }
+  .opt:has(input:checked) { border-color:var(--gold); background:#fff7dc; font-weight:600; }
+  .opt input { width:20px; height:20px; margin:0; accent-color:#d98e00; }
+
+  .submitbar { position:sticky; bottom:0; margin:26px -44px 0; padding:14px 44px; background:rgba(255,255,255,.96); backdrop-filter:blur(6px); border-top:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:16px; box-shadow:0 -6px 18px rgba(29,111,224,.08); }
+  .submitbar #summary { color:var(--muted); font-size:.92rem; }
+  .submitbar button { padding:14px 34px; font-size:1rem; border-radius:12px; }
+  .msg { padding:12px 14px; border-radius:10px; margin:16px 0; display:none; }
+  .msg.ok { display:block; background:#dcfce7; color:#14532d; }
+  .msg.err { display:block; background:#fee2e2; color:#7f1d1d; }
+
+  footer { text-align:center; font-size:.8rem; color:var(--muted); background:#fff; border-top:1px solid var(--line); min-height:46px; padding:14px 16px; display:flex; flex-wrap:wrap; justify-content:center; gap:4px 10px; }
+  footer .sep { color:#a9c3e6; }
+
+  @media (min-width:1800px) { .shops { grid-template-columns:repeat(3,minmax(0,1fr)); } .app { grid-template-columns:460px 1fr; } }
+  @media (max-width:1100px) { .app { grid-template-columns:340px 1fr; } .stage { padding:28px 24px 0; } .submitbar { margin:26px -24px 0; padding:14px 24px; } .shops { grid-template-columns:1fr; } }
+  @media (max-width:800px) {
+    .app { grid-template-columns:1fr; }
+    .side-in { position:static; min-height:0; padding:26px 18px; }
+    .side h1 { font-size:1.4rem; }
+    .legend { margin-top:0; }
+    .stage { padding:22px 14px 0; }
+    .submitbar { margin:22px -14px 0; padding:12px 14px; flex-direction:column; align-items:stretch; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="side-in">
+      <span class="eyebrow" id="eventName">กำลังโหลด…</span>
+      <h1>🏅 แบบประเมินความพึงพอใจคัดสรรการประกวดร้านค้า</h1>
+      <p class="lead">ให้คะแนนร้านที่คุณใช้บริการ และโหวตร้านยอดเยี่ยมที่คุณชื่นชอบที่สุด 1 ร้าน ความคิดเห็นของคุณใช้ประกอบการคัดสรรผู้ชนะ</p>
+
+      <div class="panel">
+        <label for="code">รหัสพนักงาน</label>
+        <div class="row">
+          <input type="text" id="code" autocomplete="off" placeholder="พิมพ์รหัสแล้วกด ค้นหา">
+          <button type="button" id="search">ค้นหา</button>
+        </div>
+        <div id="emp" class="emp">
+          <b id="empName"></b>
+          <span id="empDept" class="hint"></span>
+          <div id="answered" class="hint hidden" style="color:#1456b3;margin-top:4px">คุณเคยส่งแบบประเมินแล้ว การส่งใหม่จะแทนที่คำตอบเดิม</div>
+        </div>
+      </div>
+
+      <div class="legend">
+        ⭐ เกณฑ์การให้คะแนน<br>
+        1 = ควรปรับปรุงมาก · 2 = ควรปรับปรุง · 3 = พอใช้<br>
+        4 = ดี · 5 = ดีมาก
+      </div>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <form id="f">
+      <div id="empty" class="empty">
+        <div class="big">🔎</div>
+        <h3>ค้นหารหัสพนักงานเพื่อเริ่มประเมิน</h3>
+        <div>กรอกรหัสพนักงานที่แถบด้านซ้าย แล้วกด "ค้นหา"</div>
+      </div>
+      <div id="closed" class="empty hidden">
+        <div class="big">🔒</div>
+        <h3>ขณะนี้ยังไม่เปิดรับการประเมิน</h3>
+        <div>กรุณารอประกาศจากฝ่ายบุคคล</div>
+      </div>
+
+      <div id="form2" class="hidden">
+        <div class="stage-head">
+          <h2>ให้คะแนนร้านที่คุณใช้บริการ</h2>
+          <p>เปิดสวิตช์เฉพาะร้านที่คุณใช้บริการ แล้วให้คะแนนทุกหัวข้อ จากนั้นโหวตร้านยอดเยี่ยมด้านล่าง</p>
+        </div>
+        <div id="shops" class="shops"></div>
+
+        <section class="vote">
+          <h3>🏅 โหวตร้านยอดเยี่ยม</h3>
+          <div class="hint">1 คน โหวตได้ 1 ร้าน เลือกจากร้านที่คุณประเมินข้างต้น</div>
+          <div id="voteList" class="opts"></div>
+        </section>
+
+        <div id="msg" class="msg"></div>
+        <div class="submitbar">
+          <div id="summary">ยังไม่ได้เลือกร้าน</div>
+          <button id="btn" type="submit">ส่งแบบประเมิน</button>
+        </div>
+      </div>
+      <div id="msg2" class="msg"></div>
+    </form>
+  </main>
+</div>
+
+<footer>
+  <span>แบบประเมินความพึงพอใจคัดสรรการประกวดร้านค้า</span><span class="sep">|</span>
+  <span>ใช้สำหรับภายในองค์กรเท่านั้น</span><span class="sep">|</span>
+  <span>พัฒนาโดย Sarawut.C</span>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // ===== ใส่ค่าจาก Supabase > Project Settings > API =====
+  const SUPABASE_URL = "https://ppzdyvomrfiitahxwrwz.supabase.co";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBwemR5dm9tcmZpaXRhaHh3cnd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkwMjQ0MjIsImV4cCI6MjEwNDYwMDQyMn0.iArUz6swMfwhFT_1qEvCwK1B3aiCxdWt46_FBjT6_Y0";
+  // =======================================================
+
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const msg = (t, ok) => {
+    const box = $("form2").classList.contains("hidden") ? $("msg2") : $("msg");
+    $("msg").className = "msg"; $("msg2").className = "msg";
+    box.textContent = t; box.className = "msg " + (ok ? "ok" : "err");
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
+  const clearMsg = () => { $("msg").className = "msg"; $("msg2").className = "msg"; };
+
+  const CRIT = [
+    ["quality", "🍱 คุณภาพสินค้า / อาหาร"],
+    ["hygiene", "🧼 ความสะอาด / สุขอนามัย"],
+    ["price", "💰 ราคาเหมาะสม"],
+    ["service", "🙂 การบริการ"],
+    ["atmosphere", "✨ บรรยากาศ / การจัดร้าน"]
+  ];
+  const LEVEL = ["", "ควรปรับปรุงมาก", "ควรปรับปรุง", "พอใช้", "ดี", "ดีมาก"];
+
+  let shops = [], current = null, state = {}, vote = null, eventOpen = false;
+
+  function updateShop(id) {
+    const n = Object.keys(state[id].vals).length;
+    const p = $("prog-" + id);
+    p.textContent = `ให้คะแนนแล้ว ${n}/${CRIT.length}`;
+    p.classList.toggle("done", n === CRIT.length);
+  }
+  function updateSummary() {
+    const used = shops.filter(s => state[s.id].used);
+    const full = used.filter(s => Object.keys(state[s.id].vals).length === CRIT.length);
+    $("summary").textContent = used.length
+      ? `เลือก ${used.length} ร้าน · ให้คะแนนครบ ${full.length} ร้าน · ${vote ? "โหวตแล้ว" : "ยังไม่ได้โหวต"}`
+      : "ยังไม่ได้เลือกร้าน";
+  }
+  function renderVote() {
+    const used = shops.filter(s => state[s.id].used);
+    if (vote && !used.some(s => s.id === vote)) vote = null;
+    $("voteList").innerHTML = used.length
+      ? used.map(s => `<label class="opt"><input type="radio" name="vote" value="${s.id}" ${vote === s.id ? "checked" : ""}><span>${esc(s.name)}</span></label>`).join("")
+      : '<div class="hint">เปิดสวิตช์ร้านที่คุณใช้บริการก่อน แล้วเลือกร้านที่ชอบที่สุด</div>';
+    updateSummary();
+  }
+
+  function renderShops() {
+    state = {}; vote = null;
+    shops.forEach(s => { state[s.id] = { used: false, vals: {}, comment: "" }; });
+    $("shops").innerHTML = shops.map((s, i) => `
+      <section class="shop" id="shop-${s.id}">
+        <div class="shop-head">
+          <div class="num">${i + 1}</div>
+          <div class="t"><h3>${esc(s.name)}</h3>${s.description ? `<div class="d">${esc(s.description)}</div>` : ""}</div>
+          <span class="prog hidden" id="prog-${s.id}"></span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" class="used" data-shop="${s.id}">
+          <span class="slider"></span>
+          <span>ฉันใช้บริการร้านนี้</span>
+        </label>
+        <div class="hidden" id="rate-${s.id}">
+          ${CRIT.map(([k, l]) => `
+            <div class="crit">
+              <div class="cl"><span>${l}</span><span class="lv"></span></div>
+              <div class="stars" data-shop="${s.id}" data-key="${k}">
+                ${[1, 2, 3, 4, 5].map(n => `<button type="button" data-v="${n}" aria-label="${n} ดาว">★</button>`).join("")}
+              </div>
+            </div>`).join("")}
+          <div class="cm-wrap">
+            <label>ความเห็นเพิ่มเติม (ถ้ามี)</label>
+            <textarea class="cm" data-shop="${s.id}" rows="2" maxlength="500" placeholder="จุดเด่น / สิ่งที่อยากให้ปรับปรุง"></textarea>
+          </div>
+        </div>
+      </section>`).join("");
+    renderVote();
+  }
+
+  $("shops").addEventListener("change", e => {
+    if (!e.target.classList.contains("used")) return;
+    const id = e.target.dataset.shop, on = e.target.checked;
+    state[id].used = on;
+    $("rate-" + id).classList.toggle("hidden", !on);
+    $("prog-" + id).classList.toggle("hidden", !on);
+    $("shop-" + id).classList.toggle("on", on);
+    updateShop(id); renderVote();
+  });
+  $("shops").addEventListener("click", e => {
+    const b = e.target.closest(".stars button");
+    if (!b) return;
+    const box = b.parentElement, v = +b.dataset.v, id = box.dataset.shop;
+    state[id].vals[box.dataset.key] = v;
+    box.querySelectorAll("button").forEach(x => x.classList.toggle("on", +x.dataset.v <= v));
+    box.closest(".crit").querySelector(".lv").textContent = LEVEL[v];
+    updateShop(id); updateSummary();
+  });
+  $("shops").addEventListener("input", e => {
+    if (e.target.classList.contains("cm")) state[e.target.dataset.shop].comment = e.target.value;
+  });
+  $("voteList").addEventListener("change", e => {
+    if (e.target.name === "vote") { vote = +e.target.value; updateSummary(); }
+  });
+
+  function resetForm() {
+    current = null;
+    $("emp").style.display = "none";
+    $("answered").classList.add("hidden");
+    $("form2").classList.add("hidden");
+    $("empty").classList.toggle("hidden", !eventOpen);
+    $("shops").innerHTML = "";
+  }
+
+  async function search() {
+    const code = $("code").value.trim();
+    clearMsg(); resetForm();
+    if (!eventOpen) return;
+    if (!code) return msg("กรุณากรอกรหัสพนักงาน", false);
+    $("search").disabled = true;
+    const [emp, shopRes] = await Promise.all([
+      sb.rpc("contest_lookup_employee", { p_code: code }),
+      sb.rpc("contest_list_shops")
+    ]);
+    $("search").disabled = false;
+    if (emp.error || shopRes.error) return msg("ค้นหาไม่สำเร็จ: " + (emp.error || shopRes.error).message, false);
+    if (!emp.data || !emp.data.length) return msg("ไม่พบรหัสพนักงานนี้ กรุณาตรวจสอบอีกครั้ง", false);
+
+    current = emp.data[0];
+    shops = shopRes.data || [];
+    $("empName").textContent = current.full_name;
+    $("empDept").textContent = "ฝ่าย: " + (current.section || "-") + "  |  แผนก: " + (current.department || "-");
+    $("answered").classList.toggle("hidden", !current.answered);
+    $("emp").style.display = "block";
+    renderShops();
+    $("empty").classList.add("hidden");
+    $("form2").classList.remove("hidden");
+  }
+
+  $("search").addEventListener("click", search);
+  $("code").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); search(); } });
+  $("code").addEventListener("input", resetForm);
+
+  $("f").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!current) return msg("กรุณาค้นหาพนักงานก่อน", false);
+
+    const items = [];
+    for (const s of shops) {
+      const st = state[s.id];
+      if (!st.used) continue;
+      const missing = CRIT.filter(([k]) => !st.vals[k]);
+      if (missing.length) {
+        return msg(`กรุณาให้คะแนนร้าน "${s.name}" ให้ครบทุกหัวข้อ (ขาด: ${missing.map(m => m[1].replace(/^\S+\s/, "")).join(", ")})`, false);
+      }
+      items.push({ shop_id: s.id, ...st.vals, comment: st.comment });
+    }
+    if (!items.length) return msg("กรุณาเปิดสวิตช์อย่างน้อย 1 ร้านที่คุณใช้บริการ", false);
+    if (!vote) return msg("กรุณาโหวตร้านยอดเยี่ยม 1 ร้าน", false);
+
+    $("btn").disabled = true;
+    const { error } = await sb.rpc("submit_contest_survey", { p_employee_code: current.employee_code, p_ratings: items, p_vote_shop: vote });
+    $("btn").disabled = false;
+    if (error) return msg("ส่งไม่สำเร็จ: " + error.message, false);
+    $("code").value = ""; resetForm();
+    msg("✅ ส่งแบบประเมินและโหวตเรียบร้อย ขอบคุณสำหรับความคิดเห็นครับ/ค่ะ", true);
+  });
+
+  // ---------- โหลดงานประกวดที่เปิดรับอยู่ ----------
+  (async function init() {
+    const { data, error } = await sb.rpc("contest_get_event");
+    if (error) { $("eventName").textContent = "เชื่อมต่อไม่สำเร็จ"; msg("โหลดข้อมูลไม่สำเร็จ: " + error.message, false); return; }
+    if (!data || !data.length) {
+      eventOpen = false;
+      $("eventName").textContent = "ปิดรับการประเมิน";
+      $("empty").classList.add("hidden"); $("closed").classList.remove("hidden");
+      $("code").disabled = true; $("search").disabled = true;
+      return;
+    }
+    eventOpen = true;
+    $("eventName").textContent = data[0].name;
+  })();
+</script>
+</body>
+</html>
