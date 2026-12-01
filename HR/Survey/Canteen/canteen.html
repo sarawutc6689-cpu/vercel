@@ -59,13 +59,12 @@
   .switch input:focus-visible + .slider { outline:2px solid var(--brand); outline-offset:2px; }
 
   .crit { padding:12px 0; border-bottom:1px solid #edf3fc; }
-  .crit .cl { font-size:.93rem; margin-bottom:2px; }
-  .crit .cr { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .crit .cl { display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:.93rem; margin-bottom:4px; }
   .stars { display:flex; }
   .stars button { background:none; color:#c7d7ee; font-size:2.1rem; line-height:1; padding:0 4px; border-radius:6px; }
   .stars button:hover:not(:disabled) { background:none; color:#f8cd5a; transform:scale(1.12); }
   .stars button.on { color:var(--gold); }
-  .lv { font-size:.82rem; color:var(--brand-dark); min-width:110px; text-align:right; }
+  .lv { font-size:.82rem; font-weight:600; color:var(--brand-dark); text-align:right; white-space:nowrap; }
   .cm-wrap label { display:block; font-size:.88rem; margin:14px 0 4px; }
 
   .submitbar { position:sticky; bottom:0; margin:26px -44px 0; padding:14px 44px; background:rgba(255,255,255,.96); backdrop-filter:blur(6px); border-top:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:16px; box-shadow:0 -6px 18px rgba(29,111,224,.08); }
@@ -217,12 +216,9 @@
         <div class="hidden" id="rate-${s.id}">
           ${CRIT.map(([k, l]) => `
             <div class="crit">
-              <div class="cl">${l}</div>
-              <div class="cr">
-                <div class="stars" data-shop="${s.id}" data-key="${k}">
-                  ${[1, 2, 3, 4, 5].map(n => `<button type="button" data-v="${n}" aria-label="${n} ดาว">★</button>`).join("")}
-                </div>
-                <div class="lv"></div>
+              <div class="cl"><span>${l}</span><span class="lv"></span></div>
+              <div class="stars" data-shop="${s.id}" data-key="${k}">
+                ${[1, 2, 3, 4, 5].map(n => `<button type="button" data-v="${n}" aria-label="${n} ดาว">★</button>`).join("")}
               </div>
             </div>`).join("")}
           <div class="cm-wrap">
@@ -249,7 +245,7 @@
     const box = b.parentElement, v = +b.dataset.v, id = box.dataset.shop;
     state[id].vals[box.dataset.key] = v;
     box.querySelectorAll("button").forEach(x => x.classList.toggle("on", +x.dataset.v <= v));
-    box.nextElementSibling.textContent = LEVEL[v];
+    box.closest(".crit").querySelector(".lv").textContent = LEVEL[v];
     updateShop(id); updateSummary();
   });
   $("shops").addEventListener("input", e => {
