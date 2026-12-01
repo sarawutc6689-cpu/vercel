@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แบบประเมินความพึงพอใจโรงอาหาร</title>
+<style>
+  :root { --bg:#f3f8ff; --card:#fff; --ink:#16263d; --muted:#5b6f8a; --brand:#1d6fe0; --brand-dark:#1456b3; --brand-soft:#e8f1fd; --line:#d3e2f6; }
+  * { box-sizing: border-box; }
+  [hidden], .hidden { display:none !important; }
+  body { margin:0; min-height:100vh; display:flex; flex-direction:column; font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif; background:linear-gradient(180deg,#dbeafe 0,var(--bg) 280px,#fff 100%) no-repeat; background-color:var(--bg); color:var(--ink); }
+  .wrap { width:100%; max-width:600px; margin:0 auto; padding:20px 16px 32px; flex:1; }
+  .hero { background:linear-gradient(135deg,#1d6fe0,#3b8df0); color:#fff; border-radius:16px; padding:20px 18px; margin-bottom:16px; box-shadow:0 6px 18px rgba(29,111,224,.25); }
+  .hero h1 { font-size:1.4rem; margin:0 0 6px; }
+  .hero p { color:#e3efff; margin:0; font-size:.92rem; }
+  .card { background:var(--card); border:1px solid var(--line); border-top:3px solid var(--brand); border-radius:14px; padding:18px; margin-bottom:14px; box-shadow:0 2px 8px rgba(29,111,224,.06); }
+  .card h2 { font-size:1rem; margin:0 0 12px; color:var(--brand-dark); }
+  label { display:block; font-size:.9rem; margin:10px 0 4px; }
+  input[type=text], textarea { width:100%; padding:11px 12px; font:inherit; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); }
+  input:focus, textarea:focus { outline:2px solid var(--brand); border-color:transparent; }
+  .row { display:flex; gap:8px; }
+  .row input { flex:1; }
+  .row button { width:auto; padding:0 18px; }
+  .hint { font-size:.8rem; color:var(--muted); margin-top:4px; }
+  button { width:100%; padding:14px; font:inherit; font-weight:600; color:#fff; background:var(--brand); border:0; border-radius:12px; cursor:pointer; transition:background .15s; }
+  button:hover:not(:disabled) { background:var(--brand-dark); }
+  button:disabled { opacity:.6; cursor:wait; }
+  .msg { padding:12px; border-radius:10px; margin-top:12px; display:none; }
+  .msg.ok { display:block; background:#dcfce7; color:#14532d; }
+  .msg.err { display:block; background:#fee2e2; color:#7f1d1d; }
+  .emp { display:none; background:var(--brand-soft); border:1px solid #b7d3f7; border-radius:10px; padding:10px 12px; margin-top:12px; }
+  .emp b { display:block; }
+  .check { display:flex; align-items:center; gap:10px; margin:0; padding:12px; border:1px solid var(--line); border-radius:10px; cursor:pointer; }
+  .check input { width:20px; height:20px; margin:0; }
+  .crit { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:2px 10px; padding:10px 0; border-bottom:1px dashed var(--line); }
+  .crit .cl { font-size:.92rem; min-width:150px; }
+  .stars { display:flex; }
+  .stars button { width:auto; background:none; color:#c7d7ee; font-size:1.9rem; line-height:1; padding:2px 5px; border-radius:6px; }
+  .stars button:hover:not(:disabled) { background:none; color:#f8cd5a; }
+  .stars button.on { color:#f5b301; }
+  .lv { font-size:.78rem; color:var(--muted); min-width:96px; text-align:right; }
+  footer { text-align:center; font-size:.8rem; color:var(--muted); background:#fff; border-top:1px solid var(--line); padding:14px 16px; display:flex; flex-wrap:wrap; justify-content:center; gap:4px 10px; }
+  footer .sep { color:#a9c3e6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>🍽️ แบบประเมินความพึงพอใจโรงอาหาร</h1>
+    <p id="roundLabel">ประเมินการใช้บริการโรงอาหารทั้ง 4 ร้าน — ค้นหาด้วยรหัสพนักงาน</p>
+  </div>
+
+  <form id="f">
+    <div class="card">
+      <h2>ค้นหาพนักงาน</h2>
+      <label for="code" style="margin-top:0">รหัสพนักงาน</label>
+      <div class="row">
+        <input type="text" id="code" autocomplete="off" placeholder="พิมพ์รหัสแล้วกด ค้นหา">
+        <button type="button" id="search">ค้นหา</button>
+      </div>
+      <div id="emp" class="emp">
+        <b id="empName"></b>
+        <span id="empDept" class="hint"></span>
+        <div id="answered" class="hint hidden" style="color:#1456b3">เดือนนี้คุณเคยส่งแบบประเมินแล้ว การส่งใหม่จะแทนที่คำตอบเดิม</div>
+      </div>
+    </div>
+
+    <div id="form2" class="hidden">
+      <div class="hint" style="margin:0 2px 10px">ติ๊กเฉพาะร้านที่คุณใช้บริการ แล้วให้คะแนน 1–5 ดาว (1 = ควรปรับปรุงมาก, 5 = ดีมาก)</div>
+      <div id="shops"></div>
+      <button id="btn" type="submit">ส่งแบบประเมิน</button>
+    </div>
+    <div id="msg" class="msg"></div>
+  </form>
+</div>
+
+<footer>
+  <span>แบบประเมินความพึงพอใจโรงอาหาร</span><span class="sep">|</span>
+  <span>ใช้สำหรับภายในองค์กรเท่านั้น</span><span class="sep">|</span>
+  <span>พัฒนาโดย Sarawut.C</span>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // ===== ใส่ค่าจาก Supabase > Project Settings > API =====
+  const SUPABASE_URL = "https://ppzdyvomrfiitahxwrwz.supabase.co";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBwemR5dm9tcmZpaXRhaHh3cnd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkwMjQ0MjIsImV4cCI6MjEwNDYwMDQyMn0.iArUz6swMfwhFT_1qEvCwK1B3aiCxdWt46_FBjT6_Y0";
+  // =======================================================
+
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const msg = (t, ok) => { const m = $("msg"); m.textContent = t; m.className = "msg " + (ok ? "ok" : "err"); };
+  const clearMsg = () => { $("msg").className = "msg"; };
+
+  const CRIT = [
+    ["taste", "🍜 รสชาติอาหาร"],
+    ["cleanliness", "🧼 ความสะอาด"],
+    ["speed", "⚡ ความรวดเร็วในการบริการ"],
+    ["price", "💰 ราคา / ความคุ้มค่า"],
+    ["service", "🙂 การบริการของพนักงาน"],
+    ["overall", "⭐ ความพึงพอใจโดยรวม"]
+  ];
+  const LEVEL = ["", "ควรปรับปรุงมาก", "ควรปรับปรุง", "พอใช้", "ดี", "ดีมาก"];
+
+  let shops = [], current = null, state = {};
+
+  $("roundLabel").textContent = "ประจำเดือน " +
+    new Date().toLocaleDateString("th-TH", { month: "long", year: "numeric", timeZone: "Asia/Bangkok" }) +
+    " — ประเมินโรงอาหารทั้ง 4 ร้าน";
+
+  function renderShops() {
+    state = {};
+    shops.forEach(s => { state[s.id] = { used: false, vals: {}, comment: "" }; });
+    $("shops").innerHTML = shops.map(s => `
+      <div class="card">
+        <h2>🍽️ ${esc(s.name)}</h2>
+        <label class="check" style="margin:0">
+          <input type="checkbox" class="used" data-shop="${s.id}">
+          <span>ฉันใช้บริการร้านนี้</span>
+        </label>
+        <div class="hidden" id="rate-${s.id}">
+          ${CRIT.map(([k, l]) => `
+            <div class="crit">
+              <div class="cl">${l}</div>
+              <div class="stars" data-shop="${s.id}" data-key="${k}">
+                ${[1, 2, 3, 4, 5].map(n => `<button type="button" data-v="${n}" aria-label="${n} ดาว">★</button>`).join("")}
+              </div>
+              <div class="lv"></div>
+            </div>`).join("")}
+          <label>ความเห็นเพิ่มเติม (ถ้ามี)</label>
+          <textarea class="cm" data-shop="${s.id}" rows="2" maxlength="500" placeholder="เช่น เมนูที่อยากให้เพิ่ม / สิ่งที่อยากให้ปรับปรุง"></textarea>
+        </div>
+      </div>`).join("");
+  }
+
+  $("shops").addEventListener("change", e => {
+    if (!e.target.classList.contains("used")) return;
+    const id = e.target.dataset.shop;
+    state[id].used = e.target.checked;
+    $("rate-" + id).classList.toggle("hidden", !e.target.checked);
+  });
+  $("shops").addEventListener("click", e => {
+    const b = e.target.closest(".stars button");
+    if (!b) return;
+    const box = b.parentElement, v = +b.dataset.v;
+    state[box.dataset.shop].vals[box.dataset.key] = v;
+    box.querySelectorAll("button").forEach(x => x.classList.toggle("on", +x.dataset.v <= v));
+    box.nextElementSibling.textContent = LEVEL[v];
+  });
+  $("shops").addEventListener("input", e => {
+    if (e.target.classList.contains("cm")) state[e.target.dataset.shop].comment = e.target.value;
+  });
+
+  function resetForm() {
+    current = null;
+    $("emp").style.display = "none";
+    $("answered").classList.add("hidden");
+    $("form2").classList.add("hidden");
+    $("shops").innerHTML = "";
+  }
+
+  async function search() {
+    const code = $("code").value.trim();
+    clearMsg(); resetForm();
+    if (!code) return msg("กรุณากรอกรหัสพนักงาน", false);
+    $("search").disabled = true;
+    const [emp, shopRes] = await Promise.all([
+      sb.rpc("canteen_lookup_employee", { p_code: code }),
+      sb.rpc("canteen_list_shops")
+    ]);
+    $("search").disabled = false;
+    if (emp.error || shopRes.error) return msg("ค้นหาไม่สำเร็จ: " + (emp.error || shopRes.error).message, false);
+    if (!emp.data || !emp.data.length) return msg("ไม่พบรหัสพนักงานนี้ กรุณาตรวจสอบอีกครั้ง", false);
+
+    current = emp.data[0];
+    shops = shopRes.data || [];
+    $("empName").textContent = current.full_name;
+    $("empDept").textContent = "ฝ่าย: " + (current.section || "-") + "  |  แผนก: " + (current.department || "-");
+    $("answered").classList.toggle("hidden", !current.answered);
+    $("emp").style.display = "block";
+    renderShops();
+    $("form2").classList.remove("hidden");
+  }
+
+  $("search").addEventListener("click", search);
+  $("code").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); search(); } });
+  $("code").addEventListener("input", resetForm);
+
+  $("f").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!current) return msg("กรุณาค้นหาพนักงานก่อน", false);
+
+    const items = [];
+    for (const s of shops) {
+      const st = state[s.id];
+      if (!st.used) continue;
+      const missing = CRIT.filter(([k]) => !st.vals[k]);
+      if (missing.length) {
+        return msg(`กรุณาให้คะแนนร้าน "${s.name}" ให้ครบทุกหัวข้อ (ขาด: ${missing.map(m => m[1].replace(/^\S+\s/, "")).join(", ")})`, false);
+      }
+      items.push({ shop_id: s.id, ...st.vals, comment: st.comment });
+    }
+    if (!items.length) return msg("กรุณาติ๊กเลือกอย่างน้อย 1 ร้านที่คุณใช้บริการ", false);
+
+    $("btn").disabled = true;
+    const { error } = await sb.rpc("submit_canteen_survey", { p_employee_code: current.employee_code, p_ratings: items });
+    $("btn").disabled = false;
+    if (error) return msg("ส่งไม่สำเร็จ: " + error.message, false);
+    $("code").value = ""; resetForm();
+    msg("✅ ส่งแบบประเมินเรียบร้อย ขอบคุณสำหรับความคิดเห็นครับ/ค่ะ", true);
+  });
+</script>
+</body>
+</html>
