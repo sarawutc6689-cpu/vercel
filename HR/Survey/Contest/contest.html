@@ -322,8 +322,9 @@
     if (emp.error || shopRes.error) return msg("ค้นหาไม่สำเร็จ: " + (emp.error || shopRes.error).message, false);
     if (!emp.data || !emp.data.length) return msg("ไม่พบรหัสพนักงานนี้ กรุณาตรวจสอบอีกครั้ง", false);
 
-    current = emp.data[0];
     shops = shopRes.data || [];
+    if (!shops.length) return msg("ขณะนี้ไม่มีร้านที่เปิดให้ประเมิน กรุณาติดต่อฝ่ายบุคคล", false);
+    current = emp.data[0];
     $("empName").textContent = current.full_name;
     $("empDept").textContent = "ฝ่าย: " + (current.section || "-") + "  |  แผนก: " + (current.department || "-");
     $("answered").classList.toggle("hidden", !current.answered);
