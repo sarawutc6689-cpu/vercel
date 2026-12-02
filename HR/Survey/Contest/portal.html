@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal · คัดสรรการประกวดร้านค้า</title>
+<style>
+  :root { --bg:#f3f8ff; --card:#fff; --ink:#16263d; --muted:#5b6f8a; --brand:#1d6fe0; --brand-dark:#1456b3; --brand-soft:#e8f1fd; --line:#d3e2f6; --gold:#f5b301; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; }
+  body { min-height:100vh; display:flex; flex-direction:column; font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+
+  .hero { background:linear-gradient(135deg,#1456b3 0%,#1d6fe0 55%,#3b8df0 100%); color:#fff; padding:56px 40px 64px; position:relative; overflow:hidden; }
+  .hero::before { content:""; position:absolute; right:-90px; top:-110px; width:420px; height:420px; border-radius:50%; background:rgba(255,255,255,.08); }
+  .hero::after { content:""; position:absolute; left:-70px; bottom:-150px; width:340px; height:340px; border-radius:50%; background:rgba(255,255,255,.06); }
+  .hero-in { position:relative; z-index:1; }
+  .eyebrow { display:inline-block; background:rgba(255,255,255,.18); border-radius:999px; padding:4px 16px; font-size:.85rem; margin-bottom:14px; }
+  .hero h1 { margin:0 0 10px; font-size:2.7rem; line-height:1.15; }
+  .hero p { margin:0; color:#dcebff; font-size:1.05rem; max-width:760px; line-height:1.6; }
+
+  main { flex:1; width:100%; padding:36px 40px 40px; }
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; max-width:1200px; margin:0 auto; }
+  .tile { position:relative; display:flex; flex-direction:column; gap:10px; text-decoration:none; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:24px; padding:34px 32px 30px; box-shadow:0 6px 20px rgba(29,111,224,.12); transition:transform .15s, box-shadow .15s, border-color .15s; }
+  .tile:hover, .tile:focus-visible { transform:translateY(-5px); border-color:var(--brand); box-shadow:0 16px 34px rgba(29,111,224,.22); outline:none; }
+  .ic { width:78px; height:78px; border-radius:22px; background:var(--brand-soft); display:grid; place-items:center; font-size:2.5rem; }
+  .tile h2 { margin:10px 0 0; font-size:1.5rem; color:var(--brand-dark); }
+  .for { display:inline-block; align-self:flex-start; font-size:.8rem; font-weight:600; color:var(--brand-dark); background:var(--brand-soft); border-radius:999px; padding:3px 14px; }
+  .tile p { margin:0; color:var(--muted); font-size:.98rem; line-height:1.65; flex:1; }
+  .feat { margin:4px 0 0; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px; color:var(--ink); font-size:.92rem; }
+  .feat li::before { content:"✓"; color:var(--brand); font-weight:700; margin-right:8px; }
+  .go { margin-top:10px; padding:13px 20px; text-align:center; font-weight:700; color:#fff; background:var(--brand); border-radius:14px; transition:background .15s; }
+  .tile:hover .go { background:var(--brand-dark); }
+  .tile.judge { border-color:#e3d29a; }
+  .tile.judge .ic { background:#fff7dc; }
+  .tile.judge .for { background:#fff7dc; color:#8a6100; }
+  .lock { position:absolute; top:22px; right:22px; font-size:.75rem; background:#fff7e0; color:#8a6100; border:1px solid #f3dc9a; border-radius:999px; padding:2px 12px; }
+
+  footer { text-align:center; font-size:.8rem; color:var(--muted); background:#fff; border-top:1px solid var(--line); min-height:46px; padding:14px 16px; display:flex; flex-wrap:wrap; justify-content:center; gap:4px 10px; }
+  footer .sep { color:#a9c3e6; }
+
+  @media (max-width:900px) { .grid { grid-template-columns:1fr; } }
+  @media (max-width:720px) {
+    .hero { padding:36px 18px 44px; } .hero h1 { font-size:1.9rem; }
+    main { padding:24px 14px 28px; }
+    .tile { padding:26px 22px 22px; }
+  }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-in">
+    <span class="eyebrow">ระบบภายในองค์กร</span>
+    <h1>🏅 Portal คัดสรรการประกวดร้านค้า</h1>
+    <p>ประเมินความพึงพอใจและโหวตร้านยอดเยี่ยม ประเภทร้านอาหารและร้านน้ำ เลือกเมนูตามบทบาทของคุณได้เลย</p>
+  </div>
+</header>
+
+<main>
+  <div class="grid">
+    <a class="tile" href="contest.html">
+      <div class="ic">📝</div>
+      <span class="for">สำหรับพนักงาน</span>
+      <h2>แบบประเมินและโหวต</h2>
+      <p>ให้คะแนนร้านที่คุณใช้บริการ และโหวตร้านยอดเยี่ยมที่ชื่นชอบที่สุด ค้นหาด้วยรหัสพนักงานแล้วเริ่มได้ทันที</p>
+      <ul class="feat">
+        <li>ให้คะแนน 5 หัวข้อ ร้านอาหารและร้านน้ำ</li>
+        <li>โหวตร้านยอดเยี่ยมประเภทละ 1 ร้าน</li>
+        <li>ส่งซ้ำเพื่อแก้ไขคำตอบได้ขณะที่ยังเปิดรับ</li>
+      </ul>
+      <div class="go">เริ่มประเมิน →</div>
+    </a>
+
+    <a class="tile judge" href="contest-hr.html">
+      <span class="lock">🔒 ต้องล็อกอิน</span>
+      <div class="ic">⚖️</div>
+      <span class="for">สำหรับกรรมการ</span>
+      <h2>สรุปผลและคัดสรรผู้ชนะ</h2>
+      <p>ดูผลคะแนนและโหวตแยกตามประเภท จัดอันดับร้าน และจัดการการเปิด/ปิดรับการประเมิน (เฉพาะผู้ที่อยู่ในรายชื่อ hr_admins)</p>
+      <ul class="feat">
+        <li>Dashboard จัดอันดับและผู้นำแต่ละประเภท</li>
+        <li>Report รายบุคคล รายการโหวต และ Export CSV / PDF</li>
+        <li>เปิด/ปิดการโหวตรายร้านและทั้งงาน</li>
+      </ul>
+      <div class="go">เข้าสู่หน้ากรรมการ →</div>
+    </a>
+  </div>
+</main>
+
+<footer>
+  <span>แบบประเมินความพึงพอใจคัดสรรการประกวดร้านค้า</span><span class="sep">|</span>
+  <span>ใช้สำหรับภายในองค์กรเท่านั้น</span><span class="sep">|</span>
+  <span>พัฒนาโดย Sarawut.C</span>
+</footer>
+</body>
+</html>
