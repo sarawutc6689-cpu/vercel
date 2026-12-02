@@ -74,6 +74,11 @@
   .vote h3 { margin:0 0 2px; font-size:1.15rem; color:#8a6100; }
   .vote .hint { margin-bottom:12px; }
   .opts { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; }
+  .vgroup + .vgroup { margin-top:18px; }
+  .vh { font-weight:600; color:#8a6100; margin-bottom:8px; }
+  .cat { margin-bottom:26px; }
+  .cat-h { display:flex; align-items:baseline; gap:10px; font-size:1.3rem; margin:0 0 12px; color:var(--brand-dark); }
+  .cat-h small { font-size:.8rem; font-weight:400; color:var(--muted); }
   .opt { display:flex; align-items:center; gap:10px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:#fff; cursor:pointer; }
   .opt:has(input:checked) { border-color:var(--gold); background:#fff7dc; font-weight:600; }
   .opt input { width:20px; height:20px; margin:0; accent-color:#d98e00; }
@@ -106,7 +111,7 @@
     <div class="side-in">
       <span class="eyebrow" id="eventName">กำลังโหลด…</span>
       <h1>🏅 แบบประเมินความพึงพอใจคัดสรรการประกวดร้านค้า</h1>
-      <p class="lead">ให้คะแนนร้านที่คุณใช้บริการ และโหวตร้านยอดเยี่ยมที่คุณชื่นชอบที่สุด 1 ร้าน ความคิดเห็นของคุณใช้ประกอบการคัดสรรผู้ชนะ</p>
+      <p class="lead">ให้คะแนนร้านอาหารและร้านน้ำที่คุณใช้บริการ และโหวตร้านยอดเยี่ยมที่ชื่นชอบที่สุดประเภทละ 1 ร้าน ความคิดเห็นของคุณใช้ประกอบการคัดสรรผู้ชนะ</p>
 
       <div class="panel">
         <label for="code">รหัสพนักงาน</label>
@@ -147,12 +152,12 @@
           <h2>ให้คะแนนร้านที่คุณใช้บริการ</h2>
           <p>เปิดสวิตช์เฉพาะร้านที่คุณใช้บริการ แล้วให้คะแนนทุกหัวข้อ จากนั้นโหวตร้านยอดเยี่ยมด้านล่าง</p>
         </div>
-        <div id="shops" class="shops"></div>
+        <div id="shops"></div>
 
         <section class="vote">
           <h3>🏅 โหวตร้านยอดเยี่ยม</h3>
-          <div class="hint">1 คน โหวตได้ 1 ร้าน เลือกจากร้านที่คุณประเมินข้างต้น</div>
-          <div id="voteList" class="opts"></div>
+          <div class="hint">โหวตได้ประเภทละ 1 ร้าน (ร้านอาหาร 1 ร้าน / ร้านน้ำ 1 ร้าน) เลือกจากร้านที่คุณประเมินข้างต้น</div>
+          <div id="voteList"></div>
         </section>
 
         <div id="msg" class="msg"></div>
@@ -199,7 +204,9 @@
   ];
   const LEVEL = ["", "ควรปรับปรุงมาก", "ควรปรับปรุง", "พอใช้", "ดี", "ดีมาก"];
 
-  let shops = [], current = null, state = {}, vote = null, eventOpen = false;
+  let shops = [], cats = [], current = null, state = {}, votes = {}, eventOpen = false;
+  const CAT_ICON = { "ร้านอาหาร": "🍽️", "ร้านน้ำ": "🥤" };
+  const catIcon = c => CAT_ICON[c] || "🏪";
 
   function updateShop(id) {
     const n = Object.keys(state[id].vals).length;
@@ -210,23 +217,31 @@
   function updateSummary() {
     const used = shops.filter(s => state[s.id].used);
     const full = used.filter(s => Object.keys(state[s.id].vals).length === CRIT.length);
+    const usedCats = [...new Set(used.map(s => s.category))];
+    const voted = usedCats.filter(c => votes[c]).length;
     $("summary").textContent = used.length
-      ? `เลือก ${used.length} ร้าน · ให้คะแนนครบ ${full.length} ร้าน · ${vote ? "โหวตแล้ว" : "ยังไม่ได้โหวต"}`
+      ? `เลือก ${used.length} ร้าน · ให้คะแนนครบ ${full.length} ร้าน · โหวตแล้ว ${voted}/${usedCats.length} ประเภท`
       : "ยังไม่ได้เลือกร้าน";
   }
   function renderVote() {
     const used = shops.filter(s => state[s.id].used);
-    if (vote && !used.some(s => s.id === vote)) vote = null;
-    $("voteList").innerHTML = used.length
-      ? used.map(s => `<label class="opt"><input type="radio" name="vote" value="${s.id}" ${vote === s.id ? "checked" : ""}><span>${esc(s.name)}</span></label>`).join("")
-      : '<div class="hint">เปิดสวิตช์ร้านที่คุณใช้บริการก่อน แล้วเลือกร้านที่ชอบที่สุด</div>';
+    cats.forEach(c => { if (votes[c] && !used.some(s => s.id === votes[c])) delete votes[c]; });
+    const groups = cats.map((c, ci) => {
+      const list = used.filter(s => s.category === c);
+      if (!list.length) return "";
+      return `<div class="vgroup"><div class="vh">${catIcon(c)} โหวต${esc(c)}ยอดเยี่ยม</div><div class="opts">` +
+        list.map(s => `<label class="opt"><input type="radio" name="vote-${ci}" data-ci="${ci}" value="${s.id}" ${votes[c] === s.id ? "checked" : ""}><span>${esc(s.name)}</span></label>`).join("") +
+        "</div></div>";
+    }).join("");
+    $("voteList").innerHTML = groups || '<div class="hint">เปิดสวิตช์ร้านที่คุณใช้บริการก่อน แล้วเลือกร้านที่ชอบที่สุดในแต่ละประเภท</div>';
     updateSummary();
   }
 
   function renderShops() {
-    state = {}; vote = null;
+    state = {}; votes = {};
+    cats = [...new Set(shops.map(s => s.category))];
     shops.forEach(s => { state[s.id] = { used: false, vals: {}, comment: "" }; });
-    $("shops").innerHTML = shops.map((s, i) => `
+    const card = (s, i) => `
       <section class="shop" id="shop-${s.id}">
         <div class="shop-head">
           <div class="num">${i + 1}</div>
@@ -251,7 +266,11 @@
             <textarea class="cm" data-shop="${s.id}" rows="2" maxlength="500" placeholder="จุดเด่น / สิ่งที่อยากให้ปรับปรุง"></textarea>
           </div>
         </div>
-      </section>`).join("");
+      </section>`;
+    $("shops").innerHTML = cats.map(c => {
+      const list = shops.filter(s => s.category === c);
+      return `<div class="cat"><h2 class="cat-h">${catIcon(c)} ${esc(c)} <small>${list.length} ร้าน</small></h2><div class="shops">${list.map((s, i) => card(s, i)).join("")}</div></div>`;
+    }).join("");
     renderVote();
   }
 
@@ -277,7 +296,7 @@
     if (e.target.classList.contains("cm")) state[e.target.dataset.shop].comment = e.target.value;
   });
   $("voteList").addEventListener("change", e => {
-    if (e.target.name === "vote") { vote = +e.target.value; updateSummary(); }
+    if (e.target.type === "radio") { votes[cats[+e.target.dataset.ci]] = +e.target.value; updateSummary(); }
   });
 
   function resetForm() {
@@ -333,10 +352,12 @@
       items.push({ shop_id: s.id, ...st.vals, comment: st.comment });
     }
     if (!items.length) return msg("กรุณาเปิดสวิตช์อย่างน้อย 1 ร้านที่คุณใช้บริการ", false);
-    if (!vote) return msg("กรุณาโหวตร้านยอดเยี่ยม 1 ร้าน", false);
+    const usedCats = [...new Set(shops.filter(s => state[s.id].used).map(s => s.category))];
+    const noVote = usedCats.filter(c => !votes[c]);
+    if (noVote.length) return msg(`กรุณาโหวตร้านยอดเยี่ยมให้ครบทุกประเภทที่คุณประเมิน (ยังไม่ได้โหวต: ${noVote.join(", ")})`, false);
 
     $("btn").disabled = true;
-    const { error } = await sb.rpc("submit_contest_survey", { p_employee_code: current.employee_code, p_ratings: items, p_vote_shop: vote });
+    const { error } = await sb.rpc("submit_contest_survey", { p_employee_code: current.employee_code, p_ratings: items, p_vote_shops: usedCats.map(c => votes[c]) });
     $("btn").disabled = false;
     if (error) return msg("ส่งไม่สำเร็จ: " + error.message, false);
     $("code").value = ""; resetForm();
