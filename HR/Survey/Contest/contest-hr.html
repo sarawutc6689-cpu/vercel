@@ -53,6 +53,16 @@
   .chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
   .chips button { background:#fff; color:var(--brand-dark); border:1px solid var(--line); }
   .chips button.on { background:var(--brand); color:#fff; border-color:var(--brand); }
+  .shoplist { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:12px; }
+  .shoprow { display:flex; align-items:center; justify-content:space-between; gap:12px; border:1px solid var(--line); border-radius:12px; padding:12px 16px; background:#fff; }
+  .shoprow.off { background:#f3f5f8; opacity:.85; }
+  .sw { display:flex; align-items:center; gap:10px; cursor:pointer; user-select:none; font-size:.85rem; font-weight:600; color:var(--brand-dark); }
+  .sw input { position:absolute; opacity:0; pointer-events:none; }
+  .sl { flex:none; width:44px; height:25px; border-radius:999px; background:#c7d7ee; position:relative; transition:background .2s; }
+  .sl::after { content:""; position:absolute; top:3px; left:3px; width:19px; height:19px; border-radius:50%; background:#fff; transition:transform .2s; box-shadow:0 1px 3px rgba(0,0,0,.25); }
+  .sw input:checked + .sl { background:#16a34a; }
+  .sw input:checked + .sl::after { transform:translateX(19px); }
+  .shoprow.off .sw { color:var(--muted); }
   .winner .tr { font-size:3rem; }
   .winner .nm { font-size:1.7rem; font-weight:700; color:#8a6100; line-height:1.2; }
   .winner .sub { color:var(--muted); font-size:.9rem; }
@@ -132,6 +142,7 @@
         <button id="tDash" class="on">📊 Dashboard</button>
         <button id="tRep">📄 Report คะแนน</button>
         <button id="tVote">🗳️ รายการโหวต <em id="nVote">0</em></button>
+        <button id="tShop">🏪 จัดการร้าน</button>
         <button id="tPend">⏳ ยังไม่ตอบ <em id="nPend">0</em></button>
       </nav>
 
@@ -204,6 +215,15 @@
       <div class="tbl-wrap"><table id="voteTbl"></table></div>
     </section>
 
+    <!-- จัดการร้าน: เปิด/ปิดการโหวตรายร้าน -->
+    <section id="vShop" hidden>
+      <div class="card" style="margin-bottom:16px">
+        <b id="shopSummary"></b>
+        <div class="count">ร้านที่ปิดอยู่จะไม่แสดงให้พนักงานประเมิน/โหวต และไม่ถูกนับในการจัดอันดับ (ข้อมูลที่ส่งมาแล้วยังเก็บไว้ใน Report) เช่น มีร้านเข้าร่วมแค่ 2 ร้าน ให้ปิดร้านที่เหลือ</div>
+      </div>
+      <div id="shopMgr"></div>
+    </section>
+
     <!-- ยังไม่ตอบ -->
     <section id="vPend" hidden>
       <div class="bar"><input id="q2" class="grow" placeholder="ค้นหา รหัส / ชื่อ / ฝ่าย / แผนก"></div>
@@ -267,7 +287,7 @@
 
   // ---------- สถิติรายร้าน ----------
   function stats() {
-    return shopsAdm.map(s => {
+    return shopsAdm.filter(s => s.is_active).map(s => {
       const list = rows.filter(r => r.shop_id === s.id);
       const by = {}; KEYS.forEach(([k]) => by[k] = avg(list.map(r => r[k])));
       return {
@@ -362,20 +382,54 @@
   function renderVote() { const d = voteRows(); table("voteTbl", VOTE_COLS, d);            $("countVote").textContent = `แสดง ${d.length.toLocaleString()} รายการ`; $("nVote").textContent = votes.length.toLocaleString(); }
   function renderPend() { const d = pendRows(); table("pendTbl", PEND_COLS, d);            $("countPend").textContent = `แสดง ${d.length.toLocaleString()} รายการ`; $("nPend").textContent = pend.length.toLocaleString(); }
 
+  // ---------- จัดการร้าน (เปิด/ปิดโหวตรายร้าน) ----------
+  function renderShops() {
+    const cats = [...new Set(shopsAdm.map(s => s.category))];
+    const cnt = id => rows.filter(r => r.shop_id === id).length;
+    const vts = id => votes.filter(v => v.shop_id === id).length;
+    const open = shopsAdm.filter(s => s.is_active).length;
+    $("shopSummary").textContent = `เปิดให้โหวตอยู่ ${open} จาก ${shopsAdm.length} ร้าน`;
+    $("shopMgr").innerHTML = cats.map(c => `
+      <div class="card" style="margin-bottom:16px">
+        <h2>${catIcon(c)} ${esc(c)}</h2>
+        <div class="shoplist">
+          ${shopsAdm.filter(s => s.category === c).map(s => `
+            <div class="shoprow ${s.is_active ? "" : "off"}">
+              <div><b>${esc(s.name)}</b><div class="count" style="margin:2px 0 0">ผู้ประเมิน ${cnt(s.id)} · โหวต ${vts(s.id)}</div></div>
+              <label class="sw"><input type="checkbox" data-id="${s.id}" ${s.is_active ? "checked" : ""}><span class="sl"></span><span>${s.is_active ? "เปิดให้โหวต" : "ปิดอยู่"}</span></label>
+            </div>`).join("")}
+        </div>
+      </div>`).join("") || '<div class="count">ยังไม่มีร้านในงานนี้ (เพิ่มที่ตาราง contest_shops)</div>';
+  }
+  $("shopMgr").addEventListener("change", async e => {
+    const cb = e.target;
+    if (!cb.dataset.id) return;
+    const on = cb.checked, s = shopsAdm.find(x => String(x.id) === cb.dataset.id);
+    if (!on && !confirm(`ปิดร้าน "${s.name}" ?\nพนักงานจะประเมิน/โหวตร้านนี้ไม่ได้ และร้านจะไม่ถูกนับในการจัดอันดับ`)) { cb.checked = true; return; }
+    cb.disabled = true;
+    const { error } = await sb.rpc("contest_set_shop_active", { p_shop: +cb.dataset.id, p_active: on });
+    if (error) {
+      $("err").hidden = false; $("err").textContent = "เปลี่ยนสถานะร้านไม่สำเร็จ: " + error.message;
+      cb.checked = !on; cb.disabled = false; return;
+    }
+    await load();
+  });
+
   // ---------- Tabs ----------
   const TITLES = {
     dash: ["Dashboard สรุปผล", "จัดอันดับร้านจากคะแนนเฉลี่ยและจำนวนโหวต เพื่อคัดสรรผู้ชนะ"],
     rep:  ["Report คะแนนรายบุคคล", "ดูคะแนนที่พนักงานให้แต่ละร้าน กรองตามร้าน แล้ว Export เป็น CSV / PDF ได้"],
     vote: ["รายการโหวตร้านยอดเยี่ยม", "ใครโหวตร้านไหน (ประเภทละ 1 โหวต: ร้านอาหาร / ร้านน้ำ)"],
+    shop: ["จัดการร้านที่เข้าร่วม", "เปิด/ปิดการประเมินและโหวตรายร้าน เมื่อมีร้านเข้าร่วมไม่ครบ"],
     pend: ["พนักงานที่ยังไม่ตอบ", "รายชื่อพนักงานที่ยังไม่ส่งแบบประเมินในงานที่เลือก"]
   };
   function setTab(t) {
     tab = t;
-    ["dash", "rep", "vote", "pend"].forEach(k => {
-      $("v" + { dash: "Dash", rep: "Rep", vote: "Vote", pend: "Pend" }[k]).hidden = t !== k;
-      $({ dash: "tDash", rep: "tRep", vote: "tVote", pend: "tPend" }[k]).classList.toggle("on", t === k);
+    ["dash", "rep", "vote", "shop", "pend"].forEach(k => {
+      $("v" + { dash: "Dash", rep: "Rep", vote: "Vote", shop: "Shop", pend: "Pend" }[k]).hidden = t !== k;
+      $({ dash: "tDash", rep: "tRep", vote: "tVote", shop: "tShop", pend: "tPend" }[k]).classList.toggle("on", t === k);
     });
-    $("csv").hidden = t === "dash";
+    $("csv").hidden = t === "dash" || t === "shop";
     $("pageTitle").textContent = TITLES[t][0];
     $("pageSub").textContent = TITLES[t][1];
   }
@@ -386,6 +440,7 @@
   $("tDash").addEventListener("click", () => setTab("dash"));
   $("tRep").addEventListener("click", () => { setTab("rep"); renderRep(); });
   $("tVote").addEventListener("click", () => { setTab("vote"); renderVote(); });
+  $("tShop").addEventListener("click", () => { setTab("shop"); renderShops(); });
   $("tPend").addEventListener("click", () => { setTab("pend"); renderPend(); });
   $("shop").addEventListener("change", renderRep);
   $("q").addEventListener("input", renderRep);
@@ -445,7 +500,7 @@
     }
     const opts = '<option value="">ทุกร้าน</option>' + shopsAdm.map(s => `<option>${esc(s.name)}</option>`).join("");
     $("shop").innerHTML = opts; $("shopV").innerHTML = opts;
-    renderDash(); renderRep(); renderVote(); renderPend();
+    renderDash(); renderRep(); renderVote(); renderShops(); renderPend();
   }
   $("event").addEventListener("change", load);
 
