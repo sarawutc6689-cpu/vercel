@@ -48,7 +48,11 @@
 
   .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; box-shadow:0 2px 10px rgba(29,111,224,.06); min-width:0; }
   .card h2 { font-size:1.02rem; margin:0 0 12px; color:var(--brand-dark); }
-  .winner { display:flex; flex-wrap:wrap; align-items:center; gap:18px; background:linear-gradient(135deg,#fffaf0,#fff); border:2px solid var(--gold); border-radius:18px; padding:20px 24px; margin-bottom:16px; box-shadow:0 10px 26px rgba(245,179,1,.2); }
+  .winner { display:flex; flex-wrap:wrap; align-items:center; gap:18px; background:linear-gradient(135deg,#fffaf0,#fff); border:2px solid var(--gold); border-radius:18px; padding:20px 24px; box-shadow:0 10px 26px rgba(245,179,1,.2); }
+  .winners { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:16px; margin-bottom:16px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  .chips button { background:#fff; color:var(--brand-dark); border:1px solid var(--line); }
+  .chips button.on { background:var(--brand); color:#fff; border-color:var(--brand); }
   .winner .tr { font-size:3rem; }
   .winner .nm { font-size:1.7rem; font-weight:700; color:#8a6100; line-height:1.2; }
   .winner .sub { color:var(--muted); font-size:.9rem; }
@@ -156,27 +160,21 @@
 
     <!-- Dashboard -->
     <section id="vDash">
-      <div class="winner" id="winner" hidden>
-        <div class="tr">🏆</div>
-        <div>
-          <div class="sub">ร้านที่มีคะแนนสูงสุดขณะนี้</div>
-          <div class="nm" id="wName">-</div>
-          <div class="sub" id="wSub"></div>
-        </div>
-      </div>
+      <div class="winners" id="winners"></div>
       <div class="kpis">
         <div class="card kpi"><div class="n" id="kResp">-</div><div class="l">ผู้ประเมิน (คน)</div></div>
         <div class="card kpi"><div class="n" id="kPct">-</div><div class="l">อัตราการตอบกลับ</div></div>
         <div class="card kpi"><div class="n" id="kAvg">-</div><div class="l">คะแนนเฉลี่ยทุกร้าน (เต็ม 5)</div></div>
         <div class="card kpi"><div class="n" id="kVotes">-</div><div class="l">จำนวนโหวตทั้งหมด</div></div>
       </div>
+      <div class="chips no-print" id="chips"></div>
       <div class="charts">
         <div class="card"><h2>คะแนนเฉลี่ยรายร้าน</h2><div class="chartbox"><canvas id="cScore"></canvas></div></div>
         <div class="card"><h2>เปรียบเทียบรายหัวข้อ</h2><div class="chartbox"><canvas id="cCrit"></canvas></div></div>
         <div class="card"><h2>จำนวนโหวตรายร้าน</h2><div class="chartbox"><canvas id="cVotes"></canvas></div></div>
       </div>
       <div class="card full">
-        <h2>ตารางจัดอันดับ</h2>
+        <h2 id="rankTitle">ตารางจัดอันดับ</h2>
         <div class="tbl-wrap" style="max-height:none"><table id="rankTbl"></table></div>
         <div class="count">จัดอันดับตามคะแนนเฉลี่ย 5 หัวข้อ หากเท่ากันตัดสินด้วยจำนวนโหวต · พึงพอใจ = สัดส่วนผู้ให้คะแนนเฉลี่ย 4 ดาวขึ้นไป</div>
       </div>
@@ -242,7 +240,9 @@
   const PALETTE = ["#1d6fe0", "#38bdf8", "#0f766e", "#f59e0b", "#8b5cf6", "#ef4444", "#14b8a6", "#64748b"];
   const MEDAL = ["🥇", "🥈", "🥉"];
 
-  let events = [], shopsAdm = [], rows = [], votes = [], pend = [], tab = "dash", charts = {};
+  let events = [], shopsAdm = [], rows = [], votes = [], pend = [], tab = "dash", charts = {}, curCat = null;
+  const CAT_ICON = { "ร้านอาหาร": "🍽️", "ร้านน้ำ": "🥤" };
+  const catIcon = c => CAT_ICON[c] || "🏪";
 
   async function fetchAll(fn, args) {
     const out = [], size = 1000;
@@ -271,7 +271,7 @@
       const list = rows.filter(r => r.shop_id === s.id);
       const by = {}; KEYS.forEach(([k]) => by[k] = avg(list.map(r => r[k])));
       return {
-        id: s.id, name: s.name, n: list.length, by,
+        id: s.id, name: s.name, category: s.category, n: list.length, by,
         score: list.length ? avg(list.map(rowScore)) : null,
         sat: list.length ? list.filter(r => rowScore(r) >= 4).length * 100 / list.length : null,
         votes: votes.filter(v => v.shop_id === s.id).length
@@ -281,7 +281,12 @@
 
   // ---------- Dashboard ----------
   function renderDash() {
-    const st = stats();
+    const all = stats();
+    const cats = [...new Set(all.map(s => s.category))];
+    if (!cats.includes(curCat)) curCat = cats[0] ?? null;
+    $("chips").innerHTML = cats.map(c => `<button data-c="${esc(c)}" class="${c === curCat ? "on" : ""}">${catIcon(c)} ${esc(c)}</button>`).join("");
+    const st = all.filter(s => s.category === curCat);
+    $("rankTitle").textContent = "ตารางจัดอันดับ" + (curCat ? " · " + curCat : "");
     const resp = new Set(rows.map(r => r.employee_code)).size;
     const total = resp + pend.length;
     $("kResp").textContent = resp.toLocaleString();
@@ -289,12 +294,15 @@
     $("kAvg").textContent = rows.length ? avg(rows.map(rowScore)).toFixed(2) : "-";
     $("kVotes").textContent = votes.length.toLocaleString();
 
-    const top = st[0];
-    $("winner").hidden = !(top && top.score !== null);
-    if (top && top.score !== null) {
-      $("wName").textContent = top.name;
-      $("wSub").textContent = `คะแนนเฉลี่ย ${top.score.toFixed(2)} / 5 · ${top.votes} โหวต · ${top.n} ผู้ประเมิน`;
-    }
+    // ผู้นำของแต่ละประเภท (all เรียงตามคะแนนแล้ว ตัวแรกของแต่ละประเภทคืออันดับ 1)
+    $("winners").innerHTML = cats.map(c => {
+      const t = all.find(s => s.category === c);
+      const has = t && t.score !== null;
+      return `<div class="winner"><div class="tr">${catIcon(c)}</div><div>` +
+        `<div class="sub">🏆 อันดับ 1 · ${esc(c)}</div>` +
+        `<div class="nm">${has ? esc(t.name) : "ยังไม่มีคะแนน"}</div>` +
+        `<div class="sub">${has ? `คะแนนเฉลี่ย ${t.score.toFixed(2)} / 5 · ${t.votes} โหวต · ${t.n} ผู้ประเมิน` : ""}</div></div></div>`;
+    }).join("");
 
     Object.values(charts).forEach(c => c.destroy());
     const names = st.map(s => s.name);
@@ -325,7 +333,7 @@
         `<td>${s.sat === null ? "-" : `<span class="pbar"><i style="width:${s.sat.toFixed(0)}%"></i></span> ${s.sat.toFixed(0)}%`}</td></tr>`).join("")
         : `<tr><td colspan="${KEYS.length + 6}" style="text-align:center;color:#5b6f8a">ยังไม่มีร้านในงานนี้</td></tr>`) + "</tbody>";
 
-    const cm = rows.filter(r => r.comment).sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at)).slice(0, 30);
+    const cm = rows.filter(r => r.comment && (!curCat || r.category === curCat)).sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at)).slice(0, 30);
     $("comments").innerHTML = cm.length
       ? cm.map(r => `<div class="cmt"><span class="badge">${esc(r.shop_name)}</span><span class="score">${rowScore(r).toFixed(1)}★</span> ${esc(r.comment)}</div>`).join("")
       : '<div class="count">ยังไม่มีความเห็น</div>';
@@ -333,10 +341,10 @@
 
   // ---------- ตาราง ----------
   const BASE = [["รหัสพนักงาน", r => r.employee_code], ["ชื่อ-นามสกุล", r => r.full_name], ["ฝ่าย", r => r.section], ["แผนก", r => r.department]];
-  const REP_COLS = [...BASE, ["ร้าน", r => r.shop_name],
+  const REP_COLS = [...BASE, ["ประเภท", r => r.category], ["ร้าน", r => r.shop_name],
     ...KEYS.map(([k, l]) => [l, r => r[k]]),
     ["คะแนนเฉลี่ย", r => rowScore(r).toFixed(2)], ["ความเห็น", r => r.comment], ["อัปเดตล่าสุด", r => fmtDate(r.updated_at)]];
-  const VOTE_COLS = [...BASE, ["ร้านที่โหวต", r => r.shop_name], ["เวลาที่โหวต", r => fmtDate(r.voted_at)]];
+  const VOTE_COLS = [...BASE, ["ประเภท", r => r.category], ["ร้านที่โหวต", r => r.shop_name], ["เวลาที่โหวต", r => fmtDate(r.voted_at)]];
   const PEND_COLS = BASE;
 
   const textOf = r => [r.employee_code, r.full_name, r.section, r.department].join(" ").toLowerCase();
@@ -358,7 +366,7 @@
   const TITLES = {
     dash: ["Dashboard สรุปผล", "จัดอันดับร้านจากคะแนนเฉลี่ยและจำนวนโหวต เพื่อคัดสรรผู้ชนะ"],
     rep:  ["Report คะแนนรายบุคคล", "ดูคะแนนที่พนักงานให้แต่ละร้าน กรองตามร้าน แล้ว Export เป็น CSV / PDF ได้"],
-    vote: ["รายการโหวตร้านยอดเยี่ยม", "ใครโหวตร้านไหน (1 คน 1 โหวต)"],
+    vote: ["รายการโหวตร้านยอดเยี่ยม", "ใครโหวตร้านไหน (ประเภทละ 1 โหวต: ร้านอาหาร / ร้านน้ำ)"],
     pend: ["พนักงานที่ยังไม่ตอบ", "รายชื่อพนักงานที่ยังไม่ส่งแบบประเมินในงานที่เลือก"]
   };
   function setTab(t) {
@@ -371,6 +379,10 @@
     $("pageTitle").textContent = TITLES[t][0];
     $("pageSub").textContent = TITLES[t][1];
   }
+  $("chips").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (b) { curCat = b.dataset.c; renderDash(); }
+  });
   $("tDash").addEventListener("click", () => setTab("dash"));
   $("tRep").addEventListener("click", () => { setTab("rep"); renderRep(); });
   $("tVote").addEventListener("click", () => { setTab("vote"); renderVote(); });
