@@ -79,6 +79,14 @@
   .m-ok.danger:hover:not(:disabled) { background:#b91c1c; }
   @keyframes fadeIn { from { opacity:0; } }
   @keyframes popIn { from { opacity:0; transform:scale(.94); } }
+
+  /* รายชื่อกรรมการ */
+  button.light { background:var(--brand-soft); color:var(--brand-dark); }
+  button.light:hover:not(:disabled) { background:#d6e7fb; }
+  button.rm { background:#fee2e2; color:#991b1b; padding:6px 14px; }
+  button.rm:hover:not(:disabled) { background:#fecaca; }
+  .jfound { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; background:var(--brand-soft); border:1px solid #b7d3f7; border-radius:12px; padding:12px 16px; margin-bottom:10px; }
+  .warnbadge { display:inline-block; font-size:.72rem; background:#fff7e0; color:#8a6100; border:1px solid #f3dc9a; border-radius:999px; padding:1px 10px; margin-left:6px; }
   .winner .tr { font-size:3rem; }
   .winner .nm { font-size:1.7rem; font-weight:700; color:#8a6100; line-height:1.2; }
   .winner .sub { color:var(--muted); font-size:.9rem; }
@@ -152,20 +160,21 @@
 <div id="app" class="app" hidden>
   <aside class="side">
     <div class="side-in">
-      <div class="brand"><span class="ic">🏅</span><span>คัดสรรการประกวดร้านค้า<small>ระบบฝ่ายบุคคล</small></span></div>
+      <div class="brand"><span class="ic">🏅</span><span>คัดสรรการประกวดร้านค้า<small>สำหรับกรรมการและฝ่ายบุคคล</small></span></div>
 
       <nav class="menu">
         <button id="tDash" class="on">📊 Dashboard</button>
         <button id="tRep">📄 Report คะแนน</button>
         <button id="tVote">🗳️ รายการโหวต <em id="nVote">0</em></button>
-        <button id="tShop">🏪 จัดการร้าน</button>
+        <button id="tShop" hidden>🏪 จัดการร้าน</button>
+        <button id="tJudge" hidden>👥 รายชื่อกรรมการ</button>
         <button id="tPend">⏳ ยังไม่ตอบ <em id="nPend">0</em></button>
       </nav>
 
       <div class="side-sec">
         <label for="event">งานประกวด</label>
         <select id="event"></select>
-        <button id="toggle" class="warn">🔒 ปิดรับการประเมิน</button>
+        <button id="toggle" class="warn" hidden>🔒 ปิดรับการประเมิน</button>
         <button id="csv" hidden>⬇️ Export CSV</button>
         <button id="pdf">🖨️ Export PDF</button>
       </div>
@@ -238,6 +247,21 @@
         <div class="count">ร้านที่ปิดอยู่จะไม่แสดงให้พนักงานประเมิน/โหวต และไม่ถูกนับในการจัดอันดับ (ข้อมูลที่ส่งมาแล้วยังเก็บไว้ใน Report) เช่น มีร้านเข้าร่วมแค่ 2 ร้าน ให้ปิดร้านที่เหลือ</div>
       </div>
       <div id="shopMgr"></div>
+    </section>
+
+    <!-- รายชื่อกรรมการ (เฉพาะผู้ดูแล) -->
+    <section id="vJudge" hidden>
+      <div class="card" style="margin-bottom:16px">
+        <h2>เพิ่มกรรมการ</h2>
+        <div class="bar" style="margin-bottom:6px">
+          <input id="jCode" class="grow" placeholder="รหัสพนักงาน" autocomplete="off">
+          <button id="jFind">ค้นหา</button>
+        </div>
+        <div id="jFound" class="jfound" hidden></div>
+        <div class="count">กรรมการล็อกอินด้วย <b>รหัสพนักงาน</b> และรหัสผ่านคือ <b>วันเริ่มงาน รูปแบบ DDMMYYYY ปี พ.ศ.</b> (เช่น 05032569) ตามข้อมูลวันเริ่มงานของพนักงาน กรรมการดูผลได้อย่างเดียว ไม่สามารถเปิด/ปิดงานหรือร้านได้</div>
+      </div>
+      <div class="count" id="countJudge"></div>
+      <div class="tbl-wrap"><table id="judgeTbl"></table></div>
     </section>
 
     <!-- ยังไม่ตอบ -->
@@ -435,6 +459,78 @@
     });
   }
 
+  // ---------- รายชื่อกรรมการ (เฉพาะผู้ดูแล) ----------
+  let judges = [], found = null;
+  const showErr = t => { $("err").hidden = false; $("err").textContent = t; };
+
+  async function loadJudges() {
+    $("err").hidden = true;
+    const { data, error } = await sb.rpc("judge_list");
+    if (error) return showErr("โหลดรายชื่อกรรมการไม่สำเร็จ: " + error.message);
+    judges = data; renderJudges();
+  }
+  function renderJudges() {
+    $("countJudge").textContent = `กรรมการทั้งหมด ${judges.length} คน · เปิดสิทธิ์อยู่ ${judges.filter(j => j.is_active).length} คน`;
+    $("judgeTbl").innerHTML =
+      "<thead><tr><th>รหัสพนักงาน</th><th>ชื่อ-นามสกุล</th><th>ฝ่าย</th><th>แผนก</th><th>สิทธิ์เข้าใช้</th><th>เข้าสู่ระบบล่าสุด</th><th></th></tr></thead><tbody>" +
+      (judges.length ? judges.map(j => `<tr>
+        <td>${esc(j.employee_code)}</td><td>${esc(j.full_name || "-")}</td><td>${esc(j.section || "")}</td><td>${esc(j.department || "")}</td>
+        <td><label class="sw"><input type="checkbox" data-act="toggle" data-code="${esc(j.employee_code)}" ${j.is_active ? "checked" : ""}><span class="sl"></span><span>${j.is_active ? "เปิด" : "ปิด"}</span></label>${j.has_hire_date ? "" : '<span class="warnbadge">ไม่มีวันเริ่มงาน ล็อกอินไม่ได้</span>'}</td>
+        <td>${j.last_login ? fmtDate(j.last_login) : "-"}</td>
+        <td><button class="rm" data-act="remove" data-code="${esc(j.employee_code)}">ลบ</button></td></tr>`).join("")
+        : '<tr><td colspan="7" style="text-align:center;color:#5b6f8a">ยังไม่มีกรรมการ ค้นหารหัสพนักงานด้านบนเพื่อเพิ่ม</td></tr>') +
+      "</tbody>";
+  }
+
+  async function findJudge() {
+    const code = $("jCode").value.trim();
+    found = null; $("jFound").hidden = true; $("err").hidden = true;
+    if (!code) return;
+    const { data, error } = await sb.rpc("judge_lookup", { p_code: code });
+    if (error) return showErr("ค้นหาไม่สำเร็จ: " + error.message);
+    $("jFound").hidden = false;
+    if (!data.length) { $("jFound").innerHTML = "<div>ไม่พบรหัสพนักงานนี้ในระบบ</div>"; return; }
+    found = data[0];
+    $("jFound").innerHTML =
+      `<div><b>${esc(found.full_name)}</b><div class="count" style="margin:2px 0 0">ฝ่าย: ${esc(found.section || "-")} | แผนก: ${esc(found.department || "-")}` +
+      `${found.has_hire_date ? "" : " · ⚠️ ไม่มีวันเริ่มงานในระบบ จะล็อกอินไม่ได้จนกว่าจะบันทึกวันเริ่มงาน"}</div></div>` +
+      '<button id="jAdd">➕ เพิ่มเป็นกรรมการ</button>';
+    $("jAdd").onclick = addJudge;
+  }
+  async function addJudge() {
+    if (!found) return;
+    $("jAdd").disabled = true;
+    const { error } = await sb.rpc("judge_add", { p_code: found.employee_code });
+    if (error) { $("jAdd").disabled = false; return showErr("เพิ่มกรรมการไม่สำเร็จ: " + error.message); }
+    $("jCode").value = ""; $("jFound").hidden = true; found = null;
+    await loadJudges();
+  }
+  $("jFind").addEventListener("click", findJudge);
+  $("jCode").addEventListener("keydown", e => { if (e.key === "Enter") findJudge(); });
+
+  $("judgeTbl").addEventListener("change", async e => {
+    const cb = e.target;
+    if (cb.dataset.act !== "toggle") return;
+    cb.disabled = true;
+    const { error } = await sb.rpc("judge_set_active", { p_code: cb.dataset.code, p_active: cb.checked });
+    if (error) { cb.checked = !cb.checked; cb.disabled = false; return showErr("เปลี่ยนสิทธิ์ไม่สำเร็จ: " + error.message); }
+    await loadJudges();
+  });
+  $("judgeTbl").addEventListener("click", async e => {
+    const b = e.target.closest("button[data-act=remove]");
+    if (!b) return;
+    const j = judges.find(x => x.employee_code === b.dataset.code);
+    const ok = await confirmBox({
+      icon: "🗑️", danger: true, okText: "ลบกรรมการ",
+      title: `ลบ ${j && j.full_name ? j.full_name : b.dataset.code} ออกจากรายชื่อ?`,
+      message: "คนนี้จะล็อกอินเข้าหน้ากรรมการไม่ได้อีก (เพิ่มกลับมาได้ตลอด)"
+    });
+    if (!ok) return;
+    const { error } = await sb.rpc("judge_remove", { p_code: b.dataset.code });
+    if (error) return showErr("ลบไม่สำเร็จ: " + error.message);
+    await loadJudges();
+  });
+
   // ---------- จัดการร้าน (เปิด/ปิดโหวตรายร้าน) ----------
   function renderShops() {
     const cats = [...new Set(shopsAdm.map(s => s.category))];
@@ -478,15 +574,16 @@
     rep:  ["Report คะแนนรายบุคคล", "ดูคะแนนที่พนักงานให้แต่ละร้าน กรองตามร้าน แล้ว Export เป็น CSV / PDF ได้"],
     vote: ["รายการโหวตร้านยอดเยี่ยม", "ใครโหวตร้านไหน (ประเภทละ 1 โหวต: ร้านอาหาร / ร้านน้ำ)"],
     shop: ["จัดการร้านที่เข้าร่วม", "เปิด/ปิดการประเมินและโหวตรายร้าน เมื่อมีร้านเข้าร่วมไม่ครบ"],
+    judge: ["รายชื่อกรรมการ", "กำหนดว่าใครล็อกอินเข้าดูผลได้ (ล็อกอินด้วยรหัสพนักงาน / วันเริ่มงาน)"],
     pend: ["พนักงานที่ยังไม่ตอบ", "รายชื่อพนักงานที่ยังไม่ส่งแบบประเมินในงานที่เลือก"]
   };
   function setTab(t) {
     tab = t;
-    ["dash", "rep", "vote", "shop", "pend"].forEach(k => {
-      $("v" + { dash: "Dash", rep: "Rep", vote: "Vote", shop: "Shop", pend: "Pend" }[k]).hidden = t !== k;
-      $({ dash: "tDash", rep: "tRep", vote: "tVote", shop: "tShop", pend: "tPend" }[k]).classList.toggle("on", t === k);
+    ["dash", "rep", "vote", "shop", "judge", "pend"].forEach(k => {
+      $("v" + { dash: "Dash", rep: "Rep", vote: "Vote", shop: "Shop", judge: "Judge", pend: "Pend" }[k]).hidden = t !== k;
+      $({ dash: "tDash", rep: "tRep", vote: "tVote", shop: "tShop", judge: "tJudge", pend: "tPend" }[k]).classList.toggle("on", t === k);
     });
-    $("csv").hidden = t === "dash" || t === "shop";
+    $("csv").hidden = t === "dash" || t === "shop" || t === "judge";
     $("pageTitle").textContent = TITLES[t][0];
     $("pageSub").textContent = TITLES[t][1];
   }
@@ -498,6 +595,7 @@
   $("tRep").addEventListener("click", () => { setTab("rep"); renderRep(); });
   $("tVote").addEventListener("click", () => { setTab("vote"); renderVote(); });
   $("tShop").addEventListener("click", () => { setTab("shop"); renderShops(); });
+  $("tJudge").addEventListener("click", () => { setTab("judge"); loadJudges(); });
   $("tPend").addEventListener("click", () => { setTab("pend"); renderPend(); });
   $("shop").addEventListener("change", renderRep);
   $("q").addEventListener("input", renderRep);
@@ -581,39 +679,82 @@
   const gate = $("gate"), app = $("app");
   let started = false;
 
-  function showLogin(note) {
+  // mode: "judge" = กรรมการ (รหัสพนักงาน / วันเริ่มงาน)  |  "admin" = ผู้ดูแลฝ่ายบุคคล (อีเมล)
+  function showLogin(note, mode = "judge") {
     app.hidden = true; gate.hidden = false;
+    const judge = mode === "judge";
     gate.innerHTML = `
-      <div class="card"><h2 style="font-size:1.2rem">🏅 เข้าสู่ระบบฝ่ายบุคคล</h2>
+      <div class="card"><h2 style="font-size:1.2rem">🏅 เข้าสู่ระบบ${judge ? "กรรมการ" : "ผู้ดูแล (ฝ่ายบุคคล)"}</h2>
         <div class="count" style="margin-top:0">ผลคัดสรรการประกวดร้านค้า</div>
         <form id="lf">
-          <label for="em">อีเมล</label><input id="em" type="email" required autocomplete="username">
-          <label for="pw">รหัสผ่าน</label><input id="pw" type="password" required autocomplete="current-password">
+          ${judge ? `
+          <label for="em">รหัสพนักงาน</label>
+          <input id="em" type="text" required autocomplete="username" autocapitalize="off">
+          <label for="pw">รหัสผ่าน</label>
+          <input id="pw" type="password" required autocomplete="current-password" inputmode="numeric" maxlength="8" placeholder="วันเริ่มงาน DDMMYYYY (พ.ศ.)">
+          <div class="count">รหัสผ่านคือวันเริ่มงานรูปแบบ DDMMYYYY ปี พ.ศ. เช่น 05032569</div>` : `
+          <label for="em">อีเมล</label>
+          <input id="em" type="email" required autocomplete="username">
+          <label for="pw">รหัสผ่าน</label>
+          <input id="pw" type="password" required autocomplete="current-password">`}
           <button type="submit">เข้าสู่ระบบ</button>
           <div class="msg" style="margin:12px 0 0" ${note ? "" : "hidden"}>${esc(note || "")}</div>
+          <div class="count" style="text-align:center;margin-top:14px"><a href="#" id="swmode">${judge ? "สำหรับผู้ดูแลระบบ (ฝ่ายบุคคล): เข้าสู่ระบบด้วยอีเมล" : "← กลับไปเข้าสู่ระบบกรรมการ"}</a></div>
         </form></div>`;
+    $("swmode").addEventListener("click", e => { e.preventDefault(); showLogin("", judge ? "admin" : "judge"); });
+
     $("lf").addEventListener("submit", async e => {
       e.preventDefault();
-      const btn = e.target.querySelector("button"); btn.disabled = true;
+      const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true;
+
+      if (judge) {
+        let res, out = {};
+        try {
+          res = await fetch(`${SUPABASE_URL}/functions/v1/judge-login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY },
+            body: JSON.stringify({ code: $("em").value.trim(), password: $("pw").value.trim() })
+          });
+          out = await res.json().catch(() => ({}));
+        } catch (_) {
+          return showLogin("เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่", mode);
+        }
+        if (!res.ok) {
+          return showLogin(
+            out.error === "locked" ? "ใส่รหัสผ่านผิดหลายครั้ง ระบบล็อกชั่วคราว 15 นาที กรุณาลองใหม่ภายหลัง"
+            : out.error === "invalid" ? "รหัสพนักงานหรือรหัสผ่านไม่ถูกต้อง หรือไม่ได้อยู่ในรายชื่อกรรมการ"
+            : "เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่ หรือติดต่อผู้ดูแลระบบ", mode);
+        }
+        const { error } = await sb.auth.setSession({ access_token: out.access_token, refresh_token: out.refresh_token });
+        if (error) return showLogin("เข้าสู่ระบบไม่สำเร็จ: " + error.message, mode);
+        return check();
+      }
+
       const { error } = await sb.auth.signInWithPassword({ email: $("em").value.trim(), password: $("pw").value });
       btn.disabled = false;
-      if (error) return showLogin("เข้าสู่ระบบไม่สำเร็จ: อีเมลหรือรหัสผ่านไม่ถูกต้อง");
+      if (error) return showLogin("เข้าสู่ระบบไม่สำเร็จ: อีเมลหรือรหัสผ่านไม่ถูกต้อง", mode);
       check();
     });
   }
   function showDenied(email) {
     app.hidden = true; gate.hidden = false;
     gate.innerHTML = `<div class="card"><h2>ไม่มีสิทธิ์เข้าใช้งาน</h2>
-      <p>บัญชี <b>${esc(email)}</b> ไม่อยู่ในรายชื่อผู้ดูแลฝ่ายบุคคล (hr_admins)</p>
+      <p><b>${esc(email)}</b> ไม่มีสิทธิ์เข้าใช้งานหน้านี้ (ต้องอยู่ในรายชื่อกรรมการหรือผู้ดูแลฝ่ายบุคคล)</p>
       <button id="lo2">ออกจากระบบ</button></div>`;
     $("lo2").addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
   }
   async function check() {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return showLogin();
-    const { data, error } = await sb.rpc("contest_check_admin");
-    if (error || data !== true) return showDenied(session.user.email);
-    gate.hidden = true; app.hidden = false; $("who").textContent = session.user.email;
+    const meta = session.user.app_metadata || {};
+    const label = meta.employee_code ? "รหัสพนักงาน " + meta.employee_code : session.user.email;
+    const { data: role, error } = await sb.rpc("contest_my_role");
+    if (error || !role) return showDenied(label);
+    const isAdmin = role === "admin";
+    // กรรมการดูผลได้อย่างเดียว: ซ่อนปุ่มเปิด/ปิดงาน จัดการร้าน และรายชื่อกรรมการ
+    ["toggle", "tShop", "tJudge"].forEach(id => { $(id).hidden = !isAdmin; });
+    gate.hidden = true; app.hidden = false;
+    $("who").textContent = label + (isAdmin ? " · ผู้ดูแล" : " · กรรมการ");
     if (!started) { started = true; await onReady(); }
   }
   $("logout").addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
