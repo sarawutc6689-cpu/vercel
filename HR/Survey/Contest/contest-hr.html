@@ -63,6 +63,22 @@
   .sw input:checked + .sl { background:#16a34a; }
   .sw input:checked + .sl::after { transform:translateX(19px); }
   .shoprow.off .sw { color:var(--muted); }
+
+  /* กล่องยืนยัน (modal) */
+  .modal { position:fixed; inset:0; z-index:100; display:grid; place-items:center; padding:20px; background:rgba(10,30,70,.45); backdrop-filter:blur(3px); animation:fadeIn .15s ease; }
+  .modal-box { width:100%; max-width:400px; background:#fff; border-radius:22px; padding:30px 26px 22px; text-align:center; box-shadow:0 24px 60px rgba(8,40,100,.35); animation:popIn .18s ease; }
+  .modal-ic { width:70px; height:70px; margin:0 auto 14px; border-radius:50%; background:var(--brand-soft); display:grid; place-items:center; font-size:2rem; }
+  .modal-box.danger .modal-ic { background:#fee2e2; }
+  .modal-box h3 { margin:0 0 8px; font-size:1.2rem; color:var(--brand-dark); }
+  .modal-box p { margin:0 0 24px; color:var(--muted); line-height:1.6; font-size:.95rem; }
+  .modal-act { display:flex; gap:10px; }
+  .modal-act button { flex:1; padding:12px; border-radius:12px; font-size:.95rem; }
+  .m-cancel { background:var(--brand-soft); color:var(--brand-dark); }
+  .m-cancel:hover:not(:disabled) { background:#d6e7fb; }
+  .m-ok.danger { background:#dc2626; }
+  .m-ok.danger:hover:not(:disabled) { background:#b91c1c; }
+  @keyframes fadeIn { from { opacity:0; } }
+  @keyframes popIn { from { opacity:0; transform:scale(.94); } }
   .winner .tr { font-size:3rem; }
   .winner .nm { font-size:1.7rem; font-weight:700; color:#8a6100; line-height:1.2; }
   .winner .sub { color:var(--muted); font-size:.9rem; }
@@ -241,6 +257,18 @@
   <span>พัฒนาโดย Sarawut.C</span>
 </footer>
 
+<div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="modal-box" id="mBox">
+    <div class="modal-ic" id="mIcon">❓</div>
+    <h3 id="mTitle"></h3>
+    <p id="mMsg"></p>
+    <div class="modal-act">
+      <button type="button" id="mCancel" class="m-cancel">ยกเลิก</button>
+      <button type="button" id="mOk" class="m-ok">ตกลง</button>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 <script>
@@ -382,6 +410,31 @@
   function renderVote() { const d = voteRows(); table("voteTbl", VOTE_COLS, d);            $("countVote").textContent = `แสดง ${d.length.toLocaleString()} รายการ`; $("nVote").textContent = votes.length.toLocaleString(); }
   function renderPend() { const d = pendRows(); table("pendTbl", PEND_COLS, d);            $("countPend").textContent = `แสดง ${d.length.toLocaleString()} รายการ`; $("nPend").textContent = pend.length.toLocaleString(); }
 
+  // ---------- กล่องยืนยันแบบกำหนดเอง (แทน confirm ของเบราว์เซอร์) ----------
+  function confirmBox({ icon = "❓", title, message, okText = "ตกลง", cancelText = "ยกเลิก", danger = false }) {
+    return new Promise(resolve => {
+      const m = $("modal"), ok = $("mOk"), cancel = $("mCancel");
+      $("mIcon").textContent = icon;
+      $("mTitle").textContent = title;
+      $("mMsg").textContent = message;
+      ok.textContent = okText; cancel.textContent = cancelText;
+      ok.classList.toggle("danger", danger);
+      $("mBox").classList.toggle("danger", danger);
+      m.hidden = false; ok.focus();
+      const onKey = e => { if (e.key === "Escape") done(false); };
+      const done = v => {
+        m.hidden = true;
+        ok.onclick = cancel.onclick = m.onclick = null;
+        document.removeEventListener("keydown", onKey);
+        resolve(v);
+      };
+      ok.onclick = () => done(true);
+      cancel.onclick = () => done(false);
+      m.onclick = e => { if (e.target === m) done(false); };
+      document.addEventListener("keydown", onKey);
+    });
+  }
+
   // ---------- จัดการร้าน (เปิด/ปิดโหวตรายร้าน) ----------
   function renderShops() {
     const cats = [...new Set(shopsAdm.map(s => s.category))];
@@ -405,7 +458,11 @@
     const cb = e.target;
     if (!cb.dataset.id) return;
     const on = cb.checked, s = shopsAdm.find(x => String(x.id) === cb.dataset.id);
-    if (!on && !confirm(`ปิดร้าน "${s.name}" ?\nพนักงานจะประเมิน/โหวตร้านนี้ไม่ได้ และร้านจะไม่ถูกนับในการจัดอันดับ`)) { cb.checked = true; return; }
+    if (!on && !(await confirmBox({
+      icon: "🔒", danger: true, okText: "ปิดร้าน",
+      title: `ปิดร้าน "${s.name}" ?`,
+      message: "พนักงานจะประเมินและโหวตร้านนี้ไม่ได้ และร้านจะไม่ถูกนับในการจัดอันดับ (เปิดกลับมาได้ตลอด)"
+    }))) { cb.checked = true; return; }
     cb.disabled = true;
     const { error } = await sb.rpc("contest_set_shop_active", { p_shop: +cb.dataset.id, p_active: on });
     if (error) {
@@ -472,7 +529,12 @@
     const ev = curEvent();
     if (!ev) return;
     const to = !ev.is_open;
-    if (!confirm(to ? `เปิดรับการประเมิน "${ev.name}" ?` : `ปิดรับการประเมิน "${ev.name}" ? พนักงานจะส่งแบบประเมินไม่ได้อีก`)) return;
+    if (!(await confirmBox({
+      icon: to ? "🔓" : "🔒", danger: !to, okText: to ? "เปิดรับ" : "ปิดรับ",
+      title: to ? "เปิดรับการประเมิน?" : "ปิดรับการประเมิน?",
+      message: to ? `พนักงานจะส่งแบบประเมินและโหวตในงาน "${ev.name}" ได้อีกครั้ง`
+                  : `พนักงานจะส่งแบบประเมินและโหวตในงาน "${ev.name}" ไม่ได้อีก (เปิดกลับมาได้ตลอด)`
+    }))) return;
     $("toggle").disabled = true;
     const { error } = await sb.rpc("contest_set_open", { p_event: ev.id, p_open: to });
     $("toggle").disabled = false;
