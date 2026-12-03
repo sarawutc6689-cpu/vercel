@@ -527,6 +527,7 @@
         <a href="calendar.html">ปฏิทินวันหยุด</a>
         <a href="report.html">รายงาน</a>
         <a href="dashboard.html">แดชบอร์ด</a>
+        <a href="guide.html">คู่มือ</a>
         <a href="clerk-admin.html" data-hr>บัญชีธุรการ</a>
         <a href="approver-admin.html" data-hr>บัญชีผู้จัดการแผนก</a>
       </nav>
@@ -624,7 +625,7 @@
     </main>
 
     <footer class="app-footer">
-      แบบฟอร์มลงกะเวลาทำงาน | ใช้ภายในบริษัทเท่านั้น | พัฒนาโดย Sarawut.C
+      ระบบฐานข้อมูลฝ่ายบุคคล | ใช้ภายในบริษัทเท่านั้น
     </footer>
   </div>
 
@@ -1150,8 +1151,8 @@
           // วันหยุดตามปฏิทิน → แสดงรหัสวันหยุดของกะนั้นตามประเภทการจ้าง (รายเดือน/รายวัน)
           const shiftObj = shiftCodes.find(x => x.shift_group === groupOf(emp) && x.shift_code === base);
           const off = offCodeFor(emp, shiftObj);
-          const shown = off || 'OFF?';
-          const tip = off ? `${fmtThai(iso)} : ${info.name} (กะ ${base})`
+          const shown = info.type === 'special75' ? 'A25%' : (off || 'OFF?');
+          const tip = (off || info.type === 'special75') ? `${fmtThai(iso)} : ${info.name} (กะ ${base})`
                           : `${fmtThai(iso)} : ${info.name} — พนักงานยังไม่ระบุประเภทการจ้าง (รายเดือน/รายวัน) จึงไม่ทราบรหัสวันหยุด`;
           return `<td class="cell ${info.type}" title="${escapeHtml(tip)}">${escapeHtml(shown)}</td>`;
         }
