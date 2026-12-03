@@ -364,6 +364,7 @@
         <a href="calendar.html">ปฏิทินวันหยุด</a>
         <a href="report.html">รายงาน</a>
         <a href="dashboard.html">แดชบอร์ด</a>
+        <a href="guide.html">คู่มือ</a>
         <a href="clerk-admin.html" data-hr>บัญชีธุรการ</a>
         <a href="approver-admin.html" data-hr>บัญชีผู้จัดการแผนก</a>
       </nav>
@@ -721,7 +722,7 @@
       const off = offCodeFor(emp, sObj) || ((r && r.is_off && !info) ? r.shift_code : null);
       const why = info ? info.name : 'วันหยุด';
       const tip = why + (gap ? ' · ยังไม่ลงกะ' : '') + (off ? '' : ' · ไม่ทราบรหัส OFF (ตรวจประเภทการจ้างและรหัสในตาราง shift_codes)');
-      return { text: off || 'OFF', cls: 'off ' + (info ? info.type : 'company') + (gap ? ' gap' : ''), tip };
+      return { text: (info && info.type === 'special75') ? 'A25%' : (off || 'OFF'), cls: 'off ' + (info ? info.type : 'company') + (gap ? ' gap' : ''), tip };
     }
     if (gap) return { text: '', cls: 'gap', tip: 'ยังไม่ลงกะ' };
     const base = r.base_shift_code || r.shift_code;
