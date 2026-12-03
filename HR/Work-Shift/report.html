@@ -231,6 +231,7 @@
         <a href="calendar.html">ปฏิทินวันหยุด</a>
         <a href="report.html">รายงาน</a>
         <a href="dashboard.html">แดชบอร์ด</a>
+        <a href="guide.html">คู่มือ</a>
         <a href="clerk-admin.html" data-hr>บัญชีธุรการ</a>
         <a href="approver-admin.html" data-hr>บัญชีผู้จัดการแผนก</a>
       </nav>
@@ -292,7 +293,7 @@
         </div>
       </section>
     </main>
-    <footer class="app-footer">แบบฟอร์มลงกะเวลาทำงาน | ใช้ภายในบริษัทเท่านั้น | พัฒนาโดย Sarawut.C</footer>
+    <footer class="app-footer">ระบบฐานข้อมูลฝ่ายบุคคล | ใช้ภายในบริษัทเท่านั้น</footer>
   </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -559,8 +560,8 @@
     if (info) {
       const shiftObj = shiftCodes.find(x => x.shift_group === groupOf(emp) && x.shift_code === base);
       const off = offCodeFor(emp, shiftObj);
-      return { text: off || 'OFF?', cls: info.type,
-        tip: off ? `${fmtThai(iso)} : ${info.name} (กะ ${base})` : `${fmtThai(iso)} : ${info.name} — ยังไม่ระบุประเภทการจ้าง จึงไม่ทราบรหัสวันหยุด` };
+      return { text: info.type === 'special75' ? 'A25%' : (off || 'OFF?'), cls: info.type,
+        tip: (off || info.type === 'special75') ? `${fmtThai(iso)} : ${info.name} (กะ ${base})` : `${fmtThai(iso)} : ${info.name} — ยังไม่ระบุประเภทการจ้าง จึงไม่ทราบรหัสวันหยุด` };
     }
     if (r.is_off) return { text: r.shift_code, cls: 'company', tip: fmtThai(iso) + ' : ' + r.shift_code };
     return { text: r.shift_code, cls: 'work', tip: fmtThai(iso) + ' : ' + r.shift_code };
