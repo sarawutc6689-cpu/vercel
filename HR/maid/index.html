@@ -37,14 +37,14 @@
   <header>
     <h1>🧹 เบิกของใช้</h1>
     <form id="loginForm" class="hdr-login">
-      <input id="loginId" class="pin" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="รหัสพนักงาน 6 หลัก" aria-label="รหัสพนักงาน 6 หลัก">
+      <input id="loginId" class="pin" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="รหัสพนักงาน 4 หลัก" aria-label="รหัสพนักงาน 4 หลัก">
       <button class="go">เข้าสู่ระบบ</button>
     </form>
   </header>
   <main>
     <div class="card lock">
       <div style="font-size:36px">🔒</div>
-      <p>กรุณากรอก <b>รหัสพนักงาน 6 หลัก</b> ที่แถบด้านบน แล้วกด “เข้าสู่ระบบ”<br>เพื่อเริ่มเบิกของใช้<br><a href="guide.html#hk">📖 ดูวิธีใช้งานในคู่มือ</a></p>
+      <p>กรุณากรอก <b>รหัสพนักงาน 4 หลัก</b> ที่แถบด้านบน แล้วกด “เข้าสู่ระบบ”<br>เพื่อเริ่มเบิกของใช้<br><a href="guide.html#hk">📖 ดูวิธีใช้งานในคู่มือ</a></p>
     </div>
   </main>
 </div>
@@ -102,6 +102,7 @@ let curCat = '';
 
 setupAuth({
   loginToEmail: code => code.toLowerCase() + EMAIL_DOMAIN,
+  loginToPassword: pinPassword,
   allow: async user => {
     const { data } = await sb.from('housekeepers').select('*').eq('user_id', user.id).eq('active', true).maybeSingle();
     me = data; return !!data;
