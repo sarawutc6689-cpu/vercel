@@ -1,6 +1,8 @@
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const HR_EMAIL = 'hr@local.com';
 const EMAIL_DOMAIN = '@local.com';
+// รหัสพนักงาน 4 หลักสั้นกว่าขั้นต่ำของรหัสผ่าน Supabase (6 ตัว) จึงเติมคำนำหน้าเป็นรหัสผ่านจริง
+const pinPassword = code => 'maid-' + code;
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -23,7 +25,7 @@ async function currentUser() {
 
 // ตั้งค่าหน้า: ถ้า allow(user) เป็นจริง แสดงแอป ไม่งั้นแสดงฟอร์ม login
 // loginToEmail แปลงค่าที่กรอกเป็นอีเมล
-async function setupAuth({ allow, loginToEmail, onReady }) {
+async function setupAuth({ allow, loginToEmail, loginToPassword, onReady }) {
   const loginBox = $('#login'), app = $('#app');
   async function refresh() {
     const user = await currentUser();
@@ -37,7 +39,7 @@ async function setupAuth({ allow, loginToEmail, onReady }) {
   }
   $('#loginForm').addEventListener('submit', async e => {
     e.preventDefault();
-    const id = $('#loginId').value.trim(), pw = $('#loginPw') ? $('#loginPw').value : id; // หน้าแม่บ้านไม่มีช่องรหัสผ่าน ใช้รหัส 6 หลักแทน
+    const id = $('#loginId').value.trim(), pw = $('#loginPw') ? $('#loginPw').value : (loginToPassword ? loginToPassword(id) : id); // หน้าแม่บ้านไม่มีช่องรหัสผ่าน
     const { error } = await sb.auth.signInWithPassword({ email: loginToEmail(id), password: pw });
     if (error) return toast('เข้าสู่ระบบไม่สำเร็จ: รหัสหรือรหัสผ่านไม่ถูกต้อง', true);
     refresh();
@@ -124,6 +126,24 @@ function downloadCSV(name, head, body) {
   a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+
+/* ===== แจ้งเตือน Telegram (เรียกฟังก์ชันบน Vercel ซึ่งถือ bot token ไว้ฝั่งเซิร์ฟเวอร์) ===== */
+// type: 'new_request' | 'decision' | 'test'  -> { ok, error?, detail? } ไม่ throw (ส่งไม่ได้ต้องไม่ขัดการทำงานหลัก)
+async function notifyTelegram(type, request_id) {
+  try {
+    const { data } = await sb.auth.getSession();
+    const token = data.session && data.session.access_token;
+    if (!token) return { ok: false, error: 'unauthorized' };
+    const r = await fetch('/api/notify', {
+      method: 'POST', keepalive: true,
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ type, request_id })
+    });
+    let j = {}; try { j = await r.json(); } catch (_) {}
+    return { ok: r.ok && j.ok === true, ...j };
+  } catch (e) { return { ok: false, error: 'network' }; }
 }
 
 const isHR = u => (u.email || '').toLowerCase() === HR_EMAIL;
