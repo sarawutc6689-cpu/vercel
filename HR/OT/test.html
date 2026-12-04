@@ -92,6 +92,16 @@ tbody td{padding:9px 12px;font-size:13px;vertical-align:middle}
 @keyframes sp{to{transform:rotate(360deg)}}
 .lov-txt{color:var(--text2);font-size:13px;font-weight:500}
 
+.mdl{display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:1000;align-items:center;justify-content:center;padding:16px}
+.mdl.show{display:flex}
+.mdl-box{background:var(--surface);border-radius:var(--rl);padding:22px 24px;width:100%;max-width:360px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.mdl-box h3{font-size:16px;margin-bottom:4px}
+.mdl-sub{font-size:12px;color:var(--text2);margin-bottom:14px;line-height:1.5}
+.mdl-box .cg{margin-bottom:10px}
+.mdl-box .cg input{width:100%}
+.mdl-err{color:var(--danger);font-size:12px;min-height:18px;margin-bottom:8px}
+.mdl-btns{display:flex;gap:8px;justify-content:flex-end}
+.mdl-btns .btn-ref{margin-left:0}
 .err{background:#fff5f5;border:1px solid #fed7d7;border-radius:var(--rl);padding:14px 18px;color:var(--danger);margin-bottom:14px;display:none;font-size:13px;line-height:1.7}
 .err.show{display:block}
 </style>
@@ -101,6 +111,20 @@ tbody td{padding:9px 12px;font-size:13px;vertical-align:middle}
 <div class="lov" id="lov">
   <div class="spin"></div>
   <div class="lov-txt" id="lovTxt">กำลังโหลดข้อมูล...</div>
+</div>
+
+<div class="mdl" id="loginMdl">
+  <div class="mdl-box">
+    <h3>🔒 เข้าสู่ระบบเพื่อ Export SQL</h3>
+    <div class="mdl-sub">เฉพาะผู้ใช้ที่ได้รับสิทธิ์เท่านั้น ใช้รหัสและรหัสผ่านเดียวกับระบบกรอก OT</div>
+    <div class="cg"><label>รหัสผู้ใช้งาน</label><input type="text" id="lgCode" autocomplete="off"></div>
+    <div class="cg"><label>รหัสผ่าน</label><input type="password" id="lgPass" autocomplete="off" onkeydown="if(event.key==='Enter')submitLogin()"></div>
+    <div class="mdl-err" id="lgErr"></div>
+    <div class="mdl-btns">
+      <button class="btn-ref" style="background:#94a3b8" onclick="closeLogin()">ยกเลิก</button>
+      <button class="btn-ref" id="lgBtn" onclick="submitLogin()">เข้าสู่ระบบ</button>
+    </div>
+  </div>
 </div>
 
 <div class="hdr">
@@ -159,7 +183,7 @@ tbody td{padding:9px 12px;font-size:13px;vertical-align:middle}
     <div style="display:flex;gap:7px;margin-left:auto;flex-wrap:wrap">
       <button class="btn-ref" onclick="reloadCurrent()">🔄 รีเฟรช</button>
       <button class="btn-ref" style="background:#059669" onclick="exportCSV()">⬇️ CSV</button>
-      <button class="btn-ref" style="background:#475569" onclick="exportSQL()">🗄️ SQL</button>
+      <button class="btn-ref" style="background:#475569" onclick="requestExportSQL()">🔒 SQL</button>
       <button class="btn-ref" style="background:#dc2626" onclick="exportPDF()">🖨️ PDF</button>
     </div>
   </div>
@@ -563,8 +587,78 @@ function exportCSV() {
   URL.revokeObjectURL(url);
 }
 
-// ===== EXPORT SQL =====
-function exportSQL() {
+// ===== EXPORT SQL (ต้องเข้าสู่ระบบและอยู่ในรายชื่อที่ได้รับสิทธิ์) =====
+let sqlAuthCode = null; // เก็บในหน่วยความจำเท่านั้น หายเมื่อรีเฟรชหน้า
+
+function openLogin(msg) {
+  document.getElementById('lgErr').textContent = msg || '';
+  document.getElementById('lgPass').value = '';
+  document.getElementById('loginMdl').classList.add('show');
+  setTimeout(() => document.getElementById(sqlAuthCode ? 'lgPass' : 'lgCode').focus(), 50);
+}
+function closeLogin() {
+  document.getElementById('loginMdl').classList.remove('show');
+  document.getElementById('lgPass').value = '';
+}
+
+async function requestExportSQL() {
+  if (!filtered.length) { alert('ไม่มีข้อมูลสำหรับ Export'); return; }
+  if (!sqlAuthCode) { openLogin(); return; }
+  await runAuthorizedExport();
+}
+
+async function submitLogin() {
+  const code = document.getElementById('lgCode').value.trim();
+  const pass = document.getElementById('lgPass').value;
+  const err = document.getElementById('lgErr');
+  if (!code || !pass) { err.textContent = 'กรุณากรอกรหัสและรหัสผ่าน'; return; }
+  const btn = document.getElementById('lgBtn');
+  btn.disabled = true; err.textContent = '';
+  try {
+    const { data, error } = await sbApp.rpc('manager_login', { p_code: code, p_pass: pass });
+    if (error) throw error;
+    if (!data || data.status !== 'success') {
+      err.textContent = (data && data.message) || 'เข้าสู่ระบบไม่สำเร็จ';
+      return;
+    }
+    sqlAuthCode = code;
+    closeLogin();
+    await runAuthorizedExport();
+  } catch (e) {
+    err.textContent = 'เกิดข้อผิดพลาด: ' + e.message;
+  } finally {
+    btn.disabled = false;
+    document.getElementById('lgPass').value = '';
+  }
+}
+
+async function runAuthorizedExport() {
+  showLov('กำลังตรวจสอบสิทธิ์...');
+  try {
+    const deptName = document.getElementById('deptSelect').value;
+    const unitName = document.getElementById('unitSelect').value;
+    const scope = `dept=${deptName}; unit=${unitName}; period=${period}`;
+    const { data, error } = await sbApp.rpc('authorize_sql_export', {
+      p_manager_token: sqlAuthCode, p_rows: filtered.length, p_scope: scope
+    });
+    if (error) throw error;
+    hideLov();
+    if (!data || !data.ok) {
+      const notAllowed = data && data.reason === 'not_allowed';
+      sqlAuthCode = null;
+      if (notAllowed) alert('บัญชีนี้ไม่มีสิทธิ์ Export SQL กรุณาติดต่อผู้ดูแลระบบ');
+      else openLogin('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่');
+      return;
+    }
+    doExportSQL(data.name);
+  } catch (e) {
+    hideLov();
+    showErr('ตรวจสอบสิทธิ์ไม่สำเร็จ: ' + e.message);
+  }
+}
+
+// ===== EXPORT SQL: ตัวสร้างไฟล์ (เรียกผ่าน runAuthorizedExport เท่านั้น) =====
+function doExportSQL(byName) {
   if (!filtered.length) { alert('ไม่มีข้อมูลสำหรับ Export'); return; }
 
   const TABLE = 'ot_records_export';
@@ -577,6 +671,7 @@ function exportSQL() {
     `-- ==========================================================`,
     `-- รายงานโอที — สระบุรี | Export เมื่อ ${new Date().toLocaleString('th-TH')}`,
     `-- แผนก: ${deptName === '__ALL__' ? 'ทุกแผนก' : deptName} | จำนวน ${filtered.length} รายการ`,
+    `-- Export โดย: ${String(byName || '-').replace(/[\r\n]/g, ' ')}`,
     `-- รูปแบบ: PostgreSQL`,
     `--`,
     `-- วิธีนำเข้า (เลือกอย่างใดอย่างหนึ่ง)`,
