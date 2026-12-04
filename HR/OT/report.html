@@ -92,6 +92,16 @@ tbody td{padding:9px 12px;font-size:13px;vertical-align:middle}
 @keyframes sp{to{transform:rotate(360deg)}}
 .lov-txt{color:var(--text2);font-size:13px;font-weight:500}
 
+.mdl{display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:1000;align-items:center;justify-content:center;padding:16px}
+.mdl.show{display:flex}
+.mdl-box{background:var(--surface);border-radius:var(--rl);padding:22px 24px;width:100%;max-width:360px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.mdl-box h3{font-size:16px;margin-bottom:4px}
+.mdl-sub{font-size:12px;color:var(--text2);margin-bottom:14px;line-height:1.5}
+.mdl-box .cg{margin-bottom:10px}
+.mdl-box .cg input{width:100%}
+.mdl-err{color:var(--danger);font-size:12px;min-height:18px;margin-bottom:8px}
+.mdl-btns{display:flex;gap:8px;justify-content:flex-end}
+.mdl-btns .btn-ref{margin-left:0}
 .err{background:#fff5f5;border:1px solid #fed7d7;border-radius:var(--rl);padding:14px 18px;color:var(--danger);margin-bottom:14px;display:none;font-size:13px;line-height:1.7}
 .err.show{display:block}
 </style>
@@ -101,6 +111,20 @@ tbody td{padding:9px 12px;font-size:13px;vertical-align:middle}
 <div class="lov" id="lov">
   <div class="spin"></div>
   <div class="lov-txt" id="lovTxt">กำลังโหลดข้อมูล...</div>
+</div>
+
+<div class="mdl" id="loginMdl">
+  <div class="mdl-box">
+    <h3>🔒 เข้าสู่ระบบเพื่อ Export SQL</h3>
+    <div class="mdl-sub">เฉพาะผู้ใช้ที่ได้รับสิทธิ์เท่านั้น ใช้รหัสและรหัสผ่านเดียวกับระบบกรอก OT</div>
+    <div class="cg"><label>รหัสผู้ใช้งาน</label><input type="text" id="lgCode" autocomplete="off"></div>
+    <div class="cg"><label>รหัสผ่าน</label><input type="password" id="lgPass" autocomplete="off" onkeydown="if(event.key==='Enter')submitLogin()"></div>
+    <div class="mdl-err" id="lgErr"></div>
+    <div class="mdl-btns">
+      <button class="btn-ref" style="background:#94a3b8" onclick="closeLogin()">ยกเลิก</button>
+      <button class="btn-ref" id="lgBtn" onclick="submitLogin()">เข้าสู่ระบบ</button>
+    </div>
+  </div>
 </div>
 
 <div class="hdr">
@@ -122,6 +146,10 @@ tbody td{padding:9px 12px;font-size:13px;vertical-align:middle}
     <div class="cg">
       <label>แผนก</label>
       <select id="deptSelect" onchange="selDept(this.value)"></select>
+    </div>
+    <div class="cg">
+      <label>หน่วย</label>
+      <select id="unitSelect" onchange="selUnit(this.value)"></select>
     </div>
     <div class="cg">
       <label>ช่วงเวลา</label>
@@ -152,9 +180,10 @@ tbody td{padding:9px 12px;font-size:13px;vertical-align:middle}
       <label>ถึงวันที่</label>
       <input type="date" id="inRangeEnd" onchange="applyFilters()">
     </div>
-    <div style="display:flex;gap:7px;margin-left:auto">
+    <div style="display:flex;gap:7px;margin-left:auto;flex-wrap:wrap">
       <button class="btn-ref" onclick="reloadCurrent()">🔄 รีเฟรช</button>
       <button class="btn-ref" style="background:#059669" onclick="exportCSV()">⬇️ CSV</button>
+      <button class="btn-ref" style="background:#475569" onclick="requestExportSQL()">🔒 SQL</button>
       <button class="btn-ref" style="background:#dc2626" onclick="exportPDF()">🖨️ PDF</button>
     </div>
   </div>
@@ -184,6 +213,7 @@ tbody td{padding:9px 12px;font-size:13px;vertical-align:middle}
             <th onclick="sortBy('empId')">รหัสพนักงาน ↕</th>
             <th onclick="sortBy('name')">ชื่อ - นามสกุล ↕</th>
             <th onclick="sortBy('department')">แผนก ↕</th>
+            <th onclick="sortBy('unitLabel')">หน่วย ↕</th>
             <th onclick="sortBy('start')">เวลาเริ่ม ↕</th>
             <th onclick="sortBy('end')">เวลาสิ้นสุด ↕</th>
             <th onclick="sortBy('otHrs')">ชม.โอที (รายการ) ↕</th>
@@ -193,7 +223,7 @@ tbody td{padding:9px 12px;font-size:13px;vertical-align:middle}
           </tr>
         </thead>
         <tbody id="tbody">
-          <tr><td colspan="10" class="no-data">
+          <tr><td colspan="11" class="no-data">
             <div class="no-data-ic">🏢</div>
             <div>กำลังโหลดข้อมูล...</div>
           </td></tr>
@@ -221,6 +251,7 @@ const FETCH_SZ = 1000; // ขนาดต่อหน้าตอนดึงจ
 let DEPT_NAMES = [];   // เติมจาก get_department_headcounts()
 let allRows = [];      // ข้อมูลโอทีทั้งหมดจาก Supabase (ทุกแผนก ทุกวันที่)
 let dept = '__ALL__';
+let unit = '__ALL__';
 let period = 'day';
 let sCol = 'date', sAsc = false;
 let page = 1;
@@ -230,6 +261,7 @@ window.onload = async () => {
   initDefaults();
   await loadAll();
   buildDeptSelect();
+  buildUnitSelect();
   applyFilters();
 };
 
@@ -270,15 +302,47 @@ function buildDeptSelect() {
   });
 }
 
+function cleanUnit(n) {
+  return String(n || '').replace(/\s*\([^)]*\)\s*$/, '');
+}
+
+function buildUnitSelect() {
+  const sel = document.getElementById('unitSelect');
+  sel.innerHTML = '';
+  const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); };
+  add('__ALL__', '🧩 ทุกหน่วย');
+  const m = new Map();
+  let hasNone = false;
+  allRows.forEach(r => { if (r.unitCode) m.set(r.unitCode, r.unitLabel); else hasNone = true; });
+  [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'th', { numeric: true }))
+    .forEach(([code, label]) => add(code, label));
+  if (hasNone) add('__NONE__', '— ไม่ระบุหน่วย');
+  sel.value = (unit === '__ALL__' || m.has(unit) || (unit === '__NONE__' && hasNone)) ? unit : '__ALL__';
+  unit = sel.value;
+}
+
 function selDept(n) {
   dept = n;
   applyFilters();
+}
+
+function selUnit(v) {
+  unit = v;
+  applyFilters();
+}
+
+function inScope(r) {
+  if (dept !== '__ALL__' && r.department !== dept) return false;
+  if (unit === '__NONE__') return !r.unitCode;
+  if (unit !== '__ALL__' && r.unitCode !== unit) return false;
+  return true;
 }
 
 async function reloadCurrent() {
   await loadAll();
   buildDeptSelect();
   document.getElementById('deptSelect').value = dept;
+  buildUnitSelect();
   applyFilters();
 }
 
@@ -322,6 +386,9 @@ async function loadAll() {
         empId: r.emp_code || '',
         name: r.emp_name || '',
         department: r.department || '—',
+        unitCode: r.unit_code || '',
+        unitName: cleanUnit(r.unit_name),
+        unitLabel: r.unit_code ? `${r.unit_code} · ${cleanUnit(r.unit_name)}` : '',
         start: r.start_time || '',
         end: r.end_time || '',
         otHrs: Number(r.emp_total) || 0,
@@ -378,9 +445,7 @@ function setPeriod(p) {
 }
 
 function applyFilters() {
-  let rows = dept === '__ALL__'
-    ? allRows
-    : allRows.filter(r => r.department === dept);
+  let rows = allRows.filter(inScope);
 
   if (period==='day') {
     const v=document.getElementById('inDay').value;
@@ -424,7 +489,7 @@ function renderStats(rows) {
   const totW=rows.reduce((s,r)=>s+r.otHrs,0);
   const avg=emps.size?totW/emps.size:0;
 
-  const scopeRows = dept === '__ALL__' ? allRows : allRows.filter(r=>r.department===dept);
+  const scopeRows = allRows.filter(inScope);
   const selYear = period==='year' ? +document.getElementById('inYear').value : null;
   const yearRows = selYear ? scopeRows.filter(r => r.date.getFullYear()===selYear) : scopeRows;
   const totYear = yearRows.reduce((s,r) => s+r.otHrs, 0);
@@ -440,7 +505,7 @@ function renderTable() {
   document.getElementById('rowCnt').textContent=`${filtered.length.toLocaleString()} รายการ`;
 
   if(!filtered.length){
-    tbody.innerHTML=`<tr><td colspan="10" class="no-data"><div class="no-data-ic">📭</div><div>ไม่พบข้อมูลในช่วงที่เลือก</div></td></tr>`;
+    tbody.innerHTML=`<tr><td colspan="11" class="no-data"><div class="no-data-ic">📭</div><div>ไม่พบข้อมูลในช่วงที่เลือก</div></td></tr>`;
     document.getElementById('pgn').style.display='none';
     return;
   }
@@ -456,6 +521,7 @@ function renderTable() {
       <td><span class="emp-id">${esc(r.empId)}</span></td>
       <td><span class="emp-name">${esc(r.name)}</span></td>
       <td><span class="dept-chip">${esc(r.department)}</span></td>
+      <td>${r.unitCode?`<span class="emp-id" title="${esc(r.unitName)}">${esc(r.unitLabel)}</span>`:'<span style="color:var(--text3)">—</span>'}</td>
       <td><span class="tc">${esc(r.start)||'—'}</span></td>
       <td><span class="tc">${esc(r.end)||'—'}</span></td>
       <td><span class="h-work">${r.otHrs.toFixed(2)} ชม.</span></td>
@@ -505,9 +571,9 @@ function hideErr(){document.getElementById('errBox').classList.remove('show')}
 function exportCSV() {
   if (!filtered.length) { alert('ไม่มีข้อมูลสำหรับ Export'); return; }
   const BOM = '\uFEFF';
-  const headers = ['วันที่','รหัสพนักงาน','ชื่อ-นามสกุล','แผนก','เวลาเริ่ม','เวลาสิ้นสุด','ชม.OT(รายการ)','ชม.OT รวม/เดือน','ชม.OT รวม/ปี','หมายเหตุ'];
+  const headers = ['วันที่','รหัสพนักงาน','ชื่อ-นามสกุล','แผนก','รหัสหน่วย','ชื่อหน่วย','เวลาเริ่ม','เวลาสิ้นสุด','ชม.OT(รายการ)','ชม.OT รวม/เดือน','ชม.OT รวม/ปี','หมายเหตุ'];
   const rows = filtered.map(r => [
-    r.dateStr, r.empId, r.name, r.department, r.start, r.end,
+    r.dateStr, r.empId, r.name, r.department, r.unitCode, r.unitName, r.start, r.end,
     r.otHrs.toFixed(2), r.monthWork.toFixed(1), r.yearWork.toFixed(1), r.note
   ].map(v => '"' + String(v||'').replace(/"/g,'""') + '"').join(','));
   const csv = BOM + [headers.join(','), ...rows].join('\n');
@@ -519,6 +585,156 @@ function exportCSV() {
   a.download = 'OT_' + deptName + '_' + new Date().toLocaleDateString('th-TH').replace(/\//g,'-') + '.csv';
   a.click();
   URL.revokeObjectURL(url);
+}
+
+// ===== EXPORT SQL (ต้องเข้าสู่ระบบและอยู่ในรายชื่อที่ได้รับสิทธิ์) =====
+let sqlAuthCode = null; // เก็บในหน่วยความจำเท่านั้น หายเมื่อรีเฟรชหน้า
+
+function openLogin(msg) {
+  document.getElementById('lgErr').textContent = msg || '';
+  document.getElementById('lgPass').value = '';
+  document.getElementById('loginMdl').classList.add('show');
+  setTimeout(() => document.getElementById(sqlAuthCode ? 'lgPass' : 'lgCode').focus(), 50);
+}
+function closeLogin() {
+  document.getElementById('loginMdl').classList.remove('show');
+  document.getElementById('lgPass').value = '';
+}
+
+async function requestExportSQL() {
+  if (!filtered.length) { alert('ไม่มีข้อมูลสำหรับ Export'); return; }
+  if (!sqlAuthCode) { openLogin(); return; }
+  await runAuthorizedExport();
+}
+
+async function submitLogin() {
+  const code = document.getElementById('lgCode').value.trim();
+  const pass = document.getElementById('lgPass').value;
+  const err = document.getElementById('lgErr');
+  if (!code || !pass) { err.textContent = 'กรุณากรอกรหัสและรหัสผ่าน'; return; }
+  const btn = document.getElementById('lgBtn');
+  btn.disabled = true; err.textContent = '';
+  try {
+    const { data, error } = await sbApp.rpc('manager_login', { p_code: code, p_pass: pass });
+    if (error) throw error;
+    if (!data || data.status !== 'success') {
+      err.textContent = (data && data.message) || 'เข้าสู่ระบบไม่สำเร็จ';
+      return;
+    }
+    sqlAuthCode = code;
+    closeLogin();
+    await runAuthorizedExport();
+  } catch (e) {
+    err.textContent = 'เกิดข้อผิดพลาด: ' + e.message;
+  } finally {
+    btn.disabled = false;
+    document.getElementById('lgPass').value = '';
+  }
+}
+
+async function runAuthorizedExport() {
+  showLov('กำลังตรวจสอบสิทธิ์...');
+  try {
+    const deptName = document.getElementById('deptSelect').value;
+    const unitName = document.getElementById('unitSelect').value;
+    const scope = `dept=${deptName}; unit=${unitName}; period=${period}`;
+    const { data, error } = await sbApp.rpc('authorize_sql_export', {
+      p_manager_token: sqlAuthCode, p_rows: filtered.length, p_scope: scope
+    });
+    if (error) throw error;
+    hideLov();
+    if (!data || !data.ok) {
+      const notAllowed = data && data.reason === 'not_allowed';
+      sqlAuthCode = null;
+      if (notAllowed) alert('บัญชีนี้ไม่มีสิทธิ์ Export SQL กรุณาติดต่อผู้ดูแลระบบ');
+      else openLogin('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่');
+      return;
+    }
+    doExportSQL(data.name);
+  } catch (e) {
+    hideLov();
+    showErr('ตรวจสอบสิทธิ์ไม่สำเร็จ: ' + e.message);
+  }
+}
+
+// ===== EXPORT SQL: ตัวสร้างไฟล์ (เรียกผ่าน runAuthorizedExport เท่านั้น) =====
+function doExportSQL(byName) {
+  if (!filtered.length) { alert('ไม่มีข้อมูลสำหรับ Export'); return; }
+
+  const TABLE = 'ot_records_export';
+  const q = v => (v === '' || v == null) ? 'NULL' : "'" + String(v).replace(/'/g, "''") + "'";
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const deptName = document.getElementById('deptSelect').value;
+  const fileName = `OT_${deptName === '__ALL__' ? 'ALL' : deptName}_${iso(new Date())}.sql`;
+
+  const header = [
+    `-- ==========================================================`,
+    `-- รายงานโอที — สระบุรี | Export เมื่อ ${new Date().toLocaleString('th-TH')}`,
+    `-- แผนก: ${deptName === '__ALL__' ? 'ทุกแผนก' : deptName} | จำนวน ${filtered.length} รายการ`,
+    `-- Export โดย: ${String(byName || '-').replace(/[\r\n]/g, ' ')}`,
+    `-- รูปแบบ: PostgreSQL`,
+    `--`,
+    `-- วิธีนำเข้า (เลือกอย่างใดอย่างหนึ่ง)`,
+    `--`,
+    `-- 1) psql (เหมาะกับไฟล์ใหญ่):`,
+    `--    psql "postgresql://postgres.[PROJECT-REF]:[PASSWORD]@aws-0-[REGION].pooler.supabase.com:5432/postgres" -f ${fileName}`,
+    `--`,
+    `-- 2) Supabase Dashboard > SQL Editor > วางเนื้อหาไฟล์นี้ > Run`,
+    `--`,
+    `-- 3) PostgreSQL ในเครื่อง:`,
+    `--    createdb ot_report`,
+    `--    psql -d ot_report -f ${fileName}`,
+    `--`,
+    `-- ตรวจสอบหลังนำเข้า:`,
+    `--    SELECT department, COUNT(*), SUM(ot_hours) FROM ${TABLE} GROUP BY department;`,
+    `--`,
+    `-- หมายเหตุ: นำเข้าซ้ำจะได้ข้อมูลซ้ำ ถ้าต้องการล้างก่อนให้เปิดบรรทัด TRUNCATE ด้านล่าง`,
+    `-- ==========================================================`,
+    ``,
+    `BEGIN;`,
+    ``,
+    `CREATE TABLE IF NOT EXISTS ${TABLE} (`,
+    `  id          bigserial PRIMARY KEY,`,
+    `  work_date   date NOT NULL,`,
+    `  emp_code    text,`,
+    `  emp_name    text,`,
+    `  department  text,`,
+    `  unit_code   text,`,
+    `  unit_name   text,`,
+    `  start_time  text,`,
+    `  end_time    text,`,
+    `  ot_hours    numeric(6,2) DEFAULT 0,`,
+    `  remark      text`,
+    `);`,
+    ``,
+    `-- เผื่อมีตารางเดิมที่สร้างจากไฟล์ export เวอร์ชันก่อนหน้า (ยังไม่มีคอลัมน์หน่วย)`,
+    `ALTER TABLE ${TABLE} ADD COLUMN IF NOT EXISTS unit_code text, ADD COLUMN IF NOT EXISTS unit_name text;`,
+    ``,
+    `-- TRUNCATE TABLE ${TABLE} RESTART IDENTITY;`,
+    ``
+  ].join('\n');
+
+  // แบ่ง INSERT เป็นชุดละ 500 แถว ให้ไฟล์เล็กและรันเร็ว
+  const cols = '(work_date, emp_code, emp_name, department, unit_code, unit_name, start_time, end_time, ot_hours, remark)';
+  const BATCH = 500;
+  const chunks = [];
+  for (let i = 0; i < filtered.length; i += BATCH) {
+    const values = filtered.slice(i, i + BATCH).map(r =>
+      '  (' + [q(iso(r.date)), q(r.empId), q(r.name), q(r.department), q(r.unitCode), q(r.unitName),
+               q(r.start), q(r.end), Number(r.otHrs).toFixed(2), q(r.note)].join(', ') + ')'
+    ).join(',\n');
+    chunks.push(`INSERT INTO ${TABLE} ${cols} VALUES\n${values};\n`);
+  }
+
+  const footer = `\nCOMMIT;\n`;
+  const sql = '\uFEFF' + header + '\n' + chunks.join('\n') + footer;
+
+  const blob = new Blob([sql], { type: 'application/sql;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = fileName;
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 // ===== EXPORT PDF =====
@@ -538,7 +754,7 @@ function exportPDF() {
   const totW = filtered.reduce((s,r) => s+r.otHrs, 0);
   const rows = filtered.map(r =>
     '<tr><td>' + r.dateStr + '</td><td>' + esc(r.empId) + '</td><td>' + esc(r.name) +
-    '</td><td>' + esc(r.department) + '</td><td>' + (esc(r.start)||'—') + '</td><td>' + (esc(r.end)||'—') +
+    '</td><td>' + esc(r.department) + '</td><td>' + (esc(r.unitLabel)||'—') + '</td><td>' + (esc(r.start)||'—') + '</td><td>' + (esc(r.end)||'—') +
     '</td><td style="text-align:center">' + r.otHrs.toFixed(2) +
     '</td><td style="text-align:center">' + r.monthWork.toFixed(1) +
     '</td><td style="text-align:center">' + r.yearWork.toFixed(1) +
@@ -561,12 +777,13 @@ function exportPDF() {
     '<h2>รายงานโอที — แผนก ' + esc(deptName) + '</h2>' +
     '<div class="meta">' +
     '<span>ช่วงเวลา: ' + dateLabel + '</span>' +
+    '<span>หน่วย: ' + esc(document.getElementById('unitSelect').selectedOptions[0].textContent) + '</span>' +
     '<span>พนักงาน: ' + empCount + ' คน</span>' +
     '<span>รายการ: ' + filtered.length + '</span>' +
     '<span>รวมชม.: ' + totW.toFixed(1) + ' ชม.</span>' +
     '</div>' +
     '<table><thead><tr>' +
-    '<th>วันที่</th><th>รหัสพนักงาน</th><th>ชื่อ-นามสกุล</th><th>แผนก</th>' +
+    '<th>วันที่</th><th>รหัสพนักงาน</th><th>ชื่อ-นามสกุล</th><th>แผนก</th><th>หน่วย</th>' +
     '<th>เวลาเริ่ม</th><th>เวลาสิ้นสุด</th><th>ชม.OT(รายการ)</th><th>ชม.OT รวม/เดือน</th><th>ชม.OT รวม/ปี</th><th>หมายเหตุ/งานที่ทำ</th>' +
     '</tr></thead><tbody>' + rows + '</tbody></table>' +
     '<div class="footer">พิมพ์เมื่อ: ' + new Date().toLocaleString('th-TH') + '</div>' +
