@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>แก้ไขตารางกะ (หัวหน้างาน)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B2B3E; --ink-soft:#6E85A0;
+    --bg-a:#EAF3FB; --bg-b:#F7FBFE; --panel:#FFFFFF; --line:#DCE9F5;
+    --accent:#2F7FB8; --accent-dark:#24628F; --accent-ink:#FFFFFF;
+    --accent-soft:#E7F2FB;
+    --danger:#C1596A; --danger-soft:#FBEBEE;
+    --ok:#1F8A4C; --ok-soft:#E5F5EC;
+    --warn:#B4791F; --warn-soft:#FDF3E0;
+    --sun-bg:#FBEBEE; --sun-fg:#C1596A;
+    --com-bg:#FDF3E0; --com-fg:#B4791F;
+    --spe-bg:#E5F5EC; --spe-fg:#1F8A4C;
+    --radius:16px;
+    --shadow:0 1px 2px rgba(27,60,90,.04), 0 10px 30px rgba(27,60,90,.06);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    min-height:100vh; background:linear-gradient(180deg, var(--bg-a) 0%, var(--bg-b) 320px, var(--bg-b) 100%);
+    color:var(--ink); font-family:'Inter', Tahoma, 'Noto Sans Thai', system-ui, sans-serif; font-size:15px; line-height:1.55;
+  }
+  .wrap{max-width:1360px; margin:0 auto; padding:24px 16px 48px;}
+  .wrap.narrow{max-width:520px;}
+  .topbar{display:flex; align-items:center; gap:12px; margin-bottom:18px;}
+  .mark{width:40px; height:40px; border-radius:12px; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg, var(--accent), #6FB4E0);}
+  .topbar h1{font-size:18px; font-weight:700;}
+  .topbar .sub{font-size:12.5px; color:var(--ink-soft);}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:22px;}
+  .card + .card{margin-top:16px;}
+  h2{font-size:16.5px; font-weight:700; margin-bottom:4px;}
+  .muted{color:var(--ink-soft); font-size:13.5px;}
+  .field{margin-top:16px;}
+  label.lbl{display:block; font-size:13px; font-weight:600; color:var(--ink-soft); margin-bottom:6px;}
+  input[type=text], input[type=password], textarea{
+    width:100%; font:inherit; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px;
+  }
+  input:focus, textarea:focus, select:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent);}
+  .row{display:flex; gap:8px;}
+  .hint{font-size:12.5px; color:var(--ink-soft); margin-top:6px;}
+  .btn{font:inherit; font-weight:600; border-radius:10px; padding:10px 18px; border:1px solid transparent; cursor:pointer;}
+  .btn:disabled{opacity:.55; cursor:not-allowed;}
+  .btn-primary{background:var(--accent); color:var(--accent-ink);} .btn-primary:hover:not(:disabled){background:var(--accent-dark);}
+  .btn-cancel{background:#fff; color:var(--ink); border-color:var(--line);} .btn-cancel:hover:not(:disabled){background:var(--accent-soft);}
+  .btn-danger{background:#fff; color:var(--danger); border-color:#E8C3CA;} .btn-danger:hover:not(:disabled){background:var(--danger-soft);}
+  .btn-ghost{font:inherit; font-size:13px; color:var(--ink-soft); background:#fff; border:1px solid var(--line); border-radius:10px; padding:8px 12px; cursor:pointer;}
+  .btn-ghost:hover{background:var(--accent-soft);}
+  #l-btn{width:100%;}
+  .alert{display:none; margin-top:14px; padding:10px 12px; border-radius:10px; font-size:13.5px; background:var(--danger-soft); color:var(--danger);}
+  .alert.show{display:block;}
+  .alert.ok{background:var(--ok-soft); color:var(--ok);}
+  .alert.warn{background:var(--warn-soft); color:var(--warn);}
+  .who{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;}
+  .who b{font-size:16px;}
+  .weekbar{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:16px;}
+  .weekbar .wk{font-weight:700; min-width:230px; text-align:center;}
+  .badge{display:inline-block; font-size:12.5px; font-weight:600; border-radius:999px; padding:3px 11px;}
+  .b-none{background:#EEF3F8; color:var(--ink-soft);} .b-approved{background:var(--ok-soft); color:var(--ok);}
+  .b-revising{background:var(--warn-soft); color:var(--warn);} .b-wait{background:var(--accent-soft); color:var(--accent-dark);}
+  .actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; align-items:center;}
+  .actions .sp{flex:1;}
+  .tbl-wrap{overflow-x:auto; margin-top:16px; border:1px solid var(--line); border-radius:12px;}
+  table.sched{border-collapse:separate; border-spacing:0; width:100%; min-width:900px; font-size:13.5px;}
+  table.sched th, table.sched td{padding:7px 8px; border-bottom:1px solid var(--line); border-right:1px solid var(--line); text-align:center; white-space:nowrap;}
+  table.sched thead th{background:#F3F8FD; font-weight:600; position:sticky; top:0;}
+  table.sched th:last-child, table.sched td:last-child{border-right:0;}
+  table.sched tbody tr:last-child td{border-bottom:0;}
+  table.sched .nm{text-align:left; position:sticky; left:0; background:#fff; z-index:1; min-width:190px;}
+  table.sched thead .nm{background:#F3F8FD; z-index:2;}
+  table.sched .nm small{display:block; color:var(--ink-soft); font-size:11.5px;}
+  th.sunday{background:var(--sun-bg) !important; color:var(--sun-fg);} th.company{background:var(--com-bg) !important; color:var(--com-fg);}
+  th.special75{background:var(--spe-bg) !important; color:var(--spe-fg);}
+  th .tag{display:block; font-size:11px; font-weight:500;}
+  td.cell select{font:inherit; font-size:13px; padding:5px 4px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); max-width:150px;}
+  td.cell.changed{background:var(--warn-soft);} td.cell.changed select{border-color:var(--warn); font-weight:700;}
+  td.cell.saved{background:var(--ok-soft);}
+  td.cell.ro{font-weight:600;}
+  td.cell .was{display:block; font-size:11px; color:var(--ink-soft); font-weight:400;}
+  .addbox{margin-top:16px; border:1px solid var(--line); border-radius:12px; padding:16px; background:#FAFDFF;}
+  .addbox h3{font-size:15px; margin-bottom:10px;}
+  .addgrid{display:grid; grid-template-columns:minmax(150px,220px) 1fr; gap:14px; align-items:start;}
+  @media (max-width:720px){.addgrid{grid-template-columns:1fr;}}
+  .emp-info{margin-top:8px; font-size:14px;} .emp-info b{font-size:15px;}
+  .emp-info.err{color:var(--danger);}
+  .days{display:grid; grid-template-columns:repeat(7,minmax(86px,1fr)); gap:6px; margin-top:6px; overflow-x:auto;}
+  .day{border:1px solid var(--line); border-radius:10px; padding:7px 6px; text-align:center; font-size:12.5px; cursor:pointer; background:#fff; user-select:none;}
+  .day input{display:block; margin:0 auto 4px;}
+  .day .c{display:block; font-weight:700; font-size:13px; margin-top:2px;}
+  .day .o{display:block; color:var(--ink-soft); font-size:11px;}
+  .day.on{border-color:var(--accent); background:var(--accent-soft);}
+  .day.sunday{color:var(--sun-fg);} .day.company{color:var(--com-fg);} .day.special75{color:var(--spe-fg);}
+  .newrow{display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-top:14px;}
+  .newrow select{font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; min-width:240px;}
+  table.pend{width:100%; border-collapse:collapse; font-size:13.5px; margin-top:12px;}
+  table.pend th, table.pend td{padding:7px 8px; border-bottom:1px solid var(--line); text-align:left;}
+  table.pend th{color:var(--ink-soft); font-weight:600; font-size:12.5px;}
+  table.pend .x{font:inherit; font-size:12.5px; color:var(--danger); background:none; border:0; cursor:pointer;}
+  .legend{display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--ink-soft); margin-top:10px;}
+  .legend i{display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-2px;}
+  table.chg{width:100%; border-collapse:collapse; font-size:13.5px; margin-top:10px;}
+  table.chg th, table.chg td{padding:7px 8px; border-bottom:1px solid var(--line); text-align:left;}
+  table.chg th{color:var(--ink-soft); font-weight:600; font-size:12.5px;}
+  .modal-overlay{display:none; position:fixed; inset:0; background:rgba(27,43,62,.45); align-items:center; justify-content:center; padding:16px; z-index:50;}
+  .modal-overlay.open{display:flex;}
+  .modal-card{background:#fff; border-radius:var(--radius); padding:22px; max-width:440px; width:100%; box-shadow:var(--shadow);}
+  .modal-card .form-actions{display:flex; justify-content:flex-end; gap:8px; margin-top:18px;}
+  .hide{display:none !important;}
+  .foot{text-align:center; color:var(--ink-soft); font-size:12.5px; margin-top:22px;}
+</style>
+</head>
+<body>
+<div class="wrap narrow" id="wrap">
+  <div class="topbar">
+    <div class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
+    <div><h1>แก้ไขตารางกะ (หัวหน้างาน)</h1><div class="sub">แก้ไขหลังผู้จัดการอนุมัติ</div></div>
+  </div>
+
+  <!-- 1) เข้าสู่ระบบ -->
+  <section class="card" id="login-card">
+    <h2>ยืนยันตัวตน</h2>
+    <p class="muted">สำหรับพนักงานตำแหน่งหัวหน้างาน กรอกรหัสพนักงานและวันที่เริ่มงานของคุณ</p>
+    <div class="field">
+      <label class="lbl" for="l-code">รหัสพนักงาน</label>
+      <input id="l-code" type="text" inputmode="numeric" autocomplete="username" maxlength="20" placeholder="เช่น 103608">
+    </div>
+    <div class="field">
+      <label class="lbl" for="l-hire">วันที่เริ่มงาน (วัน เดือน ปี พ.ศ. รวม 8 หลัก)</label>
+      <div class="row">
+        <input id="l-hire" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="เช่น 18112562">
+        <button type="button" class="btn-ghost" id="l-eye" aria-label="แสดงหรือซ่อนวันที่">แสดง</button>
+      </div>
+      <div class="hint">ตัวอย่าง เริ่มงานวันที่ 18 พฤศจิกายน 2562 กรอก 18112562</div>
+    </div>
+    <div class="alert" id="l-err" role="alert"></div>
+    <div class="field"><button type="button" class="btn btn-primary" id="l-btn">เข้าสู่ระบบ</button></div>
+  </section>
+
+  <!-- 2) หน้าแก้ไข -->
+  <section class="card hide" id="main-card">
+    <div class="who">
+      <div><b id="w-name"></b><div class="muted" id="w-sub"></div></div>
+      <button type="button" class="btn-ghost" id="logout">ออกจากระบบ</button>
+    </div>
+    <div class="weekbar">
+      <button type="button" class="btn-ghost" id="wk-prev" aria-label="สัปดาห์ก่อนหน้า">&lsaquo; ก่อนหน้า</button>
+      <span class="wk" id="wk-label"></span>
+      <button type="button" class="btn-ghost" id="wk-next" aria-label="สัปดาห์ถัดไป">ถัดไป &rsaquo;</button>
+      <button type="button" class="btn-ghost" id="wk-today">สัปดาห์นี้</button>
+      <span class="badge" id="st-badge"></span>
+    </div>
+    <div class="alert warn" id="reject-note"></div>
+    <div class="alert" id="m-msg" role="status"></div>
+    <div class="muted" id="st-text" style="margin-top:12px;"></div>
+    <div class="actions" id="actions">
+      <button type="button" class="btn btn-primary" id="btn-start">เปิดแก้ไขตารางกะสัปดาห์นี้</button>
+      <button type="button" class="btn btn-primary" id="btn-save">บันทึกการเปลี่ยนแปลง</button>
+      <button type="button" class="btn btn-primary" id="btn-submit">ส่งให้ธุรการรับทราบ</button>
+      <span class="sp"></span>
+      <button type="button" class="btn btn-danger" id="btn-cancel">ยกเลิกการแก้ไข</button>
+    </div>
+    <div class="addbox hide" id="addbox">
+      <h3>เพิ่มรายการเปลี่ยนกะ</h3>
+      <div class="addgrid">
+        <div>
+          <label class="lbl" for="f-code">รหัสพนักงานที่ต้องการเปลี่ยนกะ</label>
+          <input id="f-code" type="text" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="กรอกรหัสพนักงาน">
+          <div class="emp-info" id="f-info"></div>
+        </div>
+        <div id="f-daywrap" class="hide">
+          <label class="lbl">เลือกวันที่ต้องการเปลี่ยน (ตัวหนาคือกะที่ธุรการลงไว้)</label>
+          <div class="days" id="f-days"></div>
+          <div class="newrow">
+            <div><label class="lbl" for="f-new">เปลี่ยนเป็นกะ</label><select id="f-new"></select></div>
+            <button type="button" class="btn btn-primary" id="f-add">เพิ่มรายการ</button>
+          </div>
+        </div>
+      </div>
+      <div id="pend-wrap" class="hide">
+        <h3 style="margin-top:18px;">รายการที่ยังไม่ได้บันทึก</h3>
+        <table class="pend" id="pend"></table>
+      </div>
+    </div>
+    <h3 style="margin-top:18px; font-size:15px;">ตารางกะสัปดาห์นี้ (ตามที่บันทึกไว้)</h3>
+    <div class="tbl-wrap" style="margin-top:8px;"><table class="sched" id="grid"></table></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="card hide" id="chg-card">
+    <h2>รายการที่เปลี่ยน</h2>
+    <p class="muted" id="chg-sub"></p>
+    <table class="chg" id="chg-table"></table>
+  </section>
+
+  <div class="foot">ระบบฐานข้อมูลฝ่ายบุคคล | ใช้ภายในบริษัทเท่านั้น</div>
+</div>
+
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal-card">
+    <h2 id="cf-title">ยืนยัน</h2>
+    <p class="muted" id="cf-body" style="margin-top:8px; white-space:pre-line;"></p>
+    <div class="form-actions">
+      <button type="button" class="btn btn-cancel" id="cf-no">ยกเลิก</button>
+      <button type="button" class="btn btn-primary" id="cf-yes">ยืนยัน</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ตั้งค่า: ที่อยู่ Edge Function shift-revision ของโปรเจกต์ Supabase
+  const FUNCTION_URL = 'https://ppzdyvomrfiitahxwrwz.supabase.co/functions/v1/shift-revision';
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const DOW = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+  const HOL = { sunday: 'วันอาทิตย์', company: 'หยุดบริษัท', special75: 'หยุดพิเศษ 75%' };
+  const STATUS = {
+    none:      { t: 'ยังไม่ส่งขออนุมัติ', c: 'b-none' },
+    submitted: { t: 'รอ ผจก.อนุมัติ',      c: 'b-wait' },
+    approved:  { t: 'อนุมัติแล้ว',          c: 'b-approved' },
+    rejected:  { t: 'ส่งกลับแก้ไข (ธุรการ)', c: 'b-none' },
+    revising:  { t: 'กำลังแก้ไข',           c: 'b-revising' },
+    revised:   { t: 'รอธุรการรับทราบ',      c: 'b-wait' }
+  };
+
+  const toISO = (d) => d.toISOString().slice(0, 10);
+  const parseISO = (s) => new Date(s + 'T00:00:00Z');
+  const addDays = (iso, n) => toISO(new Date(parseISO(iso).getTime() + n * 86400000));
+  function mondayOf(iso) { const d = parseISO(iso); return toISO(new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86400000)); }
+  function todayBKK() { return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10); }
+  const fmtShort = (iso) => parseISO(iso).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const fmtLong = (iso) => parseISO(iso).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const fmtDT = (iso) => iso ? new Date(iso).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' }) : '';
+
+  let token = '', sup = null, week = mondayOf(todayBKK()), view = null;
+  let edits = new Map();      // 'รหัส|วันที่' -> รหัสกะใหม่ (ที่ยังไม่บันทึก)
+  let busy = false, reqId = 0;
+
+  async function api(action, payload) {
+    let res;
+    try {
+      res = await fetch(FUNCTION_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...payload }) });
+    } catch (e) { throw Object.assign(new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่'), { status: 0 }); }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(j.error || 'เกิดข้อผิดพลาด กรุณาลองใหม่'), { status: res.status });
+    return j;
+  }
+  function showMsg(id, msg, kind) { const e = $(id); e.textContent = msg || ''; e.className = 'alert' + (kind ? ' ' + kind : '') + (msg ? ' show' : ''); }
+  function askConfirm(title, text, yesLabel) {
+    return new Promise((resolve) => {
+      $('cf-title').textContent = title; $('cf-body').textContent = text; $('cf-yes').textContent = yesLabel || 'ยืนยัน';
+      $('confirm-modal').classList.add('open');
+      const done = (v) => { $('confirm-modal').classList.remove('open'); $('cf-yes').onclick = $('cf-no').onclick = null; resolve(v); };
+      $('cf-yes').onclick = () => done(true); $('cf-no').onclick = () => done(false);
+    });
+  }
+
+  // ---------- เข้าสู่ระบบ ----------
+  $('l-hire').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); });
+  $('l-eye').addEventListener('click', () => {
+    const i = $('l-hire'), on = i.type === 'password';
+    i.type = on ? 'text' : 'password'; $('l-eye').textContent = on ? 'ซ่อน' : 'แสดง';
+  });
+  ['l-code', 'l-hire'].forEach((id) => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') $('l-btn').click(); }));
+  $('l-btn').addEventListener('click', async () => {
+    if (busy) return;
+    const code = $('l-code').value.trim(), hire = $('l-hire').value.trim();
+    showMsg('l-err', '');
+    if (!code) { showMsg('l-err', 'กรุณากรอกรหัสพนักงาน'); $('l-code').focus(); return; }
+    if (hire.length !== 8) { showMsg('l-err', 'กรุณากรอกวันที่เริ่มงานเป็นตัวเลข 8 หลัก เช่น 18112562'); $('l-hire').focus(); return; }
+    busy = true; $('l-btn').disabled = true; $('l-btn').textContent = 'กำลังตรวจสอบ...';
+    try {
+      const r = await api('login', { employee_code: code, hire_date: hire });
+      token = r.token; sup = r.supervisor; $('l-hire').value = '';
+      enterMain();
+    } catch (e) { showMsg('l-err', e.message); }
+    finally { busy = false; $('l-btn').disabled = false; $('l-btn').textContent = 'เข้าสู่ระบบ'; }
+  });
+  function logout(msg) {
+    token = ''; sup = null; view = null; edits = new Map(); reqId++;
+    $('l-code').value = ''; $('l-hire').value = ''; showMsg('l-err', msg || '', msg ? '' : undefined);
+    $('login-card').classList.remove('hide'); $('main-card').classList.add('hide'); $('chg-card').classList.add('hide');
+    $('wrap').classList.add('narrow');
+  }
+  $('logout').addEventListener('click', async () => {
+    if (edits.size && !(await askConfirm('ออกจากระบบ', 'มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก ต้องการออกจากระบบและทิ้งการเปลี่ยนแปลงนี้หรือไม่?', 'ออกจากระบบ'))) return;
+    logout();
+  });
+  function expired(e) { if (e.status === 401) { logout(e.message); return true; } return false; }
+  window.addEventListener('beforeunload', (e) => { if (edits.size) { e.preventDefault(); e.returnValue = ''; } });
+
+  function enterMain() {
+    $('login-card').classList.add('hide'); $('main-card').classList.remove('hide'); $('wrap').classList.remove('narrow');
+    $('w-name').textContent = sup.name;
+    $('w-sub').textContent = [sup.code, sup.department, sup.position].filter(Boolean).join(' · ');
+    week = mondayOf(todayBKK());
+    loadWeek();
+  }
+
+  // ---------- โหลด/แสดงสัปดาห์ ----------
+  async function loadWeek(next) {
+    const my = ++reqId;
+    try {
+      const v = next || await api('view', { token, week });
+      if (my !== reqId) return;
+      view = v; render();
+    } catch (e) {
+      if (my !== reqId || expired(e)) return;
+      showMsg('m-msg', 'โหลดข้อมูลไม่สำเร็จ: ' + e.message);
+    }
+  }
+  const status = () => (view && view.approval ? view.approval.status : 'none');
+  const isEditing = () => status() === 'revising';
+  const codesFor = (grp) => (view.shift_codes || []).filter((c) => c.group === grp);
+  const dayInfo = (iso) => {
+    if (parseISO(iso).getUTCDay() === 0) return 'sunday';
+    const h = (view.holidays || []).find((x) => x.date === iso);
+    return h ? h.type : '';
+  };
+  const holName = (iso) => { const h = (view.holidays || []).find((x) => x.date === iso); return h ? h.name : ''; };
+
+  function render() {
+    const st = status(), a = view.approval, S = STATUS[st] || STATUS.none;
+    $('wk-label').textContent = `${fmtShort(week)} – ${fmtLong(addDays(week, 6))}`;
+    const badge = $('st-badge'); badge.textContent = S.t; badge.className = 'badge ' + S.c;
+
+    const rej = a && st === 'revising' && a.reject_reason ? `ผู้จัดการส่งกลับให้แก้ไข: ${a.reject_reason}` : '';
+    showMsg('reject-note', rej, rej ? 'warn' : undefined);
+
+    const text = {
+      none: 'สัปดาห์นี้ยังไม่ได้ส่งขออนุมัติ ธุรการเป็นผู้จัดทำตารางกะ แก้ไขได้หลังผู้จัดการอนุมัติแล้วเท่านั้น',
+      rejected: 'สัปดาห์นี้ถูกส่งกลับให้ธุรการแก้ไข แก้ไขได้หลังผู้จัดการอนุมัติแล้วเท่านั้น',
+      approved: 'ผู้จัดการอนุมัติแล้ว ถ้าต้องการเปลี่ยนกะ กด "เปิดแก้ไข" แล้วเลือกกะใหม่ ตารางกะจะเปลี่ยนทันทีที่กดบันทึก จากนั้นส่งให้ธุรการรับทราบและผู้จัดการอนุมัติอีกครั้ง',
+      revising: 'กรอกรหัสพนักงาน เลือกวันที่และกะใหม่ แล้วกด "เพิ่มรายการ" ทำซ้ำจนครบ จากนั้นกด "บันทึก" และกด "ส่งให้ธุรการรับทราบ" (ธุรการรับทราบแล้วส่งต่อผู้จัดการอนุมัติ)',
+      revised: 'ส่งให้ธุรการแล้ว รอธุรการกดรับทราบ จากนั้นจะส่งต่อให้ผู้จัดการอนุมัติ ระหว่างนี้แก้ไขเพิ่มไม่ได้',
+      submitted: a && a.is_revision ? 'ธุรการรับทราบแล้ว รอผู้จัดการอนุมัติการแก้ไข' : 'สัปดาห์นี้อยู่ระหว่างรอผู้จัดการอนุมัติ'
+    }[st];
+    $('st-text').textContent = text;
+
+    const ed = isEditing();
+    $('btn-start').classList.toggle('hide', st !== 'approved');
+    ['btn-save', 'btn-submit', 'btn-cancel'].forEach((id) => $(id).classList.toggle('hide', !ed));
+    $('actions').classList.toggle('hide', !(st === 'approved' || ed));
+    updateSave();
+    renderGrid();
+
+    const ch = view.changes || [];
+    const showChg = ch.length > 0 && (ed || st === 'revised' || st === 'submitted');
+    $('chg-card').classList.toggle('hide', !showChg);
+    if (showChg) {
+      const name = new Map((view.employees || []).map((e) => [e.code, e.name]));
+      $('chg-sub').textContent = 'ประวัติการบันทึกของรอบแก้ไขนี้ (กะเดิม → กะใหม่)';
+      $('chg-table').innerHTML = '<thead><tr><th>วันที่</th><th>พนักงาน</th><th>กะเดิม</th><th>กะใหม่</th><th>ผู้แก้ไข</th><th>เมื่อ</th></tr></thead><tbody>' +
+        ch.map((c) => `<tr><td>${esc(fmtLong(c.work_date))}</td><td>${esc(c.employee_code)} ${esc(name.get(c.employee_code) || '')}</td><td>${esc(c.old || '-')}</td><td><b>${esc(c.new)}</b></td><td>${esc(c.by || '')}</td><td>${esc(fmtDT(c.at))}</td></tr>`).join('') + '</tbody>';
+    }
+  }
+
+  // กะเดิมที่ธุรการลงไว้ = กะก่อนรอบแก้ไขนี้ (แถวแรกของช่องนั้นในประวัติ) ถ้ายังไม่เคยแก้ใช้กะปัจจุบัน
+  function origOf(key) {
+    const [c, d] = key.split('|');
+    const first = (view.changes || []).find((x) => x.employee_code === c && x.work_date === d);
+    return first ? (first.old || '') : ((view.shifts || {})[key] || '');
+  }
+  function renderGrid() {
+    const dates = Array.from({ length: 7 }, (_, i) => addDays(week, i));
+    const shifts = view.shifts || {};
+    const touched = new Set((view.changes || []).map((c) => c.employee_code + '|' + c.work_date));
+    const head = dates.map((d) => {
+      const t = dayInfo(d);
+      return `<th class="${t}" title="${esc(holName(d) || (t ? HOL[t] : ''))}">${DOW[parseISO(d).getUTCDay()]}<br>${parseISO(d).getUTCDate()}${t ? `<span class="tag">${HOL[t]}</span>` : ''}</th>`;
+    }).join('');
+    const body = (view.employees || []).map((e) => {
+      const cells = dates.map((d) => {
+        const key = e.code + '|' + d;
+        return `<td class="cell ro ${touched.has(key) ? 'saved' : ''}">${esc(shifts[key] || '·')}${touched.has(key) && origOf(key) !== shifts[key] ? `<span class="was">เดิม ${esc(origOf(key) || '-')}</span>` : ''}</td>`;
+      }).join('');
+      return `<tr><td class="nm">${esc(e.name)}<small>${esc(e.code)} · ${esc(e.position || '')}${e.work_type ? ' · ' + esc(e.work_type) : ''}</small></td>${cells}</tr>`;
+    }).join('');
+    $('grid').innerHTML = `<thead><tr><th class="nm">พนักงาน</th>${head}</tr></thead><tbody>${body || '<tr><td colspan="8" class="muted">ไม่พบพนักงานในแผนกนี้ (สถานที่ปฏิบัติงาน = โรงงาน)</td></tr>'}</tbody>`;
+    $('legend').innerHTML = '<span><i style="background:var(--ok-soft)"></i>ช่องที่เปลี่ยนในรอบแก้ไขนี้</span>';
+    renderForm();
+  }
+
+  // ---------- ฟอร์มเพิ่มรายการเปลี่ยนกะ ----------
+  let selEmp = null, picked = new Set();
+  const findEmp = (code) => (view.employees || []).find((e) => e.code.toLowerCase() === code.trim().toLowerCase()) || null;
+  function renderForm() {
+    const ed = isEditing();
+    $('addbox').classList.toggle('hide', !ed);
+    if (!ed) return;
+    if (selEmp && !findEmp(selEmp.code)) selEmp = null;
+    const info = $('f-info'), code = $('f-code').value.trim();
+    info.className = 'emp-info';
+    if (!code) { selEmp = null; info.textContent = ''; }
+    else if (!selEmp) { info.textContent = 'ไม่พบรหัสนี้ในแผนกของคุณ (ต้องเป็นพนักงานโรงงานที่ยังทำงานอยู่)'; info.classList.add('err'); }
+    else info.innerHTML = `<b>${esc(selEmp.name)}</b><br><span class="muted">${esc(selEmp.position || '')}${selEmp.work_type ? ' · ' + esc(selEmp.work_type) : ''}</span>`;
+    $('f-daywrap').classList.toggle('hide', !selEmp);
+    if (selEmp) {
+      const shifts = view.shifts || {};
+      $('f-days').innerHTML = Array.from({ length: 7 }, (_, i) => addDays(week, i)).map((d) => {
+        const key = selEmp.code + '|' + d, o = origOf(key), cur = shifts[key] || '', t = dayInfo(d);
+        const pend = edits.get(key);
+        return `<label class="day ${t} ${picked.has(d) ? 'on' : ''}"><input type="checkbox" data-d="${d}"${picked.has(d) ? ' checked' : ''}>
+          ${DOW[parseISO(d).getUTCDay()]} ${parseISO(d).getUTCDate()}${t ? `<span class="o">${HOL[t]}</span>` : ''}
+          <span class="c">${esc(pend || cur || '·')}</span>${(pend && pend !== cur) || (cur !== o) ? `<span class="o">เดิม ${esc(o || '-')}</span>` : ''}</label>`;
+      }).join('');
+      const sel = $('f-new'), prev = sel.value;
+      sel.innerHTML = '<option value="">เลือกกะใหม่</option>' + codesFor(selEmp.group).map((o) => `<option value="${esc(o.code)}">${esc(o.code)}  ${esc(o.start)}-${esc(o.end)}</option>`).join('');
+      if (prev && [...sel.options].some((o) => o.value === prev)) sel.value = prev;
+    }
+    const nm = new Map((view.employees || []).map((e) => [e.code, e.name]));
+    $('pend-wrap').classList.toggle('hide', !edits.size);
+    $('pend').innerHTML = '<thead><tr><th>วันที่</th><th>พนักงาน</th><th>กะที่บันทึกอยู่</th><th>เปลี่ยนเป็น</th><th></th></tr></thead><tbody>' +
+      [...edits].map(([k, v]) => { const [c, d] = k.split('|'); return `<tr><td>${esc(fmtLong(d))}</td><td>${esc(c)} ${esc(nm.get(c) || '')}</td><td>${esc((view.shifts || {})[k] || '-')}</td><td><b>${esc(v)}</b></td><td><button type="button" class="x" data-rm="${esc(k)}">ลบ</button></td></tr>`; }).join('') + '</tbody>';
+  }
+  $('f-code').addEventListener('input', () => { selEmp = findEmp($('f-code').value); picked = new Set(); renderForm(); });
+  $('f-days').addEventListener('change', (e) => {
+    const c = e.target.closest('input[data-d]'); if (!c) return;
+    if (c.checked) picked.add(c.dataset.d); else picked.delete(c.dataset.d);
+    renderForm();
+  });
+  $('f-add').addEventListener('click', () => {
+    const nw = $('f-new').value;
+    if (!selEmp) return;
+    if (!picked.size) { showMsg('m-msg', 'เลือกวันที่ต้องการเปลี่ยนอย่างน้อย 1 วัน'); return; }
+    if (!nw) { showMsg('m-msg', 'เลือกกะใหม่ที่ต้องการเปลี่ยนเป็น'); return; }
+    const shifts = view.shifts || {};
+    picked.forEach((d) => { const k = selEmp.code + '|' + d; if (shifts[k] === nw) edits.delete(k); else edits.set(k, nw); });
+    showMsg('m-msg', `เพิ่มรายการของ ${selEmp.name} แล้ว อย่าลืมกด "บันทึก" ก่อนส่ง`, 'ok');
+    $('f-code').value = ''; $('f-new').value = ''; selEmp = null; picked = new Set();
+    renderForm(); updateSave(); $('f-code').focus();
+  });
+  $('pend').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-rm]'); if (!b) return;
+    edits.delete(b.dataset.rm); renderForm(); updateSave();
+  });
+  function updateSave() {
+    $('btn-save').textContent = edits.size ? `บันทึกการเปลี่ยนแปลง (${edits.size})` : 'บันทึกการเปลี่ยนแปลง';
+    $('btn-save').disabled = busy || !edits.size;
+  }
+
+  // ---------- เปลี่ยนสัปดาห์ ----------
+  async function gotoWeek(w) {
+    if (busy) return;
+    if (edits.size && !(await askConfirm('เปลี่ยนสัปดาห์', 'มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก ถ้าไปต่อจะถูกทิ้ง', 'ไปต่อ'))) return;
+    edits = new Map(); picked = new Set(); week = w; showMsg('m-msg', ''); loadWeek();
+  }
+  $('wk-prev').addEventListener('click', () => gotoWeek(addDays(week, -7)));
+  $('wk-next').addEventListener('click', () => gotoWeek(addDays(week, 7)));
+  $('wk-today').addEventListener('click', () => gotoWeek(mondayOf(todayBKK())));
+
+  // ---------- การดำเนินการ ----------
+  function setBusy(on) { busy = on; ['btn-start', 'btn-submit', 'btn-cancel'].forEach((id) => { $(id).disabled = on; }); updateSave(); }
+  async function run(fn) {
+    if (busy) return; setBusy(true); showMsg('m-msg', '');
+    try { await fn(); } catch (e) { if (!expired(e)) showMsg('m-msg', e.message); }
+    finally { setBusy(false); }
+  }
+  async function saveEdits() {
+    const changes = [...edits].map(([k, shift_code]) => { const [employee_code, work_date] = k.split('|'); return { employee_code, work_date, shift_code }; });
+    const r = await api('save', { token, week, changes });
+    edits = new Map(); view = r.view; render();
+    return r.saved;
+  }
+  $('btn-start').addEventListener('click', () => run(async () => {
+    if (!(await askConfirm('เปิดแก้ไขตารางกะ', `เปิดแก้ไขตารางกะสัปดาห์ ${$('wk-label').textContent}\n\nระหว่างแก้ไข ธุรการจะแก้ตารางกะสัปดาห์นี้ไม่ได้ และต้องส่งให้ธุรการรับทราบ แล้วผู้จัดการอนุมัติอีกครั้ง`, 'เปิดแก้ไข'))) return;
+    edits = new Map(); view = await api('start', { token, week }); render();
+  }));
+  $('btn-save').addEventListener('click', () => run(async () => {
+    if (!edits.size) return;
+    const n = await saveEdits();
+    showMsg('m-msg', n ? `บันทึกแล้ว ${n} ช่อง ตารางกะเปลี่ยนตามนี้แล้ว` : 'ไม่มีช่องที่เปลี่ยนจากเดิม', 'ok');
+  }));
+  $('btn-submit').addEventListener('click', () => run(async () => {
+    if (!(await askConfirm('ส่งให้ธุรการรับทราบ', (edits.size ? `ระบบจะบันทึกการเปลี่ยนแปลงที่ค้างอยู่ ${edits.size} ช่องก่อนส่ง\n\n` : '') + 'เมื่อส่งแล้วแก้ไขเพิ่มไม่ได้ จนกว่าผู้จัดการจะส่งกลับ', 'ส่ง'))) return;
+    if (edits.size) await saveEdits();
+    view = await api('submit', { token, week }); edits = new Map(); render();
+    showMsg('m-msg', 'ส่งให้ธุรการรับทราบแล้ว', 'ok');
+  }));
+  $('btn-cancel').addEventListener('click', () => run(async () => {
+    if (!(await askConfirm('ยกเลิกการแก้ไข', 'ตารางกะที่แก้ไขในรอบนี้ทั้งหมดจะถูกคืนเป็นกะเดิม และสัปดาห์นี้กลับเป็น "อนุมัติแล้ว"', 'ยกเลิกการแก้ไข'))) return;
+    view = await api('cancel', { token, week }); edits = new Map(); render();
+    showMsg('m-msg', 'ยกเลิกการแก้ไขแล้ว ตารางกะกลับเป็นตามที่อนุมัติ', 'ok');
+  }));
+</script>
+</body>
+</html>
