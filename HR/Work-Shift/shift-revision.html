@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>แก้ไขตารางกะ</title>
+<title>แก้ไขตารางกะ </title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -119,7 +119,7 @@
 <div class="wrap narrow" id="wrap">
   <div class="topbar">
     <div class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
-    <div><h1>แก้ไขตารางกะ </h1></div>
+    <div><h1>แก้ไขตารางกะ (หัวหน้างาน)</h1><div class="sub">แก้ไขหลังผู้จัดการอนุมัติ</div></div>
   </div>
 
   <!-- 1) เข้าสู่ระบบ -->
@@ -128,12 +128,12 @@
     <p class="muted">สำหรับพนักงานตำแหน่งหัวหน้างาน กรอกรหัสพนักงานและวันที่เริ่มงานของคุณ</p>
     <div class="field">
       <label class="lbl" for="l-code">รหัสพนักงาน</label>
-      <input id="l-code" type="text" inputmode="numeric" autocomplete="username" maxlength="20" placeholder="">
+      <input id="l-code" type="text" inputmode="numeric" autocomplete="username" maxlength="20" placeholder="เช่น 103608">
     </div>
     <div class="field">
-      <label class="lbl" for="l-hire">วันที่เริ่มงาน</label>
+      <label class="lbl" for="l-hire">วันที่เริ่มงาน (วัน เดือน ปี พ.ศ. รวม 8 หลัก)</label>
       <div class="row">
-        <input id="l-hire" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="">
+        <input id="l-hire" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="เช่น 18112562">
         <button type="button" class="btn-ghost" id="l-eye" aria-label="แสดงหรือซ่อนวันที่">แสดง</button>
       </div>
       <div class="hint">ตัวอย่าง เริ่มงานวันที่ 18 พฤศจิกายน 2562 กรอก 18112562</div>
@@ -380,7 +380,7 @@
         const key = e.code + '|' + d;
         return `<td class="cell ro ${touched.has(key) ? 'saved' : ''}">${esc(shifts[key] || '·')}${touched.has(key) && origOf(key) !== shifts[key] ? `<span class="was">เดิม ${esc(origOf(key) || '-')}</span>` : ''}</td>`;
       }).join('');
-      return `<tr><td class="nm">${esc(e.name)}<small>${esc(e.code)} · ${esc(e.position || '')}${e.work_type ? ' · ' + esc(e.work_type) : ''}</small></td>${cells}</tr>`;
+      return `<tr><td class="nm">${esc(e.name)}<small>${esc(e.code)} · ${esc(e.position || '')}</small></td>${cells}</tr>`;
     }).join('');
     $('grid').innerHTML = `<thead><tr><th class="nm">พนักงาน</th>${head}</tr></thead><tbody>${body || '<tr><td colspan="8" class="muted">ไม่พบพนักงานในแผนกนี้ (สถานที่ปฏิบัติงาน = โรงงาน)</td></tr>'}</tbody>`;
     $('legend').innerHTML = '<span><i style="background:var(--ok-soft)"></i>ช่องที่เปลี่ยนในรอบแก้ไขนี้</span>';
@@ -399,7 +399,7 @@
     info.className = 'emp-info';
     if (!code) { selEmp = null; info.textContent = ''; }
     else if (!selEmp) { info.textContent = 'ไม่พบรหัสนี้ในแผนกของคุณ (ต้องเป็นพนักงานโรงงานที่ยังทำงานอยู่)'; info.classList.add('err'); }
-    else info.innerHTML = `<b>${esc(selEmp.name)}</b><br><span class="muted">${esc(selEmp.position || '')}${selEmp.work_type ? ' · ' + esc(selEmp.work_type) : ''}</span>`;
+    else info.innerHTML = `<b>${esc(selEmp.name)}</b><br><span class="muted">${esc(selEmp.position || '')}</span>`;
     $('f-daywrap').classList.toggle('hide', !selEmp);
     if (selEmp) {
       const shifts = view.shifts || {};
