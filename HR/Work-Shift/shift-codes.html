@@ -261,7 +261,7 @@
         <div class="field"><label for="f-offm">รหัสวันหยุด (รายเดือน)</label><input id="f-offm" type="text" maxlength="30" placeholder="เช่น OFF-F000_M"></div>
         <div class="field"><label for="f-offd">รหัสวันหยุด (รายวัน)</label><input id="f-offd" type="text" maxlength="30" placeholder="เว้นว่างได้"></div>
         <div class="field"><label for="f-short">ชื่อย่อ (ในฟอร์มอนุมัติ)</label><input id="f-short" type="text" maxlength="10" placeholder="เว้นว่างได้"></div>
-        <div class="field"><label for="f-sort">ลำดับแสดง</label><input id="f-sort" type="number" min="0" step="1" value="0"></div>
+        <div class="field"><label for="f-sort">ลำดับแสดง (เลขน้อยอยู่บน)</label><input id="f-sort" type="number" min="0" step="1" value="0"></div>
       </div>
       <div class="form-err" id="f-err" role="alert"></div>
       <div class="form-actions">
@@ -437,7 +437,7 @@
   }
 
   async function load(){
-    const { data, error } = await sb.from('shift_codes').select('*').order('sort_order');
+    const { data, error } = await sb.from('shift_codes').select('*').order('sort_order').order('shift_code');
     if (error) { showBanner('โหลดรหัสกะไม่สำเร็จ: ' + error.message, true); return; }
     rows = data || [];
     const counts = await Promise.all(rows.map(async (r) => {
@@ -451,10 +451,10 @@
   function render(){
     document.querySelectorAll('#grp-seg button').forEach((b) => b.classList.toggle('active', b.dataset.g === group));
     const list = rows.filter((r) => r.shift_group === group);
-    el('tbody').innerHTML = list.length ? list.map((r) => {
+    el('tbody').innerHTML = list.length ? list.map((r, i) => {
       const n = usage[r.shift_group + '|' + r.shift_code] || 0, k = escapeHtml(r.shift_group + '|' + r.shift_code);
       return `<tr>
-        <td class="nowrap">${r.sort_order}</td>
+        <td class="nowrap">${i + 1}</td>
         <td><span class="code-cell">${escapeHtml(r.shift_code)}</span></td>
         <td class="nowrap">${fmtT(r.time_start)} – ${fmtT(r.time_end)}</td>
         <td>${escapeHtml(r.off_code_monthly)}</td><td>${escapeHtml(r.off_code_daily || '-')}</td>
