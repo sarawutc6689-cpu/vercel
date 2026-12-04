@@ -29,7 +29,8 @@ h1{font-size:20px;margin:0 0 4px}
   <label for="code">รหัสพนักงาน</label>
   <input id="code" autocomplete="username" autocapitalize="characters">
   <label for="start">วันเริ่มงาน</label>
-  <input id="start" type="text" placeholder="" maxlength="10">
+  <!-- เปลี่ยน Placeholder เป็นตัวอย่างตัวเลข 8 หลัก และจำกัดจำนวนอักษรไว้ที่ 8 ตัวพอดี -->
+  <input id="start" type="text" placeholder="DDMMyyyy (เช่น 18112562)" maxlength="8">
 
   <button class="btn" id="btn" style="margin-top:18px">เข้าสู่ระบบ</button>
   <div class="msg" id="msg" role="alert"></div>
@@ -63,6 +64,7 @@ async function login() {
   $('btn').disabled = true; $('btn').textContent = 'กำลังตรวจสอบ...';
   try {
     const pos = await getPos();
+    // ส่งข้อมูลรหัสพนักงานและวันที่เป็นข้อความตัวเลขเรียงกัน 8 ตัว (เช่น 18112562) ไปประมวลผลที่ฐานข้อมูลตามปกติ
     const { data, error } = await sb.rpc('login_employee', { p_code: code, p_start: start, ...pos });
     if (error) throw error;
     if (!data.ok) { $('msg').textContent = ERR[data.error] || 'เข้าสู่ระบบไม่สำเร็จ'; return; }
@@ -76,29 +78,20 @@ async function login() {
 $('btn').onclick = login;
 ['code', 'start'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') login(); }));
 
-// ส่วนเสริม: ตรวจสอบและจัดฟอร์แมตวันเริ่มงานอัตโนมัติ (YYYY-MM-DD)
+// ตรวจสอบและบังคับพิมพ์ได้เฉพาะตัวเลขติดกันเท่านั้น
 const startInput = $('start');
 
 startInput.addEventListener('input', (e) => {
-  // ลบตัวอักษรที่ไม่ใช่ตัวเลขออกให้หมด
-  let value = e.target.value.replace(/\D/g, '');
-  
-  // จัดกลุ่มตัวเลขและใส่ขีดอัตโนมัติ
-  if (value.length > 4 && value.length <= 6) {
-    value = value.slice(0, 4) + '-' + value.slice(4);
-  } else if (value.length > 6) {
-    value = value.slice(0, 4) + '-' + value.slice(4, 6) + '-' + value.slice(6, 8);
-  }
-  
-  e.target.value = value;
+  // บล็อกและคัดกรอง ลบทุกตัวอักษรที่ไม่ใช่ตัวเลขออกทันทีขณะพิมพ์
+  e.target.value = e.target.value.replace(/\D/g, '');
 });
 
 startInput.addEventListener('keydown', (e) => {
-  // อนุญาตปุ่มสำคัญ เช่น Backspace, Tab, Enter, Arrow keys, Delete
+  // อนุญาตปุ่มควบคุมระบบพื้นฐาน
   const allowedKeys = ['Backspace', 'Tab', 'Enter', 'ArrowLeft', 'ArrowRight', 'Delete'];
   if (allowedKeys.includes(e.key)) return;
 
-  // บล็อกการพิมพ์หากไม่ใช่ตัวเลข 0-9
+  // บล็อกการพิมพ์ทุกชนิดยกเว้นปุ่มตัวเลข 0-9
   if (!/^\d$/.test(e.key)) {
     e.preventDefault();
   }
