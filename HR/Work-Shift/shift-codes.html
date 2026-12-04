@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>จัดการรหัสกะ — HR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B2B3E; --ink-soft:#6E85A0;
+    --bg-a:#EAF3FB; --bg-b:#F7FBFE; --panel:#FFFFFF; --line:#DCE9F5;
+    --accent:#2F7FB8; --accent-dark:#24628F; --accent-ink:#FFFFFF;
+    --accent-soft:#E7F2FB; --accent-soft-2:#F1F8FD;
+    --danger:#C1596A; --danger-soft:#FBEBEE;
+    --ok:#1F8A4C; --ok-soft:#E5F5EC;
+    --warn:#B4791F; --warn-soft:#FDF3E0;
+    --sun-bg:#FBEBEE;   --sun-fg:#C1596A;
+    --com-bg:#FDF3E0;   --com-fg:#B4791F;
+    --spe-bg:#E5F5EC;   --spe-fg:#1F8A4C;
+    --radius:16px;
+    --shadow:0 1px 2px rgba(27,60,90,.04), 0 10px 30px rgba(27,60,90,.06);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh;
+    background:linear-gradient(180deg, var(--bg-a) 0%, var(--bg-b) 320px, var(--bg-b) 100%);
+    color:var(--ink); font-family:'Inter',system-ui,sans-serif; font-size:15px; line-height:1.5;
+  }
+  h1,h2,h3{font-family:'Space Grotesk',system-ui,sans-serif; margin:0; font-weight:600; letter-spacing:-0.01em;}
+
+  /* login */
+  #login-screen{min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;}
+  .login-card{
+    width:100%; max-width:380px; background:var(--panel); border:1px solid var(--line);
+    border-radius:20px; padding:38px 34px; box-shadow:var(--shadow); text-align:center;
+  }
+  .login-mark{
+    width:52px; height:52px; margin:0 auto 18px; border-radius:14px;
+    background:linear-gradient(135deg, var(--accent), #6FB4E0);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .login-mark svg{width:26px; height:26px;}
+  .login-card h1{font-size:20px; margin-bottom:6px;}
+  .login-card p.sub{color:var(--ink-soft); font-size:13.5px; margin:0 0 24px;}
+  .login-card .field{text-align:left; margin-top:16px;}
+
+  /* header */
+  #app{display:none;}
+  header{
+    background:rgba(255,255,255,.85); backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line); padding:14px 32px;
+    display:flex; align-items:center; justify-content:space-between;
+    position:sticky; top:0; z-index:20;
+  }
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand-mark{
+    width:34px; height:34px; border-radius:10px;
+    background:linear-gradient(135deg, var(--accent), #6FB4E0);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .brand-mark svg{width:18px; height:18px;}
+  header h1{font-size:17px;}
+  header .who{font-size:13px; color:var(--ink-soft);}
+  .btn-ghost{
+    background:#fff; border:1px solid var(--line); color:var(--ink-soft);
+    padding:8px 16px; border-radius:10px; font-size:13.5px; font-family:inherit; cursor:pointer; transition:.15s;
+  }
+  .btn-ghost:hover{border-color:var(--accent); color:var(--accent-dark);}
+  main{max-width:1480px; margin:0 auto; padding:32px; display:grid; gap:24px;}
+  main > *{min-width:0;}
+  @media (max-width:860px){ main{padding:20px;} header{padding:12px 20px;} }
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:26px; box-shadow:var(--shadow);}
+  .panel-head{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:18px;}
+  .panel-head h2{font-size:16px;}
+  .sub-note{font-size:12.5px; color:var(--ink-soft);}
+
+  /* form controls */
+  .field{margin-top:0;}
+  .field label{display:block; font-size:13px; color:var(--ink-soft); margin-bottom:6px; font-weight:500;}
+  input[type=text], input[type=email], input[type=password], input[type=date], input[type=month], input[type=search], select{
+    width:100%; padding:10px 13px; border:1.5px solid var(--line); border-radius:10px;
+    font-size:14px; font-family:inherit; color:var(--ink); background:#fff; transition:.15s;
+  }
+  input:focus, select:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 4px var(--accent-soft);}
+  .login-card .field{margin-top:16px;}
+  .controls{display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; align-items:end;}
+  .btn{padding:11px 20px; border-radius:10px; border:none; font-size:14px; font-weight:600; font-family:inherit; cursor:pointer; transition:.15s;}
+  .btn-primary{background:var(--accent); color:var(--accent-ink);}
+  .btn-primary:hover{background:var(--accent-dark);}
+  .btn:disabled{opacity:.6; cursor:default;}
+  #login-btn{width:100%; margin-top:22px;}
+  .seg{display:flex; background:var(--accent-soft-2); border:1.5px solid var(--line); border-radius:10px; padding:3px; gap:3px;}
+  .seg button{
+    flex:1; border:none; background:none; padding:8px 12px; border-radius:7px; font:inherit;
+    font-size:13.5px; font-weight:600; color:var(--ink-soft); cursor:pointer; transition:.15s; white-space:nowrap;
+  }
+  .seg button:hover{color:var(--ink);}
+  .seg button.active{background:var(--accent); color:#fff;}
+  .count-tag{
+    font-size:12.5px; color:var(--accent-dark); background:var(--accent-soft);
+    padding:5px 12px; border-radius:100px; white-space:nowrap; font-weight:600;
+  }
+  .count-tag.warn{color:var(--warn); background:var(--warn-soft);}
+  .count-tag.bad{color:var(--danger); background:var(--danger-soft);}
+  .count-tag.good{color:var(--ok); background:var(--ok-soft);}
+  .badge{display:inline-block; padding:3px 10px; border-radius:100px; font-size:12px; font-weight:600; white-space:nowrap;}
+  .badge.none{background:var(--danger-soft); color:var(--danger);}
+  .badge.partial{background:var(--warn-soft); color:var(--warn);}
+  .badge.done{background:var(--ok-soft); color:var(--ok);}
+  .code-cell{color:var(--accent-dark); font-weight:600; background:var(--accent-soft); padding:3px 9px; border-radius:7px; display:inline-block;}
+  .empty-state{text-align:center; color:var(--ink-soft); padding:40px 12px; font-size:14px;}
+
+  /* list table */
+  table.list{width:100%; border-collapse:collapse; font-size:13.5px;}
+  table.list th{
+    text-align:left; font-weight:600; color:var(--ink-soft); font-size:12px;
+    padding:10px 12px; border-bottom:1.5px solid var(--line); white-space:nowrap; background:#fff;
+  }
+  table.list td{padding:10px 12px; border-bottom:1px solid var(--bg-a); vertical-align:top;}
+  table.list tbody tr:hover td{background:var(--accent-soft-2);}
+  .nowrap{white-space:nowrap;}
+
+  /* banner */
+  #status-banner{display:none; max-width:1480px; margin:0 auto; padding:16px 32px 0;}
+  .banner{padding:12px 18px; border-radius:12px; font-size:13.5px; box-shadow:var(--shadow); font-weight:500; background:#fff;}
+  .banner.ok{color:var(--accent-dark); border:1px solid var(--accent-soft);}
+  .banner.err{color:var(--danger); border:1px solid var(--danger-soft);}
+  .app-footer{text-align:center; color:var(--ink-soft); font-size:12.5px; padding:8px 20px 32px;}
+
+  /* ---------- top navigation ---------- */
+  header{flex-wrap:wrap; gap:10px 24px;}
+  .topnav{display:flex; gap:4px; flex-wrap:wrap; align-items:center;}
+  .topnav a{
+    padding:7px 13px; border-radius:9px; font-size:13.5px; font-weight:600;
+    color:var(--ink-soft); text-decoration:none; white-space:nowrap; transition:.15s;
+  }
+  .topnav a:hover{background:var(--accent-soft-2); color:var(--accent-dark);}
+  .topnav a.active{background:var(--accent-soft); color:var(--accent-dark);}
+  @media (max-width:1100px){ .topnav{order:3; width:100%;} }
+
+  .hero{display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;}
+  .hero h2{font-size:22px;}
+  .hero p{margin:4px 0 0; color:var(--ink-soft); font-size:14px;}
+  .role{font-size:12.5px; font-weight:600; padding:5px 12px; border-radius:100px; background:var(--accent-soft); color:var(--accent-dark);}
+  .tiles{display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:18px;}
+  a.tile{
+    display:flex; flex-direction:column; gap:10px; text-decoration:none; color:inherit;
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    padding:22px; box-shadow:var(--shadow); transition:.15s;
+  }
+  a.tile:hover{border-color:var(--accent); transform:translateY(-2px); box-shadow:0 1px 2px rgba(27,60,90,.04), 0 14px 34px rgba(27,60,90,.10);}
+  a.tile:focus-visible{outline:none; box-shadow:0 0 0 4px var(--accent-soft); border-color:var(--accent);}
+  .tile-icon{width:44px; height:44px; border-radius:12px; background:var(--accent-soft); color:var(--accent-dark); display:flex; align-items:center; justify-content:center;}
+  .tile-icon svg{width:22px; height:22px;}
+  .tile h3{font-size:16px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .tile p{margin:0; color:var(--ink-soft); font-size:13.5px; flex:1;}
+  .tile .go{font-size:13px; font-weight:600; color:var(--accent);}
+  .tag-hr{font-size:11.5px; font-weight:600; padding:2px 9px; border-radius:100px; background:var(--warn-soft); color:var(--warn);}
+
+  .toolbar{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px;}
+  .btn-ghost.sm{padding:6px 12px; font-size:13px;}
+  .btn-danger{background:#fff; color:var(--danger); border:1px solid #E8C3CA; padding:6px 12px; border-radius:10px; font:inherit; font-size:13px; font-weight:600; cursor:pointer;}
+  .btn-danger:hover{background:var(--danger-soft);}
+  .btn-cancel{background:#fff; color:var(--ink); border:1px solid var(--line);}
+  .btn-cancel:hover{background:var(--accent-soft-2);}
+  .row-actions{display:flex; gap:6px; justify-content:flex-end;}
+  .used{font-size:12.5px; color:var(--ink-soft);}
+  .modal-overlay{display:none; position:fixed; inset:0; background:rgba(27,43,62,.45); align-items:center; justify-content:center; padding:16px; z-index:50;}
+  .modal-overlay.open{display:flex;}
+  .modal-card{background:#fff; border-radius:var(--radius); padding:24px; max-width:520px; width:100%; box-shadow:var(--shadow); max-height:92vh; overflow:auto;}
+  .modal-card h2{font-size:17px; margin-bottom:14px;}
+  .fgrid{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  .fgrid .full{grid-column:1 / -1;}
+  @media (max-width:560px){.fgrid{grid-template-columns:1fr;}}
+  .form-actions{display:flex; justify-content:flex-end; gap:8px; margin-top:18px;}
+  .form-err{display:none; margin-top:12px; padding:10px 12px; border-radius:10px; background:var(--danger-soft); color:var(--danger); font-size:13.5px;}
+  .form-err.show{display:block;}
+  .hint{font-size:12px; color:var(--ink-soft); margin-top:5px;}
+  input[type=time], input[type=number]{width:100%; padding:10px 13px; border:1.5px solid var(--line); border-radius:10px; font-size:14px; font-family:inherit; color:var(--ink); background:#fff;}
+  input[disabled]{background:var(--accent-soft-2); color:var(--ink-soft);}
+  .denied{display:none;}
+</style>
+</head>
+<body>
+
+  <div id="login-screen">
+    <div class="login-card">
+      <div class="login-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></div>
+      <h1>ระบบตารางกะการทำงาน</h1>
+      <p class="sub">เข้าสู่ระบบครั้งเดียว ใช้ได้ทุกหน้า</p>
+      <div class="field"><label for="login-email">อีเมล</label>
+        <input id="login-email" type="email" autocomplete="username"></div>
+      <div class="field"><label for="login-password">รหัสผ่าน</label>
+        <input id="login-password" type="password" autocomplete="current-password"></div>
+      <button id="login-btn" class="btn btn-primary">เข้าสู่ระบบ</button>
+      <p id="login-error" style="color:var(--danger); font-size:13px; margin-top:12px; display:none;"></p>
+    </div>
+  </div>
+
+  <div id="status-banner"><div class="banner" id="banner-inner"></div></div>
+  <div id="app">
+    <header>
+      <div class="brand">
+        <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></div>
+        <h1>จัดการรหัสกะ</h1>
+      </div>
+      <nav class="topnav" aria-label="เมนู">
+        <a href="index.html">หน้าหลัก</a>
+        <a href="shift-schedule.html">ตารางกะ</a>
+        <a href="approval.html">อนุมัติตารางกะ</a>
+        <a href="shift-revision.html">แก้ไขตารางกะ</a>
+        <a href="calendar.html">ปฏิทินวันหยุด</a>
+        <a href="report.html">รายงาน</a>
+        <a href="dashboard.html">แดชบอร์ด</a>
+        <a href="shift-codes.html" data-hr>รหัสกะ</a>
+        <a href="clerk-admin.html" data-hr>บัญชีธุรการ</a>
+        <a href="approver-admin.html" data-hr>บัญชีผู้จัดการแผนก</a>
+      </nav>
+      <div style="display:flex; align-items:center; gap:14px;">
+        <span class="who" id="who-label"></span>
+        <button class="btn-ghost" id="logout-btn">ออกจากระบบ</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel hero">
+        <div><h2>จัดการรหัสกะ</h2><p>เพิ่ม แก้ไข หรือลบรหัสกะที่ใช้ในตารางกะ (เฉพาะฝ่ายบุคคล)</p></div>
+        <span class="role" id="role-chip"></span>
+      </section>
+      <section class="panel denied" id="denied"><div class="empty-state" id="denied-msg">หน้านี้สำหรับฝ่ายบุคคลเท่านั้น</div></section>
+      <section class="panel" id="content" style="display:none;">
+        <div class="toolbar">
+          <div class="seg" id="grp-seg" style="min-width:260px;">
+            <button type="button" data-g="employee" class="active">พนักงาน</button>
+            <button type="button" data-g="supervisor">หัวหน้างาน</button>
+          </div>
+          <button type="button" class="btn btn-primary" id="add-btn">+ เพิ่มรหัสกะ</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="list" id="tbl">
+            <thead><tr><th>ลำดับ</th><th>รหัสกะ</th><th>เวลา</th><th>รหัสวันหยุด (รายเดือน)</th><th>รหัสวันหยุด (รายวัน)</th><th>ชื่อย่อ</th><th>ใช้งานอยู่</th><th></th></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <p class="hint" style="margin-top:12px;">รหัสกะที่มีการลงตารางกะแล้วจะลบไม่ได้ ถ้าไม่ใช้แล้วให้ปล่อยไว้ได้ ส่วนกลุ่มและรหัสแก้ไม่ได้ ต้องลบแล้วเพิ่มใหม่ ชื่อย่อใช้แสดงในฟอร์มอนุมัติตารางกะ ถ้าเว้นว่างจะแสดงรหัสกะเต็ม</p>
+      </section>
+    </main>
+    <footer class="app-footer">แบบฟอร์มลงกะเวลาทำงาน | ใช้ภายในบริษัทเท่านั้น | พัฒนาโดย Sarawut.C</footer>
+  </div>
+
+  <div class="modal-overlay" id="form-modal">
+    <div class="modal-card">
+      <h2 id="fm-title">เพิ่มรหัสกะ</h2>
+      <div class="fgrid">
+        <div class="field"><label for="f-group">กลุ่ม</label>
+          <select id="f-group"><option value="employee">พนักงาน</option><option value="supervisor">หัวหน้างาน</option></select></div>
+        <div class="field"><label for="f-code">รหัสกะ</label><input id="f-code" type="text" maxlength="20" placeholder="เช่น F000"></div>
+        <div class="field"><label for="f-start">เวลาเริ่ม</label><input id="f-start" type="time"></div>
+        <div class="field"><label for="f-end">เวลาเลิก</label><input id="f-end" type="time"><div class="hint">ถ้าข้ามเที่ยงคืน เช่น 16:00 ถึง 01:00 กรอกตามจริงได้</div></div>
+        <div class="field"><label for="f-offm">รหัสวันหยุด (รายเดือน)</label><input id="f-offm" type="text" maxlength="30" placeholder="เช่น OFF-F000_M"></div>
+        <div class="field"><label for="f-offd">รหัสวันหยุด (รายวัน)</label><input id="f-offd" type="text" maxlength="30" placeholder="เว้นว่างได้"></div>
+        <div class="field"><label for="f-short">ชื่อย่อ (ในฟอร์มอนุมัติ)</label><input id="f-short" type="text" maxlength="10" placeholder="เว้นว่างได้"></div>
+        <div class="field"><label for="f-sort">ลำดับแสดง</label><input id="f-sort" type="number" min="0" step="1" value="0"></div>
+      </div>
+      <div class="form-err" id="f-err" role="alert"></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-cancel" id="f-cancel">ยกเลิก</button>
+        <button type="button" class="btn btn-primary" id="f-save">บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="del-modal">
+    <div class="modal-card" style="max-width:420px;">
+      <h2>ลบรหัสกะ</h2>
+      <p id="del-text" style="color:var(--ink-soft); font-size:14px;"></p>
+      <div class="form-err" id="d-err" role="alert"></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-cancel" id="d-cancel">ยกเลิก</button>
+        <button type="button" class="btn btn-primary" id="d-yes" style="background:var(--danger);">ลบ</button>
+      </div>
+    </div>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // ============================================================
+  // โปรเจค hr-master (โปรเจคเดียวกับหน้าอื่น ๆ)
+  // anon key ฝังในหน้าเว็บได้ เพราะ RLS เป็นตัวคุมสิทธิ์จริง
+  // ห้ามใส่ service_role key ที่นี่เด็ดขาด
+  // ============================================================
+
+  const SUPABASE_URL = "https://ppzdyvomrfiitahxwrwz.supabase.co";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBwemR5dm9tcmZpaXRhaHh3cnd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkwMjQ0MjIsImV4cCI6MjEwNDYwMDQyMn0.iArUz6swMfwhFT_1qEvCwK1B3aiCxdWt46_FBjT6_Y0";
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  // ---------- เมนูนำทาง: ไฮไลต์หน้าปัจจุบัน และซ่อนเมนูเฉพาะ HR ถ้าไม่ใช่ HR ----------
+  (function(){
+    const here = decodeURIComponent(location.pathname.split('/').pop() || 'index.html');
+    document.querySelectorAll('.topnav a').forEach(a => { if (a.getAttribute('href') === here) a.classList.add('active'); });
+    let doneFor = null;
+    sb.auth.onAuthStateChange((_e, session) => {
+      if (!session || doneFor === session.user.id) return;
+      doneFor = session.user.id;
+      setTimeout(async () => {
+        const { data, error } = await sb.rpc('is_hr_admin');
+        if (error) return;                       // ยังไม่ได้รัน calendar.sql → ไม่ซ่อนเมนู
+        document.querySelectorAll('.topnav [data-hr]').forEach(a => { a.style.display = data === true ? '' : 'none'; });
+      }, 0);
+    });
+  })();
+
+  const el = (id) => document.getElementById(id);
+  const WEEKDAYS = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+
+  function escapeHtml(s){
+    return String(s ?? '').replace(/[&<>"']/g, c => (
+      { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]
+    ));
+  }
+  function showBanner(message, isError=false){
+    const wrap = el('status-banner');
+    const inner = el('banner-inner');
+    inner.textContent = message;
+    inner.className = 'banner ' + (isError ? 'err' : 'ok');
+    wrap.style.display = 'block';
+    clearTimeout(showBanner._t);
+    showBanner._t = setTimeout(() => wrap.style.display = 'none', isError ? 9000 : 3500);
+  }
+  const pad = (n) => String(n).padStart(2, '0');
+  function parseISO(iso){ const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); }
+  function toISO(d){ return d.toISOString().slice(0, 10); }
+  function fmtThai(iso){
+    return parseISO(iso).toLocaleDateString('th-TH', { day:'numeric', month:'short', year:'numeric', timeZone:'UTC' });
+  }
+  function daysBetween(start, end){
+    const out = [];
+    let d = parseISO(start);
+    const last = parseISO(end);
+    while (d <= last && out.length < 400) { out.push(toISO(d)); d = new Date(d.getTime() + 86400000); }
+    return out;
+  }
+  function todayISO(){ return new Date().toLocaleDateString('sv-SE'); }
+  function lastDayOfMonth(ym){ const [y, m] = ym.split('-').map(Number); return toISO(new Date(Date.UTC(y, m, 0))); }
+  function fmtTime(t){ return String(t || '').slice(0, 5).replace(':', '.'); }
+
+  // ตำแหน่งมีคำว่า "หัวหน้างาน" → ตารางหัวหน้างาน ที่เหลือทั้งหมด → ตารางพนักงาน (กติกาเดียวกับหน้า shift-schedule)
+  function groupOf(emp){ return String(emp.position_name || '').includes('หัวหน้างาน') ? 'supervisor' : 'employee'; }
+  const GROUP_LABEL = { employee: 'พนักงาน', supervisor: 'หัวหน้างาน' };
+
+  // รหัสวันหยุดตามประเภทการจ้าง (รายเดือน/รายวัน)
+  function offCodeFor(emp, shift){
+    if (!shift) return null;
+    if (emp.work_type === 'รายวัน') return shift.off_code_daily || shift.off_code_monthly;
+    if (emp.work_type === 'รายเดือน') return shift.off_code_monthly;
+    return null;
+  }
+
+  // ดึงข้อมูลทุกหน้า (PostgREST จำกัด 1,000 แถวต่อคำขอ)
+  async function fetchAll(build){
+    const pageSize = 1000;
+    let from = 0, all = [];
+    while (true) {
+      const { data, error } = await build().range(from, from + pageSize - 1);
+      if (error) throw error;
+      all = all.concat(data);
+      if (data.length < pageSize) break;
+      from += pageSize;
+    }
+    return all;
+  }
+
+  // ---------------- AUTH ----------------
+  async function doLogin(){
+    const email = el('login-email').value.trim();
+    const password = el('login-password').value;
+    el('login-error').style.display = 'none';
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) {
+      el('login-error').textContent = 'เข้าสู่ระบบไม่สำเร็จ: ' + error.message;
+      el('login-error').style.display = 'block';
+    }
+  }
+  el('login-btn').addEventListener('click', doLogin);
+  el('login-password').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+  el('logout-btn').addEventListener('click', async () => { await sb.auth.signOut(); });
+
+  // supabase ยิง SIGNED_IN ซ้ำได้เมื่อสลับแท็บกลับมา กัน init() ซ้ำ
+  // แสดงชื่อ-นามสกุลแทนอีเมล (ชื่อในบัญชี -> my_display_name() -> อีเมล) เอาเมาส์ชี้เพื่อดูอีเมล
+  const whoCache = {};
+  function showWho(session){
+    const uid = session.user.id, email = session.user.email || '';
+    const meta = session.user.user_metadata && session.user.user_metadata.full_name;
+    el('who-label').title = email;
+    el('who-label').textContent = whoCache[uid] || meta || email;
+    if (meta || uid in whoCache) return;
+    whoCache[uid] = '';
+    setTimeout(async () => {
+      try {
+        const { data } = await sb.rpc('my_display_name');
+        if (data) { whoCache[uid] = data; el('who-label').textContent = data; }
+      } catch (e) { /* ยังไม่ได้รัน approval-names.sql: แสดงอีเมลต่อไป */ }
+    }, 0);
+  }
+
+  let initializedFor = null;
+  sb.auth.onAuthStateChange((_event, session) => {
+    if (session) {
+      el('login-screen').style.display = 'none';
+      el('app').style.display = 'block';
+      showWho(session);
+      if (initializedFor !== session.user.id) {
+        initializedFor = session.user.id;
+        init(session);
+      }
+    } else {
+      initializedFor = null;
+      el('login-screen').style.display = 'flex';
+      el('app').style.display = 'none';
+    }
+  });
+
+
+
+  let isHr = false, group = 'employee', rows = [], usage = {}, editing = null, deleting = null;
+  const fmtT = (t) => String(t || '').slice(0, 5);
+
+  async function init(session){
+    const { data, error } = await sb.rpc('is_hr_admin');
+    isHr = !error && data === true;
+    el('role-chip').textContent = isHr ? 'ฝ่ายบุคคล' : 'ไม่มีสิทธิ์';
+    el('content').style.display = isHr ? '' : 'none';
+    el('denied').style.display = isHr ? 'none' : 'block';
+    if (error) el('denied-msg').textContent = 'ตรวจสิทธิ์ไม่สำเร็จ: ' + error.message;
+    if (isHr) load();
+  }
+
+  async function load(){
+    const { data, error } = await sb.from('shift_codes').select('*').order('sort_order');
+    if (error) { showBanner('โหลดรหัสกะไม่สำเร็จ: ' + error.message, true); return; }
+    rows = data || [];
+    const counts = await Promise.all(rows.map(async (r) => {
+      const { data: n } = await sb.rpc('shift_code_usage', { p_group: r.shift_group, p_code: r.shift_code });
+      return [r.shift_group + '|' + r.shift_code, Number(n) || 0];
+    }));
+    usage = Object.fromEntries(counts);
+    render();
+  }
+
+  function render(){
+    document.querySelectorAll('#grp-seg button').forEach((b) => b.classList.toggle('active', b.dataset.g === group));
+    const list = rows.filter((r) => r.shift_group === group);
+    el('tbody').innerHTML = list.length ? list.map((r) => {
+      const n = usage[r.shift_group + '|' + r.shift_code] || 0, k = escapeHtml(r.shift_group + '|' + r.shift_code);
+      return `<tr>
+        <td class="nowrap">${r.sort_order}</td>
+        <td><span class="code-cell">${escapeHtml(r.shift_code)}</span></td>
+        <td class="nowrap">${fmtT(r.time_start)} – ${fmtT(r.time_end)}</td>
+        <td>${escapeHtml(r.off_code_monthly)}</td><td>${escapeHtml(r.off_code_daily || '-')}</td>
+        <td>${escapeHtml(r.short_name || '-')}</td>
+        <td class="used">${n ? n.toLocaleString('th-TH') + ' ช่อง' : 'ยังไม่ได้ใช้'}</td>
+        <td><div class="row-actions"><button type="button" class="btn-ghost sm" data-edit="${k}">แก้ไข</button><button type="button" class="btn-danger" data-del="${k}">ลบ</button></div></td></tr>`;
+    }).join('') : '<tr><td colspan="8" class="empty-state">ยังไม่มีรหัสกะในกลุ่มนี้</td></tr>';
+  }
+  const find = (k) => rows.find((r) => r.shift_group + '|' + r.shift_code === k);
+
+  el('grp-seg').addEventListener('click', (e) => { const b = e.target.closest('button[data-g]'); if (b) { group = b.dataset.g; render(); } });
+  el('tbody').addEventListener('click', (e) => {
+    const ed = e.target.closest('[data-edit]'), dl = e.target.closest('[data-del]');
+    if (ed) openForm(find(ed.dataset.edit)); else if (dl) openDelete(find(dl.dataset.del));
+  });
+
+  // ---------- ฟอร์มเพิ่ม/แก้ไข ----------
+  function openForm(r){
+    editing = r || null;
+    el('fm-title').textContent = r ? 'แก้ไขรหัสกะ ' + r.shift_code : 'เพิ่มรหัสกะ';
+    el('f-group').value = r ? r.shift_group : group; el('f-group').disabled = !!r;
+    el('f-code').value = r ? r.shift_code : ''; el('f-code').disabled = !!r;
+    el('f-start').value = r ? fmtT(r.time_start) : ''; el('f-end').value = r ? fmtT(r.time_end) : '';
+    el('f-offm').value = r ? r.off_code_monthly : ''; el('f-offd').value = r ? (r.off_code_daily || '') : '';
+    el('f-short').value = r ? (r.short_name || '') : '';
+    const maxSort = rows.filter((x) => x.shift_group === group).reduce((m, x) => Math.max(m, x.sort_order), 0);
+    el('f-sort').value = r ? r.sort_order : maxSort + 1;
+    el('f-err').className = 'form-err'; el('form-modal').classList.add('open');
+    (r ? el('f-start') : el('f-code')).focus();
+  }
+  el('add-btn').addEventListener('click', () => openForm(null));
+  el('f-cancel').addEventListener('click', () => el('form-modal').classList.remove('open'));
+  el('f-save').addEventListener('click', async () => {
+    const err = (m) => { el('f-err').textContent = m; el('f-err').className = 'form-err show'; };
+    const rec = {
+      shift_group: el('f-group').value, shift_code: el('f-code').value.trim(),
+      time_start: el('f-start').value, time_end: el('f-end').value,
+      off_code_monthly: el('f-offm').value.trim(), off_code_daily: el('f-offd').value.trim() || null,
+      short_name: el('f-short').value.trim() || null, sort_order: parseInt(el('f-sort').value, 10)
+    };
+    if (!rec.shift_code) return err('กรุณากรอกรหัสกะ');
+    if (!rec.time_start || !rec.time_end) return err('กรุณากรอกเวลาเริ่มและเวลาเลิก');
+    if (rec.time_start === rec.time_end) return err('เวลาเริ่มและเวลาเลิกต้องไม่เท่ากัน');
+    if (!rec.off_code_monthly) return err('กรุณากรอกรหัสวันหยุด (รายเดือน)');
+    if (!Number.isInteger(rec.sort_order) || rec.sort_order < 0) return err('ลำดับแสดงต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป');
+    if (!editing && rows.some((r) => r.shift_group === rec.shift_group && r.shift_code.toLowerCase() === rec.shift_code.toLowerCase())) return err('มีรหัสกะนี้ในกลุ่มนี้แล้ว');
+    el('f-save').disabled = true;
+    try {
+      let res;
+      if (editing) {
+        const { shift_group, shift_code, ...upd } = rec;
+        res = await sb.from('shift_codes').update(upd).eq('shift_group', editing.shift_group).eq('shift_code', editing.shift_code);
+      } else res = await sb.from('shift_codes').insert(rec);
+      if (res.error) return err(res.error.message);
+      el('form-modal').classList.remove('open');
+      if (!editing) group = rec.shift_group;
+      showBanner(editing ? 'บันทึกการแก้ไขแล้ว' : 'เพิ่มรหัสกะแล้ว');
+      await load();
+    } finally { el('f-save').disabled = false; }
+  });
+
+  // ---------- ลบ ----------
+  function openDelete(r){
+    deleting = r;
+    const n = usage[r.shift_group + '|' + r.shift_code] || 0;
+    el('del-text').textContent = n
+      ? `รหัสกะ ${r.shift_code} ยังมีการลงตารางกะอยู่ ${n.toLocaleString('th-TH')} ช่อง จึงลบไม่ได้`
+      : `ลบรหัสกะ ${r.shift_code} (${fmtT(r.time_start)} – ${fmtT(r.time_end)}) ออกจากกลุ่ม${r.shift_group === 'supervisor' ? 'หัวหน้างาน' : 'พนักงาน'}?`;
+    el('d-yes').style.display = n ? 'none' : ''; el('d-err').className = 'form-err';
+    el('del-modal').classList.add('open');
+  }
+  el('d-cancel').addEventListener('click', () => el('del-modal').classList.remove('open'));
+  el('d-yes').addEventListener('click', async () => {
+    el('d-yes').disabled = true;
+    try {
+      const { error } = await sb.from('shift_codes').delete().eq('shift_group', deleting.shift_group).eq('shift_code', deleting.shift_code);
+      if (error) { el('d-err').textContent = error.message; el('d-err').className = 'form-err show'; return; }
+      el('del-modal').classList.remove('open'); showBanner('ลบรหัสกะแล้ว'); await load();
+    } finally { el('d-yes').disabled = false; }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.open').forEach((m) => m.classList.remove('open')); });
+</script>
+</body>
+</html>
