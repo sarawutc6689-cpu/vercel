@@ -83,6 +83,25 @@
   td.cell.saved{background:var(--ok-soft);}
   td.cell.ro{font-weight:600;}
   td.cell .was{display:block; font-size:11px; color:var(--ink-soft); font-weight:400;}
+  .addbox{margin-top:16px; border:1px solid var(--line); border-radius:12px; padding:16px; background:#FAFDFF;}
+  .addbox h3{font-size:15px; margin-bottom:10px;}
+  .addgrid{display:grid; grid-template-columns:minmax(150px,220px) 1fr; gap:14px; align-items:start;}
+  @media (max-width:720px){.addgrid{grid-template-columns:1fr;}}
+  .emp-info{margin-top:8px; font-size:14px;} .emp-info b{font-size:15px;}
+  .emp-info.err{color:var(--danger);}
+  .days{display:grid; grid-template-columns:repeat(7,minmax(86px,1fr)); gap:6px; margin-top:6px; overflow-x:auto;}
+  .day{border:1px solid var(--line); border-radius:10px; padding:7px 6px; text-align:center; font-size:12.5px; cursor:pointer; background:#fff; user-select:none;}
+  .day input{display:block; margin:0 auto 4px;}
+  .day .c{display:block; font-weight:700; font-size:13px; margin-top:2px;}
+  .day .o{display:block; color:var(--ink-soft); font-size:11px;}
+  .day.on{border-color:var(--accent); background:var(--accent-soft);}
+  .day.sunday{color:var(--sun-fg);} .day.company{color:var(--com-fg);} .day.special75{color:var(--spe-fg);}
+  .newrow{display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-top:14px;}
+  .newrow select{font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; min-width:240px;}
+  table.pend{width:100%; border-collapse:collapse; font-size:13.5px; margin-top:12px;}
+  table.pend th, table.pend td{padding:7px 8px; border-bottom:1px solid var(--line); text-align:left;}
+  table.pend th{color:var(--ink-soft); font-weight:600; font-size:12.5px;}
+  table.pend .x{font:inherit; font-size:12.5px; color:var(--danger); background:none; border:0; cursor:pointer;}
   .legend{display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--ink-soft); margin-top:10px;}
   .legend i{display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-2px;}
   table.chg{width:100%; border-collapse:collapse; font-size:13.5px; margin-top:10px;}
@@ -146,7 +165,30 @@
       <span class="sp"></span>
       <button type="button" class="btn btn-danger" id="btn-cancel">ยกเลิกการแก้ไข</button>
     </div>
-    <div class="tbl-wrap"><table class="sched" id="grid"></table></div>
+    <div class="addbox hide" id="addbox">
+      <h3>เพิ่มรายการเปลี่ยนกะ</h3>
+      <div class="addgrid">
+        <div>
+          <label class="lbl" for="f-code">รหัสพนักงานที่ต้องการเปลี่ยนกะ</label>
+          <input id="f-code" type="text" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="กรอกรหัสพนักงาน">
+          <div class="emp-info" id="f-info"></div>
+        </div>
+        <div id="f-daywrap" class="hide">
+          <label class="lbl">เลือกวันที่ต้องการเปลี่ยน (ตัวหนาคือกะที่ธุรการลงไว้)</label>
+          <div class="days" id="f-days"></div>
+          <div class="newrow">
+            <div><label class="lbl" for="f-new">เปลี่ยนเป็นกะ</label><select id="f-new"></select></div>
+            <button type="button" class="btn btn-primary" id="f-add">เพิ่มรายการ</button>
+          </div>
+        </div>
+      </div>
+      <div id="pend-wrap" class="hide">
+        <h3 style="margin-top:18px;">รายการที่ยังไม่ได้บันทึก</h3>
+        <table class="pend" id="pend"></table>
+      </div>
+    </div>
+    <h3 style="margin-top:18px; font-size:15px;">ตารางกะสัปดาห์นี้ (ตามที่บันทึกไว้)</h3>
+    <div class="tbl-wrap" style="margin-top:8px;"><table class="sched" id="grid"></table></div>
     <div class="legend" id="legend"></div>
   </section>
 
@@ -295,7 +337,7 @@
       none: 'สัปดาห์นี้ยังไม่ได้ส่งขออนุมัติ ธุรการเป็นผู้จัดทำตารางกะ แก้ไขได้หลังผู้จัดการอนุมัติแล้วเท่านั้น',
       rejected: 'สัปดาห์นี้ถูกส่งกลับให้ธุรการแก้ไข แก้ไขได้หลังผู้จัดการอนุมัติแล้วเท่านั้น',
       approved: 'ผู้จัดการอนุมัติแล้ว ถ้าต้องการเปลี่ยนกะ กด "เปิดแก้ไข" แล้วเลือกกะใหม่ ตารางกะจะเปลี่ยนทันทีที่กดบันทึก จากนั้นส่งให้ธุรการรับทราบและผู้จัดการอนุมัติอีกครั้ง',
-      revising: 'เลือกกะใหม่ในช่องที่ต้องการเปลี่ยน (ช่องสีเหลืองคือที่ยังไม่ได้บันทึก) แล้วกด "บันทึก" เมื่อเสร็จให้กด "ส่งให้ธุรการรับทราบ"',
+      revising: 'กรอกรหัสพนักงาน เลือกวันที่และกะใหม่ แล้วกด "เพิ่มรายการ" ทำซ้ำจนครบ จากนั้นกด "บันทึก" และกด "ส่งให้ธุรการรับทราบ" (ธุรการรับทราบแล้วส่งต่อผู้จัดการอนุมัติ)',
       revised: 'ส่งให้ธุรการแล้ว รอธุรการกดรับทราบ จากนั้นจะส่งต่อให้ผู้จัดการอนุมัติ ระหว่างนี้แก้ไขเพิ่มไม่ได้',
       submitted: a && a.is_revision ? 'ธุรการรับทราบแล้ว รอผู้จัดการอนุมัติการแก้ไข' : 'สัปดาห์นี้อยู่ระหว่างรอผู้จัดการอนุมัติ'
     }[st];
@@ -319,47 +361,85 @@
     }
   }
 
+  // กะเดิมที่ธุรการลงไว้ = กะก่อนรอบแก้ไขนี้ (แถวแรกของช่องนั้นในประวัติ) ถ้ายังไม่เคยแก้ใช้กะปัจจุบัน
+  function origOf(key) {
+    const [c, d] = key.split('|');
+    const first = (view.changes || []).find((x) => x.employee_code === c && x.work_date === d);
+    return first ? (first.old || '') : ((view.shifts || {})[key] || '');
+  }
   function renderGrid() {
     const dates = Array.from({ length: 7 }, (_, i) => addDays(week, i));
-    const ed = isEditing();
-    const orig = view.shifts || {};
+    const shifts = view.shifts || {};
     const touched = new Set((view.changes || []).map((c) => c.employee_code + '|' + c.work_date));
     const head = dates.map((d) => {
       const t = dayInfo(d);
       return `<th class="${t}" title="${esc(holName(d) || (t ? HOL[t] : ''))}">${DOW[parseISO(d).getUTCDay()]}<br>${parseISO(d).getUTCDate()}${t ? `<span class="tag">${HOL[t]}</span>` : ''}</th>`;
     }).join('');
     const body = (view.employees || []).map((e) => {
-      const opts = codesFor(e.group);
       const cells = dates.map((d) => {
-        const key = e.code + '|' + d, cur = orig[key] || '';
-        if (!ed) return `<td class="cell ro ${touched.has(key) ? 'saved' : ''}">${esc(cur || '·')}</td>`;
-        const val = edits.has(key) ? edits.get(key) : cur;
-        const known = opts.some((o) => o.code === val);
-        const sel = `<select data-key="${esc(key)}" aria-label="${esc(e.name + ' ' + fmtShort(d))}">` +
-          (cur === '' && !edits.has(key) ? '<option value="" selected>เลือกกะ</option>' : '') +
-          (val && !known ? `<option value="${esc(val)}" selected>${esc(val)}</option>` : '') +
-          opts.map((o) => `<option value="${esc(o.code)}"${o.code === val ? ' selected' : ''}>${esc(o.code)}  ${esc(o.start)}-${esc(o.end)}</option>`).join('') + '</select>';
-        const changed = edits.has(key);
-        return `<td class="cell ${changed ? 'changed' : (touched.has(key) ? 'saved' : '')}">${sel}${changed && cur ? `<span class="was">เดิม ${esc(cur)}</span>` : ''}</td>`;
+        const key = e.code + '|' + d;
+        return `<td class="cell ro ${touched.has(key) ? 'saved' : ''}">${esc(shifts[key] || '·')}${touched.has(key) && origOf(key) !== shifts[key] ? `<span class="was">เดิม ${esc(origOf(key) || '-')}</span>` : ''}</td>`;
       }).join('');
       return `<tr><td class="nm">${esc(e.name)}<small>${esc(e.code)} · ${esc(e.position || '')}${e.work_type ? ' · ' + esc(e.work_type) : ''}</small></td>${cells}</tr>`;
     }).join('');
     $('grid').innerHTML = `<thead><tr><th class="nm">พนักงาน</th>${head}</tr></thead><tbody>${body || '<tr><td colspan="8" class="muted">ไม่พบพนักงานในแผนกนี้ (สถานที่ปฏิบัติงาน = โรงงาน)</td></tr>'}</tbody>`;
-    $('legend').innerHTML = ed
-      ? '<span><i style="background:var(--warn-soft);border:1px solid var(--warn)"></i>ยังไม่ได้บันทึก</span><span><i style="background:var(--ok-soft)"></i>บันทึกแล้วในรอบนี้</span>'
-      : '<span><i style="background:var(--ok-soft)"></i>ช่องที่เปลี่ยนในรอบแก้ไขนี้</span>';
+    $('legend').innerHTML = '<span><i style="background:var(--ok-soft)"></i>ช่องที่เปลี่ยนในรอบแก้ไขนี้</span>';
+    renderForm();
   }
 
-  $('grid').addEventListener('change', (e) => {
-    const s = e.target.closest('select[data-key]'); if (!s) return;
-    const key = s.dataset.key, orig = (view.shifts || {})[key] || '';
-    if (s.value === orig || s.value === '') edits.delete(key); else edits.set(key, s.value);
-    renderGridKeepScroll(); updateSave();
-  });
-  function renderGridKeepScroll() {
-    const w = document.querySelector('.tbl-wrap'), x = w.scrollLeft, y = window.scrollY;
-    renderGrid(); w.scrollLeft = x; window.scrollTo({ top: y });
+  // ---------- ฟอร์มเพิ่มรายการเปลี่ยนกะ ----------
+  let selEmp = null, picked = new Set();
+  const findEmp = (code) => (view.employees || []).find((e) => e.code.toLowerCase() === code.trim().toLowerCase()) || null;
+  function renderForm() {
+    const ed = isEditing();
+    $('addbox').classList.toggle('hide', !ed);
+    if (!ed) return;
+    if (selEmp && !findEmp(selEmp.code)) selEmp = null;
+    const info = $('f-info'), code = $('f-code').value.trim();
+    info.className = 'emp-info';
+    if (!code) { selEmp = null; info.textContent = ''; }
+    else if (!selEmp) { info.textContent = 'ไม่พบรหัสนี้ในแผนกของคุณ (ต้องเป็นพนักงานโรงงานที่ยังทำงานอยู่)'; info.classList.add('err'); }
+    else info.innerHTML = `<b>${esc(selEmp.name)}</b><br><span class="muted">${esc(selEmp.position || '')}${selEmp.work_type ? ' · ' + esc(selEmp.work_type) : ''}</span>`;
+    $('f-daywrap').classList.toggle('hide', !selEmp);
+    if (selEmp) {
+      const shifts = view.shifts || {};
+      $('f-days').innerHTML = Array.from({ length: 7 }, (_, i) => addDays(week, i)).map((d) => {
+        const key = selEmp.code + '|' + d, o = origOf(key), cur = shifts[key] || '', t = dayInfo(d);
+        const pend = edits.get(key);
+        return `<label class="day ${t} ${picked.has(d) ? 'on' : ''}"><input type="checkbox" data-d="${d}"${picked.has(d) ? ' checked' : ''}>
+          ${DOW[parseISO(d).getUTCDay()]} ${parseISO(d).getUTCDate()}${t ? `<span class="o">${HOL[t]}</span>` : ''}
+          <span class="c">${esc(pend || cur || '·')}</span>${(pend && pend !== cur) || (cur !== o) ? `<span class="o">เดิม ${esc(o || '-')}</span>` : ''}</label>`;
+      }).join('');
+      const sel = $('f-new'), prev = sel.value;
+      sel.innerHTML = '<option value="">เลือกกะใหม่</option>' + codesFor(selEmp.group).map((o) => `<option value="${esc(o.code)}">${esc(o.code)}  ${esc(o.start)}-${esc(o.end)}</option>`).join('');
+      if (prev && [...sel.options].some((o) => o.value === prev)) sel.value = prev;
+    }
+    const nm = new Map((view.employees || []).map((e) => [e.code, e.name]));
+    $('pend-wrap').classList.toggle('hide', !edits.size);
+    $('pend').innerHTML = '<thead><tr><th>วันที่</th><th>พนักงาน</th><th>กะที่บันทึกอยู่</th><th>เปลี่ยนเป็น</th><th></th></tr></thead><tbody>' +
+      [...edits].map(([k, v]) => { const [c, d] = k.split('|'); return `<tr><td>${esc(fmtLong(d))}</td><td>${esc(c)} ${esc(nm.get(c) || '')}</td><td>${esc((view.shifts || {})[k] || '-')}</td><td><b>${esc(v)}</b></td><td><button type="button" class="x" data-rm="${esc(k)}">ลบ</button></td></tr>`; }).join('') + '</tbody>';
   }
+  $('f-code').addEventListener('input', () => { selEmp = findEmp($('f-code').value); picked = new Set(); renderForm(); });
+  $('f-days').addEventListener('change', (e) => {
+    const c = e.target.closest('input[data-d]'); if (!c) return;
+    if (c.checked) picked.add(c.dataset.d); else picked.delete(c.dataset.d);
+    renderForm();
+  });
+  $('f-add').addEventListener('click', () => {
+    const nw = $('f-new').value;
+    if (!selEmp) return;
+    if (!picked.size) { showMsg('m-msg', 'เลือกวันที่ต้องการเปลี่ยนอย่างน้อย 1 วัน'); return; }
+    if (!nw) { showMsg('m-msg', 'เลือกกะใหม่ที่ต้องการเปลี่ยนเป็น'); return; }
+    const shifts = view.shifts || {};
+    picked.forEach((d) => { const k = selEmp.code + '|' + d; if (shifts[k] === nw) edits.delete(k); else edits.set(k, nw); });
+    showMsg('m-msg', `เพิ่มรายการของ ${selEmp.name} แล้ว อย่าลืมกด "บันทึก" ก่อนส่ง`, 'ok');
+    $('f-code').value = ''; $('f-new').value = ''; selEmp = null; picked = new Set();
+    renderForm(); updateSave(); $('f-code').focus();
+  });
+  $('pend').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-rm]'); if (!b) return;
+    edits.delete(b.dataset.rm); renderForm(); updateSave();
+  });
   function updateSave() {
     $('btn-save').textContent = edits.size ? `บันทึกการเปลี่ยนแปลง (${edits.size})` : 'บันทึกการเปลี่ยนแปลง';
     $('btn-save').disabled = busy || !edits.size;
@@ -369,7 +449,7 @@
   async function gotoWeek(w) {
     if (busy) return;
     if (edits.size && !(await askConfirm('เปลี่ยนสัปดาห์', 'มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก ถ้าไปต่อจะถูกทิ้ง', 'ไปต่อ'))) return;
-    edits = new Map(); week = w; showMsg('m-msg', ''); loadWeek();
+    edits = new Map(); picked = new Set(); week = w; showMsg('m-msg', ''); loadWeek();
   }
   $('wk-prev').addEventListener('click', () => gotoWeek(addDays(week, -7)));
   $('wk-next').addEventListener('click', () => gotoWeek(addDays(week, 7)));
