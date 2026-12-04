@@ -177,6 +177,8 @@
   .badge.s-submitted{background:var(--warn-soft); color:var(--warn);}
   .badge.s-approved{background:var(--ok-soft); color:var(--ok);}
   .badge.s-rejected{background:var(--danger-soft); color:var(--danger);}
+  .badge.s-revising{background:var(--warn-soft); color:var(--warn);}
+  .badge.s-revised{background:var(--accent-soft); color:var(--accent-dark);}
   .gapnote{
     margin-top:12px; padding:10px 14px; border-radius:10px; font-size:13px;
     background:var(--warn-soft); color:var(--warn); border:1px solid #F2DEB8;
@@ -192,6 +194,7 @@
   .inbox-item .s{font-size:12px; color:var(--ink-soft);}
   .inbox-item.submitted{border-left:4px solid var(--warn);}
   .inbox-item.rejected{border-left:4px solid var(--danger);}
+  .inbox-item.revised{border-left:4px solid var(--accent);}
 
   /* ---------- ฟอร์มตารางกะ (ตามไฟล์ตัวอย่าง) ---------- */
   .paper-scroll{overflow-x:auto;}
@@ -424,9 +427,11 @@
           </div>
           <div class="st-actions">
             <button type="button" class="btn btn-primary" id="btn-submit" style="display:none;">ส่งขออนุมัติ</button>
+            <button type="button" class="btn btn-primary" id="btn-ack" style="display:none;">รับทราบการแก้ไข</button>
             <button type="button" class="btn btn-ok" id="btn-approve" style="display:none;">อนุมัติ</button>
             <button type="button" class="btn btn-danger" id="btn-reject" style="display:none;">ส่งกลับแก้ไข</button>
             <button type="button" class="btn btn-danger" id="btn-reopen" style="display:none;">ยกเลิกการอนุมัติ</button>
+            <button type="button" class="btn btn-danger" id="btn-revcancel" style="display:none;">ยกเลิกรอบแก้ไข</button>
             <button type="button" class="btn-ghost btn-pdf" id="btn-print">ส่งออก PDF</button>
           </div>
         </div>
@@ -645,9 +650,13 @@
     none:      { label: 'ยังไม่ส่งขออนุมัติ', cls: 's-none' },
     submitted: { label: 'รออนุมัติ',          cls: 's-submitted' },
     approved:  { label: 'อนุมัติแล้ว',         cls: 's-approved' },
-    rejected:  { label: 'ส่งกลับแก้ไข',        cls: 's-rejected' }
+    rejected:  { label: 'ส่งกลับแก้ไข',        cls: 's-rejected' },
+    revising:  { label: 'หัวหน้างานกำลังแก้ไข', cls: 's-revising' },
+    revised:   { label: 'รอธุรการรับทราบ',      cls: 's-revised' }
   };
-  const ACTION_LABEL = { submit: 'ส่งขออนุมัติ', approve: 'อนุมัติ', reject: 'ส่งกลับแก้ไข', reopen: 'ยกเลิกการอนุมัติ' };
+  // รอบแก้ไขหลังอนุมัติ: ป้ายสถานะ "รออนุมัติ" บอกว่าเป็นการแก้ไข
+  const statusInfo = (a) => (a && a.status === 'submitted' && a.is_revision) ? { label: 'รออนุมัติ (แก้ไขหลังอนุมัติ)', cls: 's-submitted' } : STATUS[a ? a.status : 'none'];
+  const ACTION_LABEL = { submit: 'ส่งขออนุมัติ', approve: 'อนุมัติ', reject: 'ส่งกลับแก้ไข', reopen: 'ยกเลิกการอนุมัติ' , rev_start: 'หัวหน้างานเปิดแก้ไข', rev_submit: 'หัวหน้างานส่งให้ธุรการรับทราบ', rev_cancel: 'หัวหน้างานยกเลิกการแก้ไข', ack: 'ธุรการรับทราบการแก้ไข' };
 
   let role = {}, employees = [], hiddenCount = 0, shiftCodes = [], deptList = [];
   let cur = { depts: [], week: '' };
@@ -953,7 +962,7 @@
       : `<div class="signed"></div><div class="when">${st === 'rejected' ? 'ส่งกลับแก้ไข' : ''}</div>`;
 
     return `<div class="paper-one">
-      <div class="paper-stat"><span class="${st}">${st === 'approved' ? 'อนุมัติแล้ว' : 'ฉบับร่าง · ' + STATUS[st].label}</span></div>
+      <div class="paper-stat"><span class="${st}">${st === 'approved' ? 'อนุมัติแล้ว' : 'ฉบับร่าง · ' + statusInfo(wd.approval).label}</span></div>
       <table class="form">
         <colgroup><col style="width:4%"><col style="width:7%"><col style="width:18%"><col style="width:14%">
           ${'<col style="width:7%">'.repeat(7)}<col style="width:8%"></colgroup>
@@ -988,13 +997,18 @@
   // รายการแผนกที่แต่ละปุ่มทำได้ (ในแผนกที่เลือก)
   const eligible = {
     submit: () => role.is_clerk ? weekDatas.filter(w => (!w.approval || w.approval.status === 'rejected') && w.emps.length > 0) : [],
+    ack: () => role.is_clerk ? weekDatas.filter(w => w.approval && w.approval.status === 'revised') : [],
     decide: () => (role.is_hr || role.is_approver) ? weekDatas.filter(w => w.approval && w.approval.status === 'submitted') : [],
+    revcancel: () => role.is_hr ? weekDatas.filter(w => w.approval && (w.approval.status === 'revising' || w.approval.status === 'revised')) : [],
     reopen: () => role.is_hr ? weekDatas.filter(w => w.approval && w.approval.status === 'approved') : []
   };
 
   function stDetail(w){
     const a = w.approval; if (!a) return w.emps.length ? '' : 'ไม่มีพนักงานในแผนกนี้';
     const sub = personOf(a.submitted_by_name, a.submitted_by), dec = personOf(a.decided_by_name, a.decided_by);
+    if (a.status === 'revising') return `หัวหน้างาน ${escapeHtml(a.revision_by_name || a.revision_by || '')} เปิดแก้ไขเมื่อ ${escapeHtml(fmtDT(a.revision_at))}` + (a.reject_reason ? ` · ผู้จัดการส่งกลับ: ${escapeHtml(a.reject_reason)}` : '');
+    if (a.status === 'revised') return `หัวหน้างาน ${escapeHtml(a.revision_by_name || a.revision_by || '')} แก้ไขแล้ว รอธุรการรับทราบ`;
+    if (a.status === 'submitted' && a.is_revision) return `ธุรการรับทราบโดย ${escapeHtml(personOf(a.ack_by_name, a.ack_by))} · ${escapeHtml(fmtDT(a.ack_at))} (แก้ไขโดยหัวหน้างาน ${escapeHtml(a.revision_by_name || a.revision_by || '')})`;
     if (a.status === 'submitted') return `ส่งโดย ${escapeHtml(sub)} · ${escapeHtml(fmtDT(a.submitted_at))}`;
     if (a.status === 'approved') return `อนุมัติโดย ${escapeHtml(dec)} · ${escapeHtml(fmtDT(a.decided_at))}`;
     return `ส่งกลับโดย ${escapeHtml(dec)} · ${escapeHtml(fmtDT(a.decided_at))} · เหตุผล: ${escapeHtml(a.reject_reason || '-')}`;
@@ -1003,16 +1017,18 @@
   function renderStatus(){
     el('statusbar').style.display = weekDatas.length ? '' : 'none';
     el('st-list').innerHTML = weekDatas.map(w => {
-      const st = w.approval ? w.approval.status : 'none', S = STATUS[st];
+      const S = statusInfo(w.approval);
       return `<div class="st-row"><span class="st-dept">${escapeHtml(deptNameOf(w.dept))}</span>
         <span class="badge ${S.cls}">${S.label}</span><span class="st-detail">${stDetail(w)}</span></div>`;
     }).join('');
 
     const setBtn = (id, base, n) => { const b = el(id); b.style.display = n ? '' : 'none'; b.textContent = n > 1 ? `${base} (${n} แผนก)` : base; };
     setBtn('btn-submit', 'ส่งขออนุมัติ', eligible.submit().length);
+    setBtn('btn-ack', 'รับทราบการแก้ไข', eligible.ack().length);
     setBtn('btn-approve', 'อนุมัติ', eligible.decide().length);
     setBtn('btn-reject', 'ส่งกลับแก้ไข', eligible.decide().length);
     setBtn('btn-reopen', 'ยกเลิกการอนุมัติ', eligible.reopen().length);
+    setBtn('btn-revcancel', 'ยกเลิกรอบแก้ไข', eligible.revcancel().length);
 
     const open = weekDatas.filter(w => !w.approval || w.approval.status !== 'approved');
     const g = gapStats(open), gn = el('gapnote');
@@ -1034,15 +1050,15 @@
   // ---------------- งานที่ต้องดำเนินการ ----------------
   async function loadInbox(){
     const { data, error } = await sb.from('shift_approvals')
-      .select('department_code, week_start, status, submitted_at, decided_at, reject_reason')
-      .in('status', ['submitted', 'rejected']).gte('week_start', addDays(todayISO(), -56)).order('week_start');
+      .select('department_code, week_start, status, is_revision, revision_by_name, submitted_at, decided_at, reject_reason')
+      .in('status', ['submitted', 'rejected', 'revised']).gte('week_start', addDays(todayISO(), -56)).order('week_start');
     if (error) { el('inbox').innerHTML = ''; el('inbox-note').textContent = 'โหลดรายการไม่สำเร็จ: ' + error.message; return; }
-    const items = data.filter(r => (r.status === 'submitted' && (role.is_hr || role.is_approver)) || (r.status === 'rejected' && role.is_clerk));
-    el('inbox-note').textContent = (role.is_hr || role.is_approver ? 'รออนุมัติ' : '') + (role.is_hr || role.is_approver ? (role.is_clerk ? ' / ' : '') : '') + (role.is_clerk ? 'ส่งกลับให้แก้ไข' : '');
+    const items = data.filter(r => (r.status === 'submitted' && (role.is_hr || role.is_approver)) || (r.status === 'rejected' && role.is_clerk) || (r.status === 'revised' && role.is_clerk));
+    el('inbox-note').textContent = (role.is_hr || role.is_approver ? 'รออนุมัติ' : '') + (role.is_hr || role.is_approver ? (role.is_clerk ? ' / ' : '') : '') + (role.is_clerk ? 'ส่งกลับให้แก้ไข / รอรับทราบการแก้ไข' : '');
     el('inbox').innerHTML = items.length
       ? items.map(r => `<button type="button" class="inbox-item ${r.status}" data-dept="${escapeHtml(r.department_code)}" data-week="${r.week_start}">
           <span class="t">${escapeHtml(deptNameOf(r.department_code))} · ${escapeHtml(weekText(r.week_start))}</span>
-          <span class="s">${r.status === 'submitted' ? 'รออนุมัติ · ส่งเมื่อ ' + escapeHtml(fmtDT(r.submitted_at)) : 'ส่งกลับแก้ไข · ' + escapeHtml(r.reject_reason || '')}</span></button>`).join('')
+          <span class="s">${r.status === 'submitted' ? (r.is_revision ? 'รออนุมัติ (แก้ไขหลังอนุมัติ) · ' : 'รออนุมัติ · ส่งเมื่อ ') + escapeHtml(fmtDT(r.submitted_at)) : r.status === 'revised' ? 'รอรับทราบการแก้ไข · โดยหัวหน้างาน ' + escapeHtml(r.revision_by_name || '') : 'ส่งกลับแก้ไข · ' + escapeHtml(r.reject_reason || '')}</span></button>`).join('')
       : '<span class="sub-note">ไม่มีรายการที่ต้องดำเนินการ</span>';
   }
   el('inbox').addEventListener('click', (e) => {
@@ -1055,7 +1071,7 @@
   // ---------------- การดำเนินการ (ทำพร้อมกันทุกแผนกที่เลือกและทำได้) ----------------
   function setBusy(on){
     busy = on;
-    ['btn-submit', 'btn-approve', 'btn-reject', 'btn-reopen', 'reason-ok'].forEach(id => { el(id).disabled = on; });
+    ['btn-submit', 'btn-ack', 'btn-approve', 'btn-reject', 'btn-reopen', 'btn-revcancel', 'reason-ok'].forEach(id => { el(id).disabled = on; });
   }
   async function run(fn){
     if (busy) return;
@@ -1087,9 +1103,22 @@
     report('ส่งขออนุมัติ', await bulk(list, w => sb.rpc('submit_shift_approval', { p_dept: w.dept, p_week: cur.week })));
     await refreshAll();
   }));
+  el('btn-revcancel').addEventListener('click', () => run(async () => {
+    const list = eligible.revcancel(); if (!list.length) return;
+    if (!confirm(`ยกเลิกรอบแก้ไข ${targetText(list)}?${namesText(list)}\n\nตารางกะที่หัวหน้างานแก้ไขในรอบนี้จะถูกคืนเป็นกะเดิม และสัปดาห์นี้กลับเป็น "อนุมัติแล้ว"`)) return;
+    report('ยกเลิกรอบแก้ไข', await bulk(list, w => sb.rpc('hr_cancel_shift_revision', { p_dept: w.dept, p_week: cur.week, p_note: null })));
+    await refreshAll();
+  }));
+  el('btn-ack').addEventListener('click', () => run(async () => {
+    const list = eligible.ack(); if (!list.length) return;
+    if (!confirm(`รับทราบการแก้ไขตารางกะ ${targetText(list)}?${namesText(list)}\n\nหัวหน้างานแก้ไขตารางกะแล้ว เมื่อกดรับทราบ ระบบจะส่งต่อให้ผู้จัดการอนุมัติ`)) return;
+    report('รับทราบ', await bulk(list, w => sb.rpc('ack_shift_revision', { p_dept: w.dept, p_week: cur.week })));
+    await refreshAll();
+  }));
   el('btn-approve').addEventListener('click', () => run(async () => {
     const list = eligible.decide(); if (!list.length) return;
-    if (!confirm(`อนุมัติ ${targetText(list)}?${namesText(list)}`)) return;
+    const revHint = list.some(w => w.approval && w.approval.is_revision) ? '\n\nรายการนี้เป็นการแก้ไขตารางกะหลังอนุมัติ (ตารางกะถูกเปลี่ยนไปแล้วตามที่หัวหน้างานบันทึก)' : '';
+    if (!confirm(`อนุมัติ ${targetText(list)}?${namesText(list)}${revHint}`)) return;
     report('อนุมัติ', await bulk(list, w => sb.rpc('decide_shift_approval', { p_dept: w.dept, p_week: cur.week, p_approve: true, p_note: null })));
     await refreshAll();
   }));
@@ -1100,7 +1129,9 @@
     if (!reasonList.length) return;
     el('reason-title').textContent = mode === 'reject' ? 'ส่งกลับแก้ไข' : 'ยกเลิกการอนุมัติ';
     el('reason-sub').textContent = targetText(reasonList) + (mode === 'reject'
-      ? ' · ธุรการจะแก้ไขตารางกะได้อีกครั้ง แล้วส่งขออนุมัติใหม่'
+      ? (reasonList.every(w => w.approval && w.approval.is_revision)
+          ? ' · หัวหน้างานจะแก้ไขตารางกะได้อีกครั้ง แล้วส่งให้ธุรการรับทราบและผู้จัดการอนุมัติใหม่ (ตารางกะคงตามที่แก้ไว้จนกว่าจะแก้อีก)'
+          : ' · ธุรการจะแก้ไขตารางกะได้อีกครั้ง แล้วส่งขออนุมัติใหม่')
       : ' · ตารางกะจะถูกปลดล็อกให้ธุรการแก้ไข');
     el('reason-text').value = '';
     el('reason-error').classList.remove('show');
