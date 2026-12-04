@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>รับของฝาก | AMS-CS</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="stylesheet" href="common.css">
+<style>
+.item{display:grid;grid-template-columns:1fr 70px 80px 34px;gap:8px;margin-bottom:8px}
+.item button{border:1px solid var(--line);background:#fff;border-radius:10px;cursor:pointer;color:var(--err);font-size:18px}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.photos div{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line)}
+.photos img{width:100%;height:100%;object-fit:cover}
+.photos button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:#000a;color:#fff;cursor:pointer}
+#sig{width:100%;height:170px;border:2px dashed #ef9a9a;border-radius:10px;background:#fafafa;touch-action:none;display:block}
+.job{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.job:last-child{border:0}
+.job img{width:56px;height:56px;border-radius:8px;object-fit:cover;background:var(--line)}
+.job .no{font-weight:700}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:20px;z-index:60}
+.modal.show{display:flex}
+.modal .box{background:#fff;border-radius:16px;padding:28px 22px;max-width:360px;width:100%;text-align:center}
+.modal .big{font-size:22px;font-weight:700;color:var(--red);margin:8px 0 18px;word-break:break-all}
+.modal .btn+.btn{margin-top:8px}
+#slip{display:none}
+@media print{body>*:not(#slip){display:none!important}#slip{display:block;color:#000;background:#fff;font-size:14px;padding:8mm}
+#slip table{border-collapse:collapse;width:100%}#slip td,#slip th{border:1px solid #000;padding:4px 8px;text-align:left}
+#slip h2{margin:0 0 8px}#slip .sig img{height:70px}}
+</style>
+</head>
+<body>
+<div id="hdr"></div>
+<div class="wrap">
+
+  <div class="card"><h2>ผู้รับของ</h2><div class="body">
+    <label for="emp">พนักงาน</label><input id="emp" readonly>
+    <div class="row2">
+      <div><label for="empDept">แผนก</label><input id="empDept" readonly></div>
+      <div><label for="empPos">ตำแหน่ง</label><input id="empPos" readonly></div>
+    </div>
+  </div></div>
+
+  <div class="card"><h2>ลูกค้า</h2><div class="body">
+    <label for="cust">ชื่อลูกค้า <span class="req">*</span></label>
+    <input id="cust" autocomplete="off" placeholder="กรอกชื่อหรือรหัสลูกค้า">
+  </div></div>
+
+  <div class="card"><h2>รายการสินค้า</h2><div class="body">
+    <div id="items"></div>
+    <button class="btn ghost sm" id="addItem" type="button">+ เพิ่มรายการ</button>
+  </div></div>
+
+  <div class="card"><h2>การจัดส่งและประเภท</h2><div class="body">
+    <label for="dept">แผนกที่จัดส่ง <span class="req">*</span></label>
+    <select id="dept"><option value="">-- เลือกแผนก --</option></select>
+    <label for="type">ประเภท <span class="req">*</span></label>
+    <select id="type"><option value="">-- เลือกประเภท --</option></select>
+    <label for="remark">หมายเหตุ</label>
+    <textarea id="remark" rows="2" placeholder="ถ้ามี"></textarea>
+  </div></div>
+
+  <div class="card"><h2>รูปสินค้า (สูงสุด 6 รูป)</h2><div class="body">
+    <input id="file" type="file" accept="image/*" multiple style="display:none">
+    <button class="btn ghost sm" id="pick" type="button">ถ่ายรูป / เลือกรูป</button>
+    <div class="photos" id="photos"></div>
+  </div></div>
+
+  <div class="card"><h2>ลายเซ็นผู้รับของ</h2><div class="body">
+    <canvas id="sig"></canvas>
+    <button class="btn ghost sm" id="clearSig" type="button" style="margin-top:8px">ล้างลายเซ็น</button>
+  </div></div>
+
+  <button class="btn" id="save">บันทึกการรับของ</button>
+
+  <div class="card" style="margin-top:22px"><h2>รายการที่ฉันรับล่าสุด</h2><div class="body" id="recent"><span class="mute">กำลังโหลด...</span></div></div>
+</div>
+
+<div class="modal" id="done" role="dialog" aria-modal="true">
+  <div class="box">
+    <div class="badge">บันทึกสำเร็จ</div>
+    <div class="big" id="doneNo"></div>
+    <button class="btn" id="btnPrint">พิมพ์ใบรับฝาก / บันทึก PDF</button>
+    <button class="btn ghost" id="btnNew">รับของรายการใหม่</button>
+  </div>
+</div>
+<div id="slip"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="common.js"></script>
+<script>
+if (!requireLogin()) throw new Error('not logged in');
+const S = Auth.get();
+renderHeader('รับของฝากกลับโรงงาน');
+$('emp').value = `${S.emp_code} - ${S.name}`;
+$('empDept').value = [S.department, S.section].filter(Boolean).join(' / ');
+$('empPos').value = S.position || '';
+
+// ---------- รายการสินค้า ----------
+function addItem(v = {}) {
+  const d = document.createElement('div'); d.className = 'item';
+  d.innerHTML = `<input class="p" placeholder="ชื่อสินค้า" aria-label="ชื่อสินค้า">
+    <input class="q" type="number" min="1" value="1" aria-label="จำนวน">
+    <input class="u" placeholder="หน่วย" aria-label="หน่วย">
+    <button type="button" aria-label="ลบรายการ">×</button>`;
+  d.querySelector('button').onclick = () => { if (document.querySelectorAll('.item').length > 1) d.remove(); };
+  $('items').appendChild(d);
+}
+const getItems = () => [...document.querySelectorAll('.item')].map(d => ({
+  product: d.querySelector('.p').value.trim(), qty: d.querySelector('.q').value, unit: d.querySelector('.u').value.trim()
+})).filter(i => i.product);
+$('addItem').onclick = () => addItem();
+
+// ---------- รูป ----------
+let photos = [];  // [{blob, url}]
+$('pick').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  for (const f of [...e.target.files]) {
+    if (photos.length >= 6) { toast('แนบรูปได้สูงสุด 6 รูป', 'error'); break; }
+    try { const blob = await resizeImage(f); photos.push({ blob, url: URL.createObjectURL(blob) }); }
+    catch { toast('เปิดรูปบางรูปไม่ได้', 'error'); }
+  }
+  e.target.value = ''; renderPhotos();
+};
+function renderPhotos() {
+  $('photos').innerHTML = photos.map((p, i) => `<div><img src="${p.url}" alt="รูปที่ ${i + 1}"><button type="button" data-i="${i}" aria-label="ลบรูป">×</button></div>`).join('');
+}
+$('photos').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) { photos.splice(+b.dataset.i, 1); renderPhotos(); } };
+
+// ---------- ลายเซ็น ----------
+const pad = $('sig'), ctx = pad.getContext('2d'); let drawn = false, down = false;
+function fitPad() {
+  const r = pad.getBoundingClientRect(), k = window.devicePixelRatio || 1;
+  pad.width = r.width * k; pad.height = r.height * k; ctx.setTransform(k, 0, 0, k, 0, 0);
+  ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.strokeStyle = '#111'; drawn = false;
+}
+const xy = e => { const r = pad.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+pad.onpointerdown = e => { down = true; pad.setPointerCapture(e.pointerId); ctx.beginPath(); ctx.moveTo(...xy(e)); };
+pad.onpointermove = e => { if (!down) return; ctx.lineTo(...xy(e)); ctx.stroke(); drawn = true; };
+pad.onpointerup = pad.onpointercancel = () => down = false;
+$('clearSig').onclick = fitPad;
+
+// ---------- ข้อมูลอ้างอิง + รายการล่าสุด ----------
+async function loadLookups() {
+  try {
+    const l = await rpc('get_lookups');
+    l.departments.forEach(n => $('dept').add(new Option(n, n)));
+    l.types.forEach(n => $('type').add(new Option(n, n)));
+  } catch { toast('โหลดรายชื่อแผนก/ประเภทไม่สำเร็จ', 'error'); }
+}
+async function loadRecent() {
+  try {
+    const jobs = await rpc('my_jobs');
+    $('recent').innerHTML = jobs.length ? jobs.map(j => `<div class="job">
+      ${j.photos[0] ? `<a href="${fileUrl(j.photos[0])}" target="_blank" rel="noopener"><img src="${fileUrl(j.photos[0])}" alt="รูปสินค้า"></a>` : '<img alt="">'}
+      <div><div><span class="no">${esc(j.job_no)}</span> <span class="badge">${esc(j.type)}</span></div>
+      <div>${esc(j.customer_name)} · ${j.items.map(i => esc(i.product_name) + ' ×' + i.qty).join(', ')}</div>
+      <div class="mute">${fmtDate(j.created_at)}${j.department ? ' · ส่งแผนก ' + esc(j.department) : ''}</div></div></div>`).join('')
+      : '<span class="mute">ยังไม่มีรายการ กรอกฟอร์มด้านบนเพื่อบันทึกรายการแรก</span>';
+  } catch { $('recent').innerHTML = '<span class="mute">โหลดรายการไม่สำเร็จ</span>'; }
+}
+
+// ---------- บันทึก ----------
+let lastJob = null;
+$('save').onclick = async () => {
+  const cust = $('cust').value.trim(), items = getItems();
+  if (!cust) return toast('กรอกชื่อลูกค้า', 'error');
+  if (!items.length) return toast('เพิ่มรายการสินค้าอย่างน้อย 1 รายการ', 'error');
+  if (!$('dept').value) return toast('เลือกแผนกที่จัดส่ง', 'error');
+  if (!$('type').value) return toast('เลือกประเภท', 'error');
+
+  $('save').disabled = true; $('save').textContent = 'กำลังบันทึก...';
+  try {
+    const batch = crypto.randomUUID(), paths = [];
+    for (let i = 0; i < photos.length; i++) {
+      $('save').textContent = `กำลังอัปโหลดรูป ${i + 1}/${photos.length}...`;
+      paths.push(await uploadFile(`photos/${batch}/${i + 1}.jpg`, photos[i].blob, 'image/jpeg'));
+    }
+    let sigPath = null;
+    if (drawn) {
+      const blob = await new Promise(r => pad.toBlob(r, 'image/png'));
+      sigPath = await uploadFile(`signatures/${batch}.png`, blob, 'image/png');
+    }
+    $('save').textContent = 'กำลังบันทึกข้อมูล...';
+    const job = await rpc('create_job', { p_customer: cust, p_department: $('dept').value, p_type: $('type').value,
+      p_remark: $('remark').value, p_items: items, p_photos: paths, p_signature: sigPath });
+    lastJob = { ...job, items, sigPath };
+    $('doneNo').textContent = job.job_no; $('done').classList.add('show');
+    loadRecent();
+  } catch (e) {
+    toast('บันทึกไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่ (ข้อมูลที่กรอกยังอยู่)', 'error');
+  } finally {
+    $('save').disabled = false; $('save').textContent = 'บันทึกการรับของ';
+  }
+};
+
+function resetForm() {
+  ['cust', 'remark'].forEach(id => $(id).value = ''); $('dept').value = ''; $('type').value = '';
+  $('items').innerHTML = ''; addItem(); photos = []; renderPhotos(); fitPad();
+  $('done').classList.remove('show'); window.scrollTo(0, 0);
+}
+$('btnNew').onclick = resetForm;
+
+$('btnPrint').onclick = () => {
+  const j = lastJob;
+  $('slip').innerHTML = `<h2>ใบรับฝากสินค้ากลับโรงงาน</h2>
+    <p>เลขที่งาน: <b>${esc(j.job_no)}</b> &nbsp; วันที่: ${fmtDate(j.created_at)}</p>
+    <p>ลูกค้า: ${esc(j.customer_name)} &nbsp; ประเภท: ${esc(j.type)}<br>แผนกที่จัดส่ง: ${esc(j.department || '-')}<br>ผู้รับของ: ${esc(j.emp_code)} ${esc(j.emp_name)}</p>
+    <table><tr><th>#</th><th>สินค้า</th><th>จำนวน</th><th>หน่วย</th></tr>
+    ${j.items.map((i, n) => `<tr><td>${n + 1}</td><td>${esc(i.product)}</td><td>${esc(i.qty)}</td><td>${esc(i.unit || '-')}</td></tr>`).join('')}</table>
+    <p>หมายเหตุ: ${esc(j.remark || '-')}</p>
+    <p class="sig">ลายเซ็นผู้รับของ: ${j.sigPath ? `<img src="${fileUrl(j.sigPath)}" alt="ลายเซ็น">` : '................................'}</p>`;
+  const imgs = [...$('slip').querySelectorAll('img')];
+  Promise.all(imgs.map(im => im.complete ? 1 : new Promise(r => { im.onload = im.onerror = r; }))).then(() => window.print());
+};
+
+addItem(); fitPad(); loadLookups(); loadRecent();
+window.addEventListener('resize', () => { if (!drawn) fitPad(); });
+</script>
+</body>
+</html>
