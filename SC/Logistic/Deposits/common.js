@@ -14,6 +14,7 @@ const LOGO = 'https://lh3.googleusercontent.com/d/1g6UjqdgR1SZ8WWHI5pFA5fkeIRRTJ
 // เพิ่มโมดูลใหม่ที่นี่ แล้วจะขึ้นในเมนูทุกหน้า
 const MODULES = [
   { name: 'รับของฝาก', url: 'deposit.html' },
+  { name: 'ตรวจรับ / อนุมัติ', url: 'approve.html' },
 ];
 
 const Auth = {
@@ -81,4 +82,20 @@ async function uploadFile(path, blob, contentType) {
   const { error } = await sb.storage.from('job-files').upload(path, blob, { contentType, upsert: false });
   if (error) throw error;
   return path;
+}
+
+// ช่องเซ็นลายเซ็น (เมาส์/นิ้ว/ปากกา) คืนค่า {clear, isEmpty, blob}
+function makePad(canvas) {
+  const ctx = canvas.getContext('2d'); let drawn = false, down = false;
+  function fit() {
+    const r = canvas.getBoundingClientRect(), k = window.devicePixelRatio || 1;
+    canvas.width = r.width * k; canvas.height = r.height * k; ctx.setTransform(k, 0, 0, k, 0, 0);
+    ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.strokeStyle = '#111'; drawn = false;
+  }
+  const xy = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  canvas.onpointerdown = e => { down = true; canvas.setPointerCapture(e.pointerId); ctx.beginPath(); ctx.moveTo(...xy(e)); };
+  canvas.onpointermove = e => { if (!down) return; ctx.lineTo(...xy(e)); ctx.stroke(); drawn = true; };
+  canvas.onpointerup = canvas.onpointercancel = () => down = false;
+  fit();
+  return { clear: fit, isEmpty: () => !drawn, blob: () => new Promise(r => canvas.toBlob(r, 'image/png')) };
 }
