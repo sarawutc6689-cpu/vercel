@@ -33,6 +33,12 @@ input,button,select{font:inherit;color:inherit}
 .btn.tg{background:#0088cc;color:#fff;border-color:#0088cc}
 .badge{background:var(--warn);color:#14212e;font-size:.75rem;font-weight:600;padding:1px 7px;border-radius:999px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sections{display:flex;flex-direction:column;gap:30px}
+.dept{display:block}
+.dept-head{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+.dept-title{font-size:1.05rem;font-weight:600;color:var(--accent);white-space:nowrap;display:flex;align-items:center;gap:8px}
+.dept-count{background:var(--tile);color:var(--muted);font-size:.74rem;font-weight:600;padding:1px 8px;border-radius:999px}
+.dept-line{flex:1;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--accent),transparent);opacity:.45}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
 .card{position:relative;display:flex;gap:14px;align-items:center;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:14px;text-decoration:none;color:inherit;transition:border-color .15s,transform .15s}
 .card:hover{border-color:var(--accent);transform:translateY(-2px)}
@@ -45,12 +51,15 @@ input,button,select{font:inherit;color:inherit}
 .card:hover .del,.del:focus-visible{opacity:1}
 .del:hover{color:var(--danger);background:var(--tile)}
 @media (hover:none){.del{opacity:.7}}
-.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px 0}
+.empty{text-align:center;color:var(--muted);padding:40px 0}
 dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:22px;width:min(480px,94vw);max-height:90vh;overflow-y:auto}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog h2{margin:0 0 12px;font-size:1.2rem;display:flex;align-items:center;justify-content:space-between}
 label{display:block;font-size:.85rem;color:var(--muted);margin:10px 0 4px}
 dialog input[type=text],dialog input[type=email],dialog input[type=password],dialog input[type=url],dialog input[type=time],dialog input[type=date],dialog select{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.dept-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.dept-chips button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:3px 11px;font-size:.8rem;cursor:pointer}
+.dept-chips button:hover,.dept-chips button[aria-pressed=true]{border-color:var(--accent);background:var(--tile);color:var(--accent)}
 .icons{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
 .icons button{aspect-ratio:1;border:1px solid var(--line);background:var(--bg);border-radius:10px;font-size:1.25rem;cursor:pointer}
 .icons button[aria-pressed=true]{border-color:var(--accent);background:var(--tile);box-shadow:0 0 0 2px var(--accent)}
@@ -153,12 +162,12 @@ dialog input[type=text],dialog input[type=email],dialog input[type=password],dia
       <p class="sub">รวมลิงค์และตารางงานประจำฝ่าย IT</p>
     </div>
     <div class="tools">
-      <input class="search" id="q" type="search" placeholder="ค้นหาลิงค์…" aria-label="ค้นหาลิงค์">
+      <input class="search" id="q" type="search" placeholder="ค้นหาลิงค์หรือแผนก…" aria-label="ค้นหาลิงค์">
       <button class="btn" id="schedBtn" type="button">🗓️ ตารางงาน <span class="badge" id="schedCount">0</span></button>
       <button class="btn primary" id="add" type="button">+ เพิ่มลิงค์</button>
     </div>
   </header>
-  <main class="grid" id="grid"></main>
+  <main class="sections" id="grid"></main>
 </div>
 
 <!-- ปุ่มตัวการ์ตูนลิงน้อย น้องมูลด์ ยืนโบกมือมุมขวาล่าง -->
@@ -194,6 +203,10 @@ dialog input[type=text],dialog input[type=email],dialog input[type=password],dia
     <input type="text" id="n" maxlength="40" placeholder="เช่น Helpdesk Dashboard">
     <label for="u">URL</label>
     <input type="url" id="u" placeholder="https://…">
+    <label for="dp">แผนก</label>
+    <input type="text" id="dp" maxlength="40" list="deptList" placeholder="เลือกจากรายการ หรือพิมพ์ชื่อแผนกใหม่" autocomplete="off">
+    <datalist id="deptList"></datalist>
+    <div class="dept-chips" id="deptChips"></div>
     <label>ไอคอน</label>
     <div class="icons" id="icons"></div>
     <div class="err" id="err" role="alert"></div>
@@ -322,6 +335,8 @@ function getMonkeySVG(faceOnly = false) {
 const KEY="it-link-hub:v1";
 const SCHED_KEY="it-link-hub:sched:v1";
 const TG_KEY="it-link-hub:tg:v1";
+const DEPT_KEY="it-link-hub:lastDept:v1";
+const NO_DEPT="ทั่วไป";
 const ICONS=["🛠️","📊","📹","💻","🖥️","🖨️","🌐","📡","🔒","📁","📧","📝","🗓️","🧰","☁️","🔗"];
 const AI={name:"ถามน้องมูลด์",url:"#chat",icon:"🐵"};
 const DEFAULTS=[
@@ -407,39 +422,82 @@ function openChat(){
   $("ci").focus();
 }
 
-function render(){
-  const q=$("q").value.trim().toLowerCase(), g=$("grid");
-  g.textContent="";
-  const shown=[AI,...links].map(l=>({l})).filter(({l})=>!q||(l.name+" "+l.url).toLowerCase().includes(q));
-  if(!shown.length){
-    const d=document.createElement("div");d.className="empty";
-    d.textContent=links.length?"ไม่พบลิงค์ที่ตรงกับคำค้นหา":"ยังไม่มีลิงค์ กด “เพิ่มลิงค์” เพื่อเริ่มต้น";
-    g.appendChild(d);return;
+/* ---- แผนก ---- */
+function deptOf(l){ return (l.department||"").trim()||NO_DEPT; }
+function allDepts(){
+  const seen=[];
+  links.forEach(l=>{const d=deptOf(l); if(!seen.includes(d)) seen.push(d)});
+  // "ทั่วไป" ไปอยู่ท้ายสุด
+  return seen.filter(d=>d!==NO_DEPT).concat(seen.includes(NO_DEPT)?[NO_DEPT]:[]);
+}
+
+function makeCard(l){
+  const a=document.createElement("a");
+  a.className="card";a.href=l.url;
+  const isMould = l.url==="#chat"||l.name==="ถามน้องมูลด์";
+  if(isMould){
+    a.onclick=e=>{e.preventDefault();openChat()};
+  }else{
+    a.target="_blank";a.rel="noopener noreferrer";
   }
-  shown.forEach(({l,i})=>{
-    const a=document.createElement("a");
-    a.className="card";a.href=l.url;
-    const isMould = l.url==="#chat"||l.name==="ถามน้องมูลด์";
-    if(isMould){
-      a.onclick=e=>{e.preventDefault();openChat()};
-    }else{
-      a.target="_blank";a.rel="noopener noreferrer";
-    }
-    const ic=document.createElement("div");ic.className="ico";
-    if(isMould){
-      ic.innerHTML = getMonkeySVG(true);
-    }else{
-      ic.textContent=l.icon;
-    }
-    const t=document.createElement("div");t.className="txt";
-    const n=document.createElement("div");n.className="name";n.textContent=l.name;
-    const h=document.createElement("div");h.className="host";h.textContent=host(l.url);
-    t.append(n,h);
+  const ic=document.createElement("div");ic.className="ico";
+  if(isMould){
+    ic.innerHTML = getMonkeySVG(true);
+  }else{
+    ic.textContent=l.icon;
+  }
+  const t=document.createElement("div");t.className="txt";
+  const n=document.createElement("div");n.className="name";n.textContent=l.name;
+  const h=document.createElement("div");h.className="host";h.textContent=host(l.url);
+  t.append(n,h);
+  a.append(ic,t);
+  if(!isMould){
     const x=document.createElement("button");
     x.className="del";x.type="button";x.textContent="✕";x.setAttribute("aria-label","ลบ "+l.name);
     x.onclick=async e=>{e.preventDefault();e.stopPropagation();
       if(confirm("ลบ “"+l.name+"” ออกจากรายการ?")){await sb.from("links").delete().eq("id",l.id);loadAll()}};
-    if(isMould)a.append(ic,t);else a.append(ic,t,x);g.appendChild(a);
+    a.appendChild(x);
+  }
+  return a;
+}
+
+function makeSection(title, items){
+  const sec=document.createElement("section");sec.className="dept";
+  const head=document.createElement("div");head.className="dept-head";
+  const tt=document.createElement("div");tt.className="dept-title";
+  tt.append(document.createTextNode(title));
+  const cnt=document.createElement("span");cnt.className="dept-count";cnt.textContent=items.length;
+  tt.appendChild(cnt);
+  const line=document.createElement("div");line.className="dept-line";
+  head.append(tt,line);
+  const grid=document.createElement("div");grid.className="grid";
+  items.forEach(l=>grid.appendChild(makeCard(l)));
+  sec.append(head,grid);
+  return sec;
+}
+
+function render(){
+  const q=$("q").value.trim().toLowerCase(), g=$("grid");
+  g.textContent="";
+  const match=l=>!q||(l.name+" "+l.url+" "+deptOf(l)).toLowerCase().includes(q);
+
+  const aiShown=match(AI)?[AI]:[];
+  const groups=new Map();
+  links.filter(match).forEach(l=>{
+    const d=deptOf(l);
+    if(!groups.has(d)) groups.set(d,[]);
+    groups.get(d).push(l);
+  });
+
+  if(!aiShown.length && !groups.size){
+    const d=document.createElement("div");d.className="empty";
+    d.textContent=links.length?"ไม่พบลิงค์ที่ตรงกับคำค้นหา":"ยังไม่มีลิงค์ กด “เพิ่มลิงค์” เพื่อเริ่มต้น";
+    g.appendChild(d);return;
+  }
+
+  if(aiShown.length) g.appendChild(makeSection("🐵 ผู้ช่วย AI",aiShown));
+  allDepts().forEach(d=>{
+    if(groups.has(d)) g.appendChild(makeSection(d,groups.get(d)));
   });
 }
 
@@ -452,17 +510,44 @@ function drawIcons(){
   });
 }
 
-$("add").onclick=()=>{$("n").value="";$("u").value="";$("err").textContent="";icon=ICONS[0];drawIcons();$("dlg").showModal();$("n").focus()};
+function drawDeptOptions(){
+  const depts=allDepts();
+  const dl=$("deptList");dl.textContent="";
+  depts.forEach(d=>{const o=document.createElement("option");o.value=d;dl.appendChild(o)});
+  const box=$("deptChips");box.textContent="";
+  depts.forEach(d=>{
+    const b=document.createElement("button");b.type="button";b.textContent=d;
+    b.setAttribute("aria-pressed",$("dp").value.trim()===d);
+    b.onclick=()=>{$("dp").value=d;drawDeptOptions()};
+    box.appendChild(b);
+  });
+}
+$("dp").oninput=drawDeptOptions;
+
+$("add").onclick=()=>{
+  $("n").value="";$("u").value="";$("err").textContent="";
+  let last="";try{last=localStorage.getItem(DEPT_KEY)||""}catch(e){}
+  $("dp").value=last;
+  icon=ICONS[0];drawIcons();drawDeptOptions();
+  $("dlg").showModal();$("n").focus();
+};
 $("cancel").onclick=()=>$("dlg").close();
 $("q").oninput=render;
 $("f").onsubmit=async e=>{
   e.preventDefault();
   let name=$("n").value.trim(), url=$("u").value.trim();
+  const department=$("dp").value.trim()||NO_DEPT;
   if(url&&!/^https?:\/\//i.test(url))url="https://"+url;
   try{new URL(url)}catch(x){$("err").textContent="กรุณากรอก URL ให้ถูกต้อง";return}
   if(!name)name=host(url);
-  const {error}=await sb.from("links").insert({name,url,icon});
-  if(error){$("err").textContent=error.message;return}
+  const {error}=await sb.from("links").insert({name,url,icon,department});
+  if(error){
+    $("err").textContent=/department/i.test(error.message)
+      ? "ฐานข้อมูลยังไม่มีคอลัมน์ department — ให้รัน SQL เพิ่มคอลัมน์ก่อน (alter table links add column department text)"
+      : error.message;
+    return;
+  }
+  try{localStorage.setItem(DEPT_KEY,department)}catch(x){}
   loadAll();$("dlg").close();
 };
 render();
@@ -854,7 +939,7 @@ async function ask(text){
   try{
     const cleanLinks=links
       .filter(l=>l.url&&l.url!=="#chat"&&!l.url.includes("claude.ai"))
-      .map(l=>({name:l.name,url:l.url}));
+      .map(l=>({name:l.name,url:l.url,department:deptOf(l)}));
 
     const activeScheds=schedules
       .filter(s=>s.enabled)
