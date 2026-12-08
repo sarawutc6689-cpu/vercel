@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ตรวจรับ / อนุมัติ | AMS-CS</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="stylesheet" href="common.css">
+<style>
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
+.steps div{text-align:center;font-size:12.5px;padding:7px 2px;border-radius:8px;background:#e9ecf1;color:var(--muted);font-weight:500}
+.steps .done{background:var(--ok-soft);color:var(--ok)}
+.steps .now{background:var(--red);color:#fff;font-weight:700}
+.q{padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:12px;align-items:center}
+.q:last-child{border:0}.q:hover{background:#fafafa}
+.q .no{font-weight:700}
+.q .badge{background:#fff3cd;color:#8a6500}
+table.info{width:100%;border-collapse:collapse;font-size:14px}
+table.info th{text-align:left;color:var(--muted);font-weight:500;padding:4px 10px 4px 0;white-space:nowrap;vertical-align:top;width:92px}
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.gallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--line)}
+.pad{width:100%;height:170px;border:2px dashed #ef9a9a;border-radius:10px;background:#fafafa;touch-action:none;display:block}
+.cases button{display:block;width:100%;text-align:left;margin-bottom:8px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-weight:600;cursor:pointer}
+.cases button:hover{border-color:var(--red)}
+.cases button.hint{border-color:var(--red);background:#fff5f5}
+.cases small{display:block;font-weight:400;color:var(--muted)}
+.refbox{background:var(--ok-soft);color:var(--ok);padding:10px 14px;border-radius:10px;font-weight:600;margin-top:10px}
+</style>
+</head>
+<body>
+<div id="hdr"></div>
+<div class="wrap">
+  <div id="listView">
+    <div class="card"><h2>งานที่รอดำเนินการ</h2><div class="body" id="queue"><span class="mute">กำลังโหลด...</span></div></div>
+  </div>
+
+  <div id="detailView" hidden>
+    <button class="btn ghost sm" id="back" style="margin-bottom:12px">← กลับรายการ</button>
+    <div class="steps" id="steps"></div>
+    <div class="card"><h2 id="dTitle"></h2><div class="body" id="dInfo"></div></div>
+    <div class="card"><h2 id="aTitle"></h2><div class="body" id="action"></div></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="common.js"></script>
+<script>
+if (!requireLogin()) throw new Error('not logged in');
+renderHeader('ตรวจรับ / อนุมัติ');
+
+// status ปัจจุบันของงาน -> ขั้นที่ต้องทำต่อไป
+const STAGES = [
+  { status: 'received',      label: 'รปภ.',        step: 'security' },
+  { status: 'security_done', label: 'ฝ่ายบุคคล',   step: 'hr' },
+  { status: 'hr_done',       label: 'ผู้จัดการ',    step: 'mng' },
+  { status: 'mng_done',      label: 'เลือกประเภท', step: 'case' },
+];
+const CASES = [
+  { name: 'Case A : โครงยางเก่า / ฝากทิ้ง', match: 'โครงยางเก่า' },
+  { name: 'Case B : ฝากวัด/แกะแบบ',        match: 'ฝากวัด' },
+  { name: 'Case C : ฝากอัดกระทะ',           match: 'ฝากอัดกะทะ' },
+];
+const ERR = {
+  BAD_PASSWORD: 'รหัสผ่านไม่ถูกต้อง',
+  LOCKED: 'ใส่รหัสผิดหลายครั้ง กรุณารอ 10 นาที',
+  WRONG_STAGE: 'งานนี้ถูกดำเนินการไปแล้ว (รีเฟรชรายการให้)',
+};
+const stageOf = j => STAGES.findIndex(s => s.status === j.status);
+
+let queue = [], job = null, pad = null;
+const names = {};   // cache รายชื่อผู้ตรวจ
+
+async function loadQueue(openId) {
+  try {
+    queue = await rpc('approval_queue');
+    const cur = openId && queue.find(j => j.id === openId);
+    if (cur) return openJob(cur);
+    showList();
+  } catch { $('queue').innerHTML = '<span class="mute">โหลดรายการไม่สำเร็จ ลองใหม่อีกครั้ง</span>'; }
+}
+
+function showList() {
+  job = null; $('detailView').hidden = true; $('listView').hidden = false;
+  $('queue').innerHTML = queue.length ? queue.map(j => `<div class="q" data-id="${j.id}">
+      <div style="flex:1"><div><span class="no">${esc(j.job_no)}</span> · ${esc(j.type)}</div>
+      <div>${esc(j.customer_name)} · ${j.items.map(i => esc(i.product_name) + ' ×' + i.qty).join(', ')}</div>
+      <div class="mute">${fmtDate(j.created_at)}${j.department ? ' · ส่งแผนก ' + esc(j.department) : ''}</div></div>
+      <span class="badge">รอ${esc(STAGES[stageOf(j)]?.label || '')}</span></div>`).join('')
+    : '<span class="mute">ไม่มีงานค้าง</span>';
+}
+$('queue').onclick = e => { const q = e.target.closest('.q'); if (q) openJob(queue.find(j => j.id == q.dataset.id)); };
+$('back').onclick = () => loadQueue();
+
+function openJob(j) {
+  job = j; const si = stageOf(j), st = STAGES[si];
+  $('listView').hidden = true; $('detailView').hidden = false; window.scrollTo(0, 0);
+  $('steps').innerHTML = STAGES.map((s, i) => `<div class="${i < si ? 'done' : i === si ? 'now' : ''}">${i < si ? '✓ ' : ''}${i + 1}. ${s.label}</div>`).join('');
+  $('dTitle').textContent = j.job_no;
+  $('dInfo').innerHTML = `<table class="info">
+    <tr><th>ลูกค้า</th><td>${esc(j.customer_name)}</td></tr>
+    <tr><th>ประเภท</th><td>${esc(j.type)}</td></tr>
+    <tr><th>สินค้า</th><td>${j.items.map(i => esc(i.product_name) + ' ×' + esc(i.qty) + ' ' + esc(i.unit || '')).join('<br>')}</td></tr>
+    <tr><th>ส่งแผนก</th><td>${esc(j.department || '-')}</td></tr>
+    <tr><th>ผู้รับของ</th><td>${esc(j.emp_code)} ${esc(j.emp_name)} · ${fmtDate(j.created_at)}</td></tr>
+    ${j.remark ? `<tr><th>หมายเหตุ</th><td>${esc(j.remark)}</td></tr>` : ''}
+    ${j.approvals.map(a => `<tr><th>${{security:'รปภ.',hr:'ฝ่ายบุคคล',mng:'ผู้จัดการ'}[a.step]}</th><td>${esc(a.name)} · ${fmtDate(a.at)}</td></tr>`).join('')}
+  </table>
+  ${j.hr_job_no ? `<div class="refbox">เลขงาน HR: ${esc(j.hr_job_no)}</div>` : ''}
+  ${j.photos.length ? `<div class="gallery">${j.photos.map(p => `<a href="${fileUrl(p)}" target="_blank" rel="noopener"><img src="${fileUrl(p)}" alt="รูปสินค้า"></a>`).join('')}</div>` : ''}`;
+  renderAction(st);
+}
+
+async function renderAction(st) {
+  pad = null;
+  if (st.step === 'case') {
+    $('aTitle').textContent = 'เลือกประเภท Case';
+    $('action').innerHTML = `<div class="cases">${CASES.map(c => `<button data-case="${esc(c.name)}" class="${job.type.includes(c.match) ? 'hint' : ''}">${esc(c.name)}
+      ${job.type.includes(c.match) ? '<small>ตรงกับประเภทที่ระบุตอนรับของ</small>' : ''}</button>`).join('')}</div>
+      <div class="mute">ประเภทตอนรับของ: ${esc(job.type)}</div>`;
+    $('action').onclick = async e => {
+      const b = e.target.closest('button[data-case]'); if (!b) return;
+      if (!confirm(`ยืนยันเลือก “${b.dataset.case}” ?`)) return;
+      document.querySelectorAll('.cases button').forEach(x => x.disabled = true);
+      try {
+        const r = await rpc('set_case', { p_job_id: job.id, p_case: b.dataset.case });
+        if (!r.ok) toast(ERR[r.error] || 'ไม่สำเร็จ', 'error'); else toast('บันทึกแล้ว: ' + b.dataset.case);
+        loadQueue();
+      } catch { toast('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง', 'error'); document.querySelectorAll('.cases button').forEach(x => x.disabled = false); }
+    };
+    return;
+  }
+
+  const title = { security: 'รปภ. ตรวจและเซ็นรับ', hr: 'ฝ่ายบุคคลเซ็นรับ', mng: 'ผู้จัดการเซ็นอนุมัติ' }[st.step];
+  $('aTitle').textContent = title;
+  $('action').onclick = null;
+  $('action').innerHTML = `
+    ${st.step !== 'mng' ? `<label for="aName">ชื่อ${st.step === 'hr' ? 'ฝ่ายบุคคล' : ' รปภ.'} <span class="req">*</span></label>
+      <select id="aName"><option value="">กำลังโหลด...</option></select>` : ''}
+    <label>ลายเซ็น <span class="req">*</span></label>
+    <canvas class="pad" id="pad"></canvas>
+    <button class="btn ghost sm" id="clr" type="button" style="margin-top:8px">ล้างลายเซ็น</button>
+    ${st.step === 'hr' ? `<label for="aPass">รหัสผ่านฝ่ายบุคคล <span class="req">*</span></label>
+      <input id="aPass" type="password" autocomplete="off">` : ''}
+    <button class="btn" id="ok" style="margin-top:14px">ยืนยัน</button>`;
+  pad = makePad($('pad')); $('clr').onclick = pad.clear;
+  $('ok').onclick = () => submit(st.step);
+
+  if (st.step !== 'mng') {
+    try {
+      names[st.step] ??= await rpc('approver_names', { p_role: st.step });
+      $('aName').innerHTML = '<option value="">-- เลือกชื่อ --</option>' + names[st.step].map(n => `<option>${esc(n)}</option>`).join('');
+      if (!names[st.step].length) toast('ยังไม่มีรายชื่อผู้ตรวจในระบบ (ให้ผู้ดูแลเพิ่มด้วย add_approver)', 'error');
+    } catch { toast('โหลดรายชื่อไม่สำเร็จ', 'error'); }
+  }
+}
+
+async function submit(step) {
+  const name = $('aName')?.value || null, pass = $('aPass')?.value || null;
+  if (step !== 'mng' && !name) return toast('เลือกชื่อ', 'error');
+  if (pad.isEmpty()) return toast('เซ็นชื่อในกรอบก่อน', 'error');
+  if (step === 'hr' && !pass) return toast('กรอกรหัสผ่าน', 'error');
+
+  $('ok').disabled = true; $('ok').textContent = 'กำลังบันทึก...';
+  try {
+    const path = await uploadFile(`signatures/${crypto.randomUUID()}.png`, await pad.blob(), 'image/png');
+    const r = await rpc('sign_step', { p_job_id: job.id, p_step: step, p_name: name, p_signature: path, p_password: pass });
+    if (!r.ok) {
+      toast(ERR[r.error] || 'ไม่สำเร็จ', 'error');
+      if (r.error === 'WRONG_STAGE') return loadQueue();
+      $('ok').disabled = false; $('ok').textContent = 'ยืนยัน'; return;
+    }
+    toast(step === 'mng' ? `บันทึกแล้ว เลขงาน HR: ${r.ref_no}` : 'บันทึกแล้ว');
+    loadQueue(job.id);          // เปิดงานเดิมต่อที่ขั้นถัดไป
+  } catch {
+    toast('บันทึกไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่', 'error');
+    $('ok').disabled = false; $('ok').textContent = 'ยืนยัน';
+  }
+}
+
+loadQueue();
+</script>
+</body>
+</html>
