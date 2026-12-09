@@ -1,830 +1,979 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#14243b">
-  <title>TokaiSolidTire | Organization Portal</title>
-  <style>
-    :root {
-      --navy: #14243b;
-      --navy-soft: #203650;
-      --gold: #d9b56d;
-      --bg: #f4f6fa;
-      --surface: #fff;
-      --text: #1c2d43;
-      --muted: #65758b;
-      --line: #e5eaf1;
-      --green: #197453;
-      --radius: 20px;
-      --shadow: 0 12px 36px rgba(20, 36, 59, .06);
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TokaiSolidTire · ระบบบริหารองค์กร</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; scroll-padding-top: 100px; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif;
-      line-height: 1.65;
-    }
-    button, input { font: inherit; }
-    button, a { -webkit-tap-highlight-color: transparent; }
-    button { cursor: pointer; }
-    a { color: inherit; text-decoration: none; }
-    button:focus-visible, a:focus-visible, input:focus-visible {
-      outline: 3px solid #b38b36;
-      outline-offset: 4px;
-    }
-    h1, h2, h3, p { margin-top: 0; }
-    h2 { font-size: 21px; margin-bottom: 4px; }
-    h3 { font-size: 17px; margin-bottom: 6px; }
-    [hidden] { display: none !important; }
+        :root {
+            --primary: #0b2b5c;
+            --primary-light: #1e4a8c;
+            --accent: #2a7de1;
+            --accent-glow: #3b8df2;
+            --surface: #ffffff;
+            --bg-dark: #f0f4fc;
+            --bg-card: #ffffff;
+            --text-primary: #0b1a2e;
+            --text-secondary: #4b5e77;
+            --text-muted: #7a8a9e;
+            --border-light: #e2eaf3;
+            --shadow-sm: 0 8px 20px -8px rgba(0, 20, 50, 0.12);
+            --shadow-md: 0 16px 32px -12px rgba(0, 20, 50, 0.18);
+            --shadow-hover: 0 24px 48px -16px rgba(0, 40, 100, 0.28);
+            --radius-lg: 20px;
+            --radius-md: 14px;
+            --transition: 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            --notice-urgent: #e53e3e;
+            --notice-info: #2b7ae0;
+            --notice-warning: #d97706;
+            --notice-success: #0d9488;
+        }
 
-    .skip {
-      position: fixed;
-      top: -100px;
-      left: 16px;
-      z-index: 100;
-      padding: 12px 18px;
-      background: white;
-      border-radius: 10px;
-    }
-    .skip:focus { top: 12px; }
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
 
-    .sidebar {
-      position: fixed;
-      inset: 0 auto 0 0;
-      width: 252px;
-      padding: 32px 20px;
-      background: var(--navy);
-      color: white;
-      display: flex;
-      flex-direction: column;
-      z-index: 40;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 42px;
-    }
-    .brand-mark {
-      display: grid;
-      place-items: center;
-      width: 44px;
-      height: 44px;
-      flex-shrink: 0;
-      background: var(--gold);
-      color: var(--navy);
-      border-radius: 14px;
-      font-weight: 800;
-    }
-    .brand strong { display: block; font-size: 15px; }
-    .brand small { color: #afbdd0; font-size: 11px; }
-    .nav-label {
-      padding: 0 14px;
-      color: #afbdd0;
-      font-size: 12px;
-      margin-bottom: 12px;
-    }
-    .navigation { display: grid; gap: 8px; }
-    .navigation a {
-      padding: 13px 16px;
-      color: #c5cfdd;
-      border-radius: 12px;
-      transition: background .2s, color .2s;
-    }
-    .navigation a:hover,
-    .navigation a[aria-current="location"] {
-      background: var(--navy-soft);
-      color: var(--gold);
-    }
-    .sidebar-help {
-      margin-top: auto;
-      padding: 20px 16px;
-      border: 1px solid #3a4960;
-      border-radius: 16px;
-    }
-    .sidebar-help p {
-      margin-bottom: 0;
-      color: #bac7d8;
-      font-size: 13px;
-    }
+        h1, h2, h3, h4 {
+            font-family: 'Kanit', sans-serif;
+            font-weight: 500;
+            letter-spacing: -0.02em;
+        }
 
-    .workspace { margin-left: 252px; }
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      min-height: 80px;
-      padding: 16px 36px;
-      background: rgba(255, 255, 255, .96);
-      border-bottom: 1px solid var(--line);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 18px;
-    }
-    .topbar-title { font-weight: 700; }
-    .topbar-title small {
-      display: block;
-      color: var(--muted);
-      font-weight: 400;
-      font-size: 12px;
-    }
-    .search {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      width: min(380px, 48%);
-      padding: 10px 14px;
-      background: var(--bg);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-    }
-    .search input {
-      width: 100%;
-      min-width: 0;
-      border: 0;
-      background: transparent;
-      color: var(--text);
-    }
-    .menu-toggle {
-      display: none;
-      border: 1px solid var(--line);
-      background: white;
-      border-radius: 10px;
-      padding: 8px 12px;
-    }
-    .content {
-      max-width: 1440px;
-      margin: auto;
-      padding: 32px 36px;
-    }
+        .container {
+            max-width: 1320px;
+            margin: 0 auto;
+            padding: 0 28px;
+        }
 
-    .hero {
-      position: relative;
-      overflow: hidden;
-      padding: 38px;
-      background: var(--navy);
-      border-radius: 24px;
-      color: white;
-      margin-bottom: 28px;
-    }
-    .hero::after {
-      content: "";
-      position: absolute;
-      width: 300px;
-      height: 300px;
-      border: 60px solid rgba(217, 181, 109, .09);
-      border-radius: 50%;
-      top: -90px;
-      right: -100px;
-      pointer-events: none;
-    }
-    .hero > * { position: relative; z-index: 1; }
-    .eyebrow {
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 2px;
-      color: var(--gold);
-      margin-bottom: 12px;
-    }
-    .hero h1 {
-      font-size: clamp(26px, 3vw, 40px);
-      line-height: 1.35;
-      margin-bottom: 12px;
-    }
-    .hero p { color: #c9d4e2; max-width: 620px; }
-    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
-    .button {
-      display: inline-flex;
-      justify-content: center;
-      align-items: center;
-      padding: 11px 18px;
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: 700;
-      border: 1px solid transparent;
-    }
-    .button-gold { background: var(--gold); color: var(--navy); }
-    .button-outline { border-color: #687a91; color: white; }
+        /* ---------- HEADER : โมเดิร์น โปร่ง แสง ---------- */
+        header {
+            background: radial-gradient(circle at 10% 20%, #1e4a8c, #0b2b5c 90%);
+            color: white;
+            padding: 18px 0;
+            border-bottom-left-radius: 36px;
+            border-bottom-right-radius: 36px;
+            box-shadow: 0 12px 32px -8px rgba(0, 20, 60, 0.4);
+            margin-bottom: 48px;
+            position: relative;
+            overflow: hidden;
+        }
 
-    .section-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      margin-bottom: 18px;
-    }
-    .section-head p { color: var(--muted); font-size: 14px; margin: 0; }
-    .tag {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 8px;
-      font-size: 12px;
-      background: #edf1f6;
-      color: #52647c;
-      white-space: nowrap;
-    }
-    .status-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 18px;
-      margin-bottom: 32px;
-    }
-    .status-card, .department, .panel {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-    }
-    .status-card { padding: 22px; }
-    .status-label { color: var(--muted); font-size: 13px; }
-    .status-value {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      font-size: 21px;
-      font-weight: 700;
-      margin: 8px 0;
-    }
-    .status-card small { color: var(--muted); }
-    .dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: #8191a6;
-    }
-    .demo-dot {
-      background: var(--green);
-      animation: pulse 2s infinite;
-    }
-    @keyframes pulse {
-      50% { box-shadow: 0 0 0 6px rgba(25, 116, 83, .12); }
-    }
+        header::after {
+            content: '';
+            position: absolute;
+            top: -30%;
+            left: -10%;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(255,255,255,0.06) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
 
-    .departments {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 18px;
-      margin-bottom: 32px;
-    }
-    .department {
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      transition: transform .2s, box-shadow .2s;
-    }
-    .department:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 16px 38px rgba(20, 36, 59, .1);
-    }
-    .dept-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 14px;
-      display: grid;
-      place-items: center;
-      background: var(--icon-bg, #eef2f8);
-      color: var(--icon-color, #355779);
-      font-size: 14px;
-      font-weight: 800;
-      margin-bottom: 20px;
-    }
-    .department p {
-      color: var(--muted);
-      font-size: 13px;
-      margin-bottom: 24px;
-      flex: 1;
-    }
-    .department button {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      width: 100%;
-      padding: 12px 0 0;
-      border: 0;
-      border-top: 1px solid var(--line);
-      color: var(--navy);
-      background: transparent;
-      text-align: left;
-      font-size: 13px;
-      font-weight: 700;
-    }
-    .empty { color: var(--muted); margin-bottom: 24px; }
-    .lower-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr);
-      gap: 20px;
-    }
-    .panel { padding: 24px; }
-    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0; }
-    .filter {
-      border: 1px solid var(--line);
-      background: white;
-      color: var(--muted);
-      padding: 7px 13px;
-      border-radius: 9px;
-      font-size: 13px;
-    }
-    .filter[aria-pressed="true"] {
-      background: var(--navy);
-      color: white;
-      border-color: var(--navy);
-    }
-    .announcement {
-      padding: 18px 0;
-      border-top: 1px solid var(--line);
-    }
-    .announcement h3 { margin-top: 8px; font-size: 15px; }
-    .announcement p { color: var(--muted); font-size: 13px; margin-bottom: 0; }
-    .tag-important { background: #fff1db; color: #805613; }
-    .tag-new { background: #e8f4ee; color: #197453; }
-    .help-step {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      margin: 20px 0;
-    }
-    .step-number {
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-      width: 30px;
-      height: 30px;
-      border-radius: 9px;
-      background: #f3ead7;
-      color: #795820;
-      font-weight: 700;
-    }
-    .help-step strong { font-size: 14px; }
-    .help-step p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
-    .notice {
-      padding: 14px;
-      background: #f5f7fa;
-      border-radius: 12px;
-      color: var(--muted);
-      font-size: 12px;
-    }
-    footer {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      margin-top: 30px;
-      padding-top: 20px;
-      border-top: 1px solid var(--line);
-      color: var(--muted);
-      font-size: 12px;
-    }
-    .overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(10, 20, 35, .5);
-      z-index: 30;
-    }
-    .toast {
-      position: fixed;
-      bottom: 24px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: max-content;
-      max-width: calc(100% - 32px);
-      padding: 14px 20px;
-      background: var(--navy);
-      color: white;
-      border-radius: 12px;
-      box-shadow: var(--shadow);
-      z-index: 60;
-      font-size: 14px;
-    }
-    .motion-ready .reveal {
-      opacity: 0;
-      transform: translateY(16px);
-      transition: opacity .5s, transform .5s;
-    }
-    .motion-ready .reveal.visible { opacity: 1; transform: none; }
+        .header-row {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+            position: relative;
+            z-index: 2;
+        }
 
-    @media (min-width: 1400px) {
-      .departments { grid-template-columns: repeat(5, 1fr); }
-    }
-    @media (max-width: 1100px) {
-      .sidebar { width: 220px; }
-      .workspace { margin-left: 220px; }
-      .content { padding: 26px; }
-      .departments { grid-template-columns: repeat(2, 1fr); }
-      .lower-grid { grid-template-columns: 1fr; }
-    }
-    @media (max-width: 800px) {
-      .sidebar {
-        width: 252px;
-        transform: translateX(-100%);
-        transition: transform .25s;
-      }
-      .sidebar.open { transform: translateX(0); }
-      .overlay.open { display: block; }
-      .workspace { margin-left: 0; }
-      .menu-toggle { display: inline-block; }
-      .topbar { padding: 14px 20px; flex-wrap: wrap; }
-      .topbar-title { margin-right: auto; }
-      .search { width: 100%; }
-      .content { padding: 20px; }
-      .hero { padding: 28px; }
-      .status-grid { grid-template-columns: 1fr; gap: 12px; }
-      .status-card { padding: 18px; }
-    }
-    @media (max-width: 480px) {
-      .departments { grid-template-columns: 1fr; }
-      .section-head { align-items: flex-start; }
-      .hero { padding: 24px; }
-      .panel { padding: 20px; }
-      footer { flex-direction: column; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      *, *::before, *::after {
-        animation: none !important;
-        transition: none !important;
-      }
-      .motion-ready .reveal { opacity: 1; transform: none; }
-    }
-  </style>
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-shrink: 0;
+        }
+
+        .logo-image {
+            width: 64px;
+            height: 64px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            padding: 8px;
+            border: 1.5px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 18px -6px rgba(0, 0, 0, 0.3);
+        }
+
+        .logo-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            filter: brightness(0) invert(1);
+        }
+
+        .logo-text h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        .logo-text p {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            font-weight: 300;
+            margin-top: 2px;
+        }
+
+        /* Search - ยืดหยุ่น */
+        .search-container {
+            flex: 1;
+            position: relative;
+            min-width: 200px;
+        }
+
+        .search-bar {
+            width: 100%;
+            padding: 16px 24px 16px 56px;
+            border: none;
+            border-radius: 60px;
+            font-size: 1rem;
+            font-family: 'Sarabun', sans-serif;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.2);
+            transition: var(--transition);
+            color: var(--text-primary);
+            font-weight: 400;
+        }
+
+        .search-bar:focus {
+            outline: none;
+            background: #ffffff;
+            box-shadow: 0 0 0 3px rgba(42, 125, 225, 0.3), 0 12px 28px -8px rgba(0,0,0,0.25);
+        }
+
+        .search-bar::placeholder {
+            color: #7a8a9e;
+            font-weight: 300;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 22px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--primary-light);
+            font-size: 1.2rem;
+            opacity: 0.7;
+        }
+
+        /* User Badge */
+        .user-badge {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(12px);
+            border: 1.5px solid rgba(255, 255, 255, 0.3);
+            padding: 10px 24px 10px 20px;
+            border-radius: 60px;
+            transition: var(--transition);
+            white-space: nowrap;
+            flex-shrink: 0;
+            box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.2);
+        }
+
+        .user-badge:hover {
+            background: rgba(255, 255, 255, 0.22);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .user-badge i {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            color: #ffffff;
+        }
+
+        .user-badge-info {
+            line-height: 1.35;
+            text-align: left;
+        }
+
+        .user-greeting {
+            font-size: 0.75rem;
+            opacity: 0.75;
+            display: block;
+            font-weight: 300;
+            letter-spacing: 0.3px;
+        }
+
+        .user-name {
+            font-size: 1rem;
+            font-weight: 500;
+            font-family: 'Kanit', sans-serif;
+            display: block;
+            color: #ffffff;
+        }
+
+        /* ---------- NOTICE BOARD : โปร่ง เบา แต่มืออาชีพ ---------- */
+        .notice-board-container {
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            padding: 28px 30px;
+            margin-bottom: 48px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-light);
+            backdrop-filter: blur(4px);
+            transition: box-shadow var(--transition);
+        }
+
+        .notice-board-container:hover {
+            box-shadow: var(--shadow-md);
+        }
+
+        .notice-board-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .notice-board-title {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .notice-board-title h3 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            letter-spacing: -0.02em;
+        }
+
+        .notice-board-icon {
+            background: linear-gradient(135deg, var(--accent), var(--primary-light));
+            color: white;
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            box-shadow: 0 6px 14px -4px rgba(42, 125, 225, 0.4);
+        }
+
+        .notice-count-badge {
+            background: var(--accent);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            font-family: 'Kanit', sans-serif;
+            margin-left: 8px;
+            box-shadow: 0 4px 10px -4px rgba(42, 125, 225, 0.5);
+        }
+
+        .notice-board-btn {
+            background: var(--bg-dark);
+            color: var(--primary-light);
+            border: 1px solid var(--border-light);
+            padding: 10px 22px;
+            border-radius: 40px;
+            font-family: 'Kanit', sans-serif;
+            font-weight: 500;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+        }
+
+        .notice-board-btn:hover {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+            box-shadow: 0 8px 18px -8px var(--accent);
+            transform: translateY(-1px);
+        }
+
+        .notice-board-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 22px;
+        }
+
+        .notice-card {
+            background: #ffffff;
+            border-radius: var(--radius-md);
+            padding: 22px 22px 20px 26px;
+            border: 1px solid var(--border-light);
+            transition: var(--transition);
+            position: relative;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+            border-left-width: 5px;
+            border-left-style: solid;
+        }
+
+        .notice-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-md);
+            border-color: #d0ddea;
+        }
+
+        .notice-card.urgent { border-left-color: var(--notice-urgent); }
+        .notice-card.info { border-left-color: var(--notice-info); }
+        .notice-card.warning { border-left-color: var(--notice-warning); }
+        .notice-card.success { border-left-color: var(--notice-success); }
+
+        .notice-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 14px;
+        }
+
+        .notice-card-type {
+            font-size: 0.75rem;
+            padding: 5px 14px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-family: 'Kanit', sans-serif;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+        }
+
+        .notice-card-type.info { background: rgba(43, 122, 224, 0.1); color: var(--notice-info); }
+        .notice-card-type.urgent { background: rgba(229, 62, 62, 0.1); color: var(--notice-urgent); }
+        .notice-card-type.warning { background: rgba(217, 119, 6, 0.1); color: var(--notice-warning); }
+        .notice-card-type.success { background: rgba(13, 148, 136, 0.1); color: var(--notice-success); }
+
+        .notice-card-content {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .notice-card-icon {
+            margin-right: 14px;
+            font-size: 1.3rem;
+            margin-top: 2px;
+            opacity: 0.9;
+        }
+
+        .notice-card-icon.info { color: var(--notice-info); }
+        .notice-card-icon.urgent { color: var(--notice-urgent); }
+        .notice-card-icon.warning { color: var(--notice-warning); }
+        .notice-card-icon.success { color: var(--notice-success); }
+
+        .notice-card h4 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 2px;
+        }
+
+        .notice-card p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-left: 44px;
+            line-height: 1.6;
+        }
+
+        .empty-notices {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 56px 20px;
+            color: var(--text-muted);
+            background: #fafdff;
+            border-radius: var(--radius-md);
+            border: 1.5px dashed var(--border-light);
+        }
+
+        .empty-notices i {
+            font-size: 3rem;
+            margin-bottom: 18px;
+            color: #cbd5e1;
+        }
+
+        /* ---------- MAIN TITLE ---------- */
+        .main-title {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .main-title h2 {
+            font-size: 2.3rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            letter-spacing: -0.03em;
+        }
+
+        .main-title h2 span {
+            background: linear-gradient(135deg, var(--accent), var(--primary-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .main-title p {
+            color: var(--text-secondary);
+            font-size: 1.05rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* ---------- DEPARTMENT CARDS : โดดเด่น มีมิติ ---------- */
+        .departments-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 28px;
+            margin-bottom: 64px;
+        }
+
+        .department-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            box-shadow: var(--shadow-sm);
+            transition: var(--transition);
+            cursor: pointer;
+            border: 1px solid var(--border-light);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .department-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            background: linear-gradient(90deg, var(--accent), var(--primary-light));
+            opacity: 0.7;
+            transition: var(--transition);
+        }
+
+        .department-card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-hover);
+            border-color: rgba(42, 125, 225, 0.25);
+        }
+
+        .department-card:hover::before {
+            opacity: 1;
+            height: 6px;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 18px;
+            gap: 16px;
+        }
+
+        .card-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.9rem;
+            color: white;
+            flex-shrink: 0;
+            box-shadow: 0 10px 18px -8px rgba(0, 0, 0, 0.2);
+            transition: var(--transition);
+        }
+
+        .department-card:hover .card-icon {
+            transform: scale(1.02) rotate(-2deg);
+        }
+
+        .card-icon.maintenance { background: linear-gradient(135deg, #f97316, #dc2626); }
+        .card-icon.it { background: linear-gradient(135deg, #06b6d4, #0e7490); }
+        .card-icon.hr { background: linear-gradient(135deg, #eab308, #ca8a04); }
+        .card-icon.supplychain { background: linear-gradient(135deg, #3b82f6, #1e40af); }
+        .card-icon.accounting { background: linear-gradient(135deg, #a855f7, #6b21a8); }
+        .card-icon.vehicle { background: linear-gradient(135deg, #10b981, #047857); }
+        .card-icon.store { background: linear-gradient(135deg, #f59e0b, #b45309); }
+
+        .card-title h3 {
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            line-height: 1.3;
+            margin-bottom: 4px;
+        }
+
+        .card-title p {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+            line-height: 1.4;
+        }
+
+        .card-description {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-bottom: 24px;
+            flex-grow: 1;
+            line-height: 1.6;
+        }
+
+        .card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: auto;
+            padding-top: 6px;
+        }
+
+        .visit-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 26px;
+            border-radius: 40px;
+            font-family: 'Kanit', sans-serif;
+            font-weight: 500;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 8px 18px -8px var(--primary);
+            letter-spacing: 0.01em;
+        }
+
+        .visit-btn:hover {
+            background: var(--accent);
+            box-shadow: 0 12px 24px -8px var(--accent);
+            transform: translateY(-2px);
+        }
+
+        .external-link {
+            color: var(--text-muted);
+            font-size: 1.2rem;
+            transition: var(--transition);
+            opacity: 0.6;
+        }
+
+        .external-link:hover {
+            color: var(--accent);
+            opacity: 1;
+            transform: scale(1.1);
+        }
+
+        /* ---------- FOOTER ---------- */
+        footer {
+            background: var(--surface);
+            padding: 36px 0 28px;
+            margin-top: auto;
+            border-top: 1px solid var(--border-light);
+            text-align: center;
+            color: var(--text-secondary);
+            box-shadow: 0 -8px 24px -16px rgba(0,0,0,0.06);
+            border-bottom-left-radius: 36px;
+            border-bottom-right-radius: 36px;
+        }
+
+        .footer-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .footer-logo-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 4px;
+        }
+
+        .footer-logo {
+            font-weight: 600;
+            color: var(--primary);
+            font-size: 1.3rem;
+            font-family: 'Kanit', sans-serif;
+            letter-spacing: -0.02em;
+        }
+
+        .footer-logo-img {
+            width: 44px;
+            height: 44px;
+            background: var(--bg-dark);
+            border-radius: 14px;
+            padding: 6px;
+            border: 1px solid var(--border-light);
+        }
+
+        .footer-logo-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        footer p {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        footer span {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            opacity: 0.7;
+            letter-spacing: 0.3px;
+        }
+
+        /* ---------- NO RESULTS ---------- */
+        .no-results {
+            text-align: center;
+            padding: 64px 24px;
+            grid-column: 1 / -1;
+            background: #fafdff;
+            border-radius: var(--radius-lg);
+            border: 1.5px dashed var(--border-light);
+            color: var(--text-secondary);
+        }
+
+        .no-results i {
+            font-size: 3.2rem;
+            margin-bottom: 20px;
+            color: #cbd5e1;
+            opacity: 0.6;
+        }
+
+        .no-results h3 {
+            font-size: 1.4rem;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+        }
+
+        /* ---------- RESPONSIVE ---------- */
+        @media (max-width: 1024px) {
+            .header-row {
+                flex-wrap: wrap;
+            }
+            .logo-container {
+                flex: 1 1 auto;
+            }
+            .search-container {
+                flex: 1 1 100%;
+                order: 3;
+                margin-top: 8px;
+            }
+            .user-badge {
+                margin-left: auto;
+            }
+            .main-title h2 {
+                font-size: 2rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 0 20px;
+            }
+            header {
+                border-bottom-left-radius: 24px;
+                border-bottom-right-radius: 24px;
+                padding: 16px 0;
+            }
+            .logo-text h1 {
+                font-size: 1.4rem;
+            }
+            .logo-image {
+                width: 54px;
+                height: 54px;
+            }
+            .notice-board-container {
+                padding: 22px 20px;
+            }
+            .notice-board-grid {
+                grid-template-columns: 1fr;
+            }
+            .departments-grid {
+                grid-template-columns: 1fr;
+                gap: 22px;
+            }
+            .notice-board-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 16px;
+            }
+            .main-title h2 {
+                font-size: 1.8rem;
+            }
+            .card-header {
+                flex-direction: row;
+            }
+            .visit-btn {
+                padding: 10px 20px;
+                font-size: 0.9rem;
+            }
+            .user-badge {
+                padding: 8px 18px 8px 16px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header-row {
+                gap: 12px;
+            }
+            .logo-text h1 {
+                font-size: 1.2rem;
+            }
+            .logo-text p {
+                font-size: 0.75rem;
+            }
+            .card-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .card-icon {
+                width: 56px;
+                height: 56px;
+                font-size: 1.6rem;
+            }
+            .notice-card p {
+                margin-left: 0;
+                margin-top: 10px;
+            }
+            .notice-card-content > div {
+                flex-direction: column;
+            }
+            .notice-card-icon {
+                margin-bottom: 8px;
+            }
+        }
+
+        /* smooth appearing */
+        .department-card,
+        .notice-card {
+            animation: fadeUp 0.4s ease-out;
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
 </head>
 <body>
-  <a class="skip" href="#main">ข้ามไปยังเนื้อหาหลัก</a>
-  <div class="overlay" id="overlay" aria-hidden="true"></div>
+    <header>
+        <div class="container">
+            <div class="header-row">
+                <!-- Logo -->
+                <div class="logo-container">
+                    <div class="logo-image">
+                        <img src="https://mouldmate.vercel.app/logo/logotokai.png" alt="TokaiSolidTire Logo"
+                             onerror="this.onerror=null;this.src='https://via.placeholder.com/64/1a73e8/FFFFFF?text=T';">
+                    </div>
+                    <div class="logo-text">
+                        <h1>TokaiSolidTire</h1>
+                        <p>ระบบบริหารจัดการองค์กร</p>
+                    </div>
+                </div>
 
-  <aside class="sidebar" id="sidebar" aria-label="เมนูหลัก">
-    <a class="brand" href="#overview" aria-label="TokaiSolidTire หน้าภาพรวม">
-      <span class="brand-mark" aria-hidden="true">TS</span>
-      <span>
-        <strong>TokaiSolidTire</strong>
-        <small>ORGANIZATION PORTAL</small>
-      </span>
-    </a>
+                <!-- Search -->
+                <div class="search-container">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" class="search-bar" id="searchInput" placeholder="ค้นหาแผนก...">
+                </div>
 
-    <div class="nav-label">พื้นที่ทำงาน</div>
-    <nav class="navigation">
-      <a href="#overview" aria-current="location">ภาพรวมองค์กร</a>
-      <a href="#departments">ระบบแต่ละแผนก</a>
-      <a href="#announcements">ประกาศและข่าวสาร</a>
-      <a href="#support">ศูนย์ช่วยเหลือ</a>
-    </nav>
-
-    <div class="sidebar-help">
-      <strong>ทำงานได้อย่างต่อเนื่อง</strong>
-      <p>รวมระบบภายในและข้อมูลสำคัญไว้ในพื้นที่เดียว</p>
-    </div>
-  </aside>
-
-  <div class="workspace">
-    <header class="topbar">
-      <button class="menu-toggle" id="menuToggle"
-        aria-controls="sidebar" aria-expanded="false" aria-label="เปิดเมนู">
-        ☰
-      </button>
-      <div class="topbar-title">
-        พอร์ทัลองค์กร
-        <small>TokaiSolidTire System</small>
-      </div>
-      <label class="search">
-        <span aria-hidden="true">⌕</span>
-        <input id="departmentSearch" type="search"
-          placeholder="ค้นหาแผนกหรือระบบ..."
-          aria-label="ค้นหาแผนกหรือระบบ"
-          aria-controls="departmentGrid">
-      </label>
+                <!-- User Badge -->
+                <div class="user-badge">
+                    <i class="fas fa-user-circle"></i>
+                    <div class="user-badge-info">
+                        <span class="user-greeting">ยินดีต้อนรับ</span>
+                        <span class="user-name" id="userNameDisplay">กำลังโหลด...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
     </header>
 
-    <main class="content" id="main">
-      <section class="hero" id="overview" aria-labelledby="heroTitle">
-        <div class="eyebrow">ONE PORTAL. CONNECTED TEAMS.</div>
-        <h1 id="heroTitle">ทุกระบบขององค์กร<br>เข้าถึงได้ในที่เดียว</h1>
-        <p>เชื่อมต่อการทำงานของทุกแผนก ติดตามข่าวสาร
-          และเข้าถึงบริการภายในได้อย่างสะดวก</p>
-        <div class="hero-actions">
-          <a class="button button-gold" href="#departments">เลือกแผนกของคุณ →</a>
-          <a class="button button-outline" href="#announcements">อ่านประกาศล่าสุด</a>
+    <main class="container">
+        <!-- Notice Board -->
+        <div class="notice-board-container">
+            <div class="notice-board-header">
+                <div class="notice-board-title">
+                    <div class="notice-board-icon"><i class="fas fa-bullhorn"></i></div>
+                    <h3>กระดานประกาศ</h3>
+                    <span id="noticeCount" class="notice-count-badge">0</span>
+                </div>
+                <div class="notice-board-controls">
+                    <button class="notice-board-btn" id="toggleNoticesBtn">
+                        <i class="fas fa-chevron-down"></i> ซ่อนประกาศ
+                    </button>
+                </div>
+            </div>
+            <div class="notice-board-grid" id="noticeBoard"></div>
         </div>
-      </section>
 
-      <section aria-labelledby="statusTitle">
-        <div class="section-head">
-          <div>
-            <h2 id="statusTitle">สถานะระบบ</h2>
-            <p>พื้นที่สำหรับแสดงข้อมูลจากระบบตรวจสอบจริง</p>
-          </div>
-          <span class="tag">ข้อมูลตัวอย่าง</span>
+        <div class="main-title">
+            <h2>แผนก<span>ในระบบ</span></h2>
+            <p>เข้าถึงระบบงานของแต่ละแผนกได้ทันที — เลือกแผนกที่ต้องการ</p>
         </div>
-        <div class="status-grid">
-          <article class="status-card reveal">
-            <div class="status-label">ความพร้อมใช้งาน</div>
-            <div class="status-value">
-              <span class="dot demo-dot" aria-hidden="true"></span>
-              รอเชื่อมต่อ
-            </div>
-            <small>ยังไม่มีข้อมูล Uptime จากเซิร์ฟเวอร์</small>
-          </article>
-          <article class="status-card reveal">
-            <div class="status-label">การเชื่อมต่อบริการ</div>
-            <div class="status-value">—</div>
-            <small>แสดงผลเมื่อเชื่อม API ตรวจสอบสถานะ</small>
-          </article>
-          <article class="status-card reveal">
-            <div class="status-label">ภาระงานเซิร์ฟเวอร์</div>
-            <div class="status-value">—</div>
-            <small>ยังไม่มีข้อมูลการใช้ทรัพยากร</small>
-          </article>
-        </div>
-      </section>
 
-      <section id="departments" aria-labelledby="departmentsTitle">
-        <div class="section-head">
-          <div>
-            <h2 id="departmentsTitle">ระบบแต่ละแผนก</h2>
-            <p>เลือกหน่วยงานเพื่อเข้าสู่ระบบที่เกี่ยวข้อง</p>
-          </div>
-          <span class="tag" id="departmentCount" role="status">5 แผนก</span>
-        </div>
-        <div class="departments" id="departmentGrid"></div>
-        <p class="empty" id="emptyState" hidden>
-          ไม่พบแผนกที่ตรงกับคำค้น ลองใช้ชื่อแผนกหรือประเภทงาน
-        </p>
-      </section>
-
-      <div class="lower-grid">
-        <section class="panel reveal" id="announcements"
-          aria-labelledby="announcementsTitle">
-          <div class="section-head">
-            <div>
-              <h2 id="announcementsTitle">ประกาศและข่าวสาร</h2>
-              <p>ตัวอย่างเนื้อหาสำหรับพอร์ทัลองค์กร</p>
-            </div>
-          </div>
-          <div class="filters" role="group" aria-label="กรองประกาศ">
-            <button class="filter" data-filter="all" aria-pressed="true">ทั้งหมด</button>
-            <button class="filter" data-filter="important" aria-pressed="false">สำคัญ</button>
-            <button class="filter" data-filter="new" aria-pressed="false">ใหม่</button>
-          </div>
-          <article class="announcement" data-category="important">
-            <span class="tag tag-important">สำคัญ · ตัวอย่าง</span>
-            <h3>แนวทางรักษาความปลอดภัยบัญชีผู้ใช้งาน</h3>
-            <p>ไม่เปิดเผยรหัสผ่าน และแจ้งฝ่ายไอทีเมื่อพบการใช้งานที่ผิดปกติ</p>
-          </article>
-          <article class="announcement" data-category="new">
-            <span class="tag tag-new">ใหม่ · ตัวอย่าง</span>
-            <h3>รวมช่องทางแจ้งปัญหาไว้ในศูนย์ช่วยเหลือ</h3>
-            <p>เลือกหมวดปัญหาและระบุรายละเอียดเพื่อให้เจ้าหน้าที่ตรวจสอบได้ง่ายขึ้น</p>
-          </article>
-          <article class="announcement" data-category="general">
-            <span class="tag">ทั่วไป · ตัวอย่าง</span>
-            <h3>ข้อมูลการสำรองและบำรุงรักษาระบบ</h3>
-            <p>พื้นที่สำหรับเผยแพร่กำหนดการที่ได้รับการยืนยันจากผู้ดูแลระบบ</p>
-          </article>
-        </section>
-
-        <section class="panel reveal" id="support" aria-labelledby="supportTitle">
-          <h2 id="supportTitle">ศูนย์ช่วยเหลือ</h2>
-          <p style="color:var(--muted);font-size:14px">
-            แจ้งปัญหาอย่างครบถ้วน เพื่อให้ติดตามและแก้ไขได้เร็วขึ้น
-          </p>
-          <div class="help-step">
-            <span class="step-number" aria-hidden="true">1</span>
-            <div>
-              <strong>เลือกประเภทปัญหา</strong>
-              <p>บัญชีผู้ใช้ โปรแกรม อุปกรณ์ หรือเครือข่าย</p>
-            </div>
-          </div>
-          <div class="help-step">
-            <span class="step-number" aria-hidden="true">2</span>
-            <div>
-              <strong>ระบุรายละเอียด</strong>
-              <p>บอกขั้นตอนที่พบปัญหา โดยไม่แนบรหัสผ่านหรือข้อมูลลับ</p>
-            </div>
-          </div>
-          <div class="help-step">
-            <span class="step-number" aria-hidden="true">3</span>
-            <div>
-              <strong>ติดตามคำร้อง</strong>
-              <p>ตรวจสอบความคืบหน้าผ่านระบบ Helpdesk ที่องค์กรกำหนด</p>
-            </div>
-          </div>
-          <button class="button button-gold" id="helpdeskButton"
-            style="width:100%;margin-bottom:16px">
-            เปิดระบบ Helpdesk →
-          </button>
-          <div class="notice">
-            หน้าต้นแบบ: ต้องกำหนดลิงก์ Helpdesk และยืนยันเวลาการให้บริการก่อนใช้งานจริง
-          </div>
-        </section>
-      </div>
-
-      <footer>
-        <span>TokaiSolidTire System · Internal Organization Portal</span>
-        <span>หน้าเว็บต้นแบบ · ยังไม่เชื่อมระบบหลังบ้าน</span>
-      </footer>
+        <div class="departments-grid" id="departmentsGrid"></div>
     </main>
-  </div>
 
-  <div class="toast" id="toast" role="status" hidden></div>
+    <footer>
+        <div class="container footer-content">
+            <div class="footer-logo-container">
+                <div class="footer-logo-img">
+                    <img src="https://mouldmate.vercel.app/logo/logotokai.png" alt="TokaiSolidTire Logo"
+                         onerror="this.onerror=null;this.src='https://via.placeholder.com/44/1a73e8/FFFFFF?text=T';">
+                </div>
+                <div class="footer-logo">TokaiSolidTire System</div>
+            </div>
+            <p>© 2026 ระบบบริหารจัดการองค์กรครบวงจร | ออกแบบเพื่อความสะดวกและประสิทธิภาพ</p>
+            <span>พัฒนาระบบโดย Sarawut.C</span>
+        </div>
+    </footer>
 
-  <script>
-    // กำหนด URL จริงของแต่ละระบบก่อนใช้งาน
-    const departments = [
-      {
-        name: "ซ่อมบำรุง", code: "MT",
-        description: "แจ้งซ่อม ติดตามงาน และจัดการการบำรุงรักษา",
-        keywords: "maintenance เครื่องจักร แจ้งซ่อม",
-        background: "#fff3e2", color: "#936326", url: ""
-      },
-      {
-        name: "เทคโนโลยีสารสนเทศ", code: "IT",
-        description: "บริการไอที อุปกรณ์ เครือข่าย และบัญชีผู้ใช้",
-        keywords: "ไอที helpdesk คอมพิวเตอร์ internet",
-        background: "#eaf0fb", color: "#3d61a0", url: ""
-      },
-      {
-        name: "ทรัพยากรบุคคล", code: "HR",
-        description: "ข้อมูลพนักงาน การลา และบริการด้านบุคลากร",
-        keywords: "human resources บุคคล ลางาน",
-        background: "#f2ecfb", color: "#7953a3", url: ""
-      },
-      {
-        name: "ซัพพลายเชน", code: "SC",
-        description: "จัดซื้อ สินค้าคงคลัง และประสานงานการส่งมอบ",
-        keywords: "supply chain stock คลังสินค้า จัดซื้อ",
-        background: "#e6f5ef", color: "#277358", url: ""
-      },
-      {
-        name: "บัญชีและการเงิน", code: "FN",
-        description: "เอกสารบัญชี การเบิกจ่าย และงานการเงิน",
-        keywords: "finance accounting invoice บัญชี",
-        background: "#f8eee6", color: "#966849", url: ""
-      }
-    ];
+    <script>
+        const SHEET_ID = '1xadpjbQOM4DlpcAjQNuIgdVzLFdPI32xnGCRDMHZylw';
 
-    const helpdeskUrl = "";
-    const grid = document.getElementById("departmentGrid");
-    const toast = document.getElementById("toast");
-    let toastTimer;
-
-    function notify(message) {
-      clearTimeout(toastTimer);
-      toast.textContent = message;
-      toast.hidden = false;
-      toastTimer = setTimeout(() => { toast.hidden = true; }, 4500);
-    }
-
-    function openSystem(url, name) {
-      if (!url) {
-        notify(`ยังไม่ได้กำหนดลิงก์สำหรับ${name}`);
-        return;
-      }
-      try {
-        const target = new URL(url, window.location.href);
-        if (!["http:", "https:"].includes(target.protocol)) {
-          throw new Error("Unsupported protocol");
+        function loadUserName() {
+            const name = localStorage.getItem('userName') || '';
+            document.getElementById('userNameDisplay').textContent = name || 'ไม่พบข้อมูล';
         }
-        window.location.assign(target.href);
-      } catch {
-        notify("ลิงก์ระบบไม่ถูกต้อง กรุณาติดต่อผู้ดูแล");
-      }
-    }
 
-    departments.forEach(department => {
-      const card = document.createElement("article");
-      card.className = "department reveal";
-      card.dataset.search =
-        `${department.name} ${department.description} ${department.keywords}`.toLowerCase();
+        const departments = [
+            { id:1, name:"แผนกซ่อมบำรุงและไฟฟ้า",description:"ดูแลการซ่อมบำรุงอุปกรณ์ เครื่องจักร และระบบไฟฟ้าทั้งภายในและภายนอกองค์กร", url:"https://sites.google.com/view/mouldmatema",icon:"fas fa-tools",       iconClass:"maintenance" },
+            { id:2, name:"แผนกเทคโนโลยีสารสนเทศ",description:"จัดการระบบไอที ดูแลเครือข่าย พัฒนาซอฟต์แวร์ และให้การสนับสนุนด้านเทคโนโลยี",url:"https://mouldmate.vercel.app/IT/Home.html",icon:"fas fa-laptop-code", iconClass:"it" },
+            { id:3, name:"ฝ่ายทรัพยากรบุคคลและธุรการ",description:"บริหารงานบุคคล ดูแลสวัสดิการ พัฒนาบุคลากร และงานธุรการทั่วไป",url:"https://mouldmate.vercel.app/HR/Main.html",icon:"fas fa-users",iconClass:"hr" },
+            { id:4, name:"ฝ่ายซัพพลายเชนและโลจิสติก",description:"รับ-ส่งพัสดุเข้าโรงงาน",url:"https://mouldmate.vercel.app/SC/Home.html",icon:"fas fa-pallet",iconClass:"supplychain" },
+            { id:5, name:"ฝ่ายบัญชีและการเงิน", description:"ค้นหารหัสทรัพย์สิน เบิกเงินส่วนย่อย", url:"https://sarawutc6689-cpu.github.io/Mouldmate-Acc/Home.html", icon:"fas fa-file-invoice-dollar", iconClass:"accounting" }
+        ];
 
-      const icon = document.createElement("div");
-      icon.className = "dept-icon";
-      icon.style.setProperty("--icon-bg", department.background);
-      icon.style.setProperty("--icon-color", department.color);
-      icon.textContent = department.code;
-      icon.setAttribute("aria-hidden", "true");
+        const announcements = [
+            { id:1, title:"ระบบอัปเดตล่าสุด",                      content:"เพิ่มความเร็วในการเข้าถึงข้อมูล 30% และเพิ่มฟังก์ชันการทำงานใหม่",                                                                                   type:"info",    icon:"fas fa-rocket" },
+            { id:2, title:"นโยบายความปลอดภัยใหม่",                 content:"โปรดเปลี่ยนรหัสผ่านทุก 90 วันเพื่อความปลอดภัยของข้อมูลองค์กร",                                                                                         type:"warning", icon:"fas fa-shield-alt" },
+            { id:3, title:"ระบบแจ้งปัญหาผ่านช่องทางใหม่",          content:"แจ้งปัญหาได้ตลอด 24 ชม. ผ่านระบบออนไลน์และแอปพลิเคชันมือถือ",                                                                                           type:"success", icon:"fas fa-robot" },
+            { id:4, title:"ซ่อมบำรุงระบบ Helpdesk ประจำเดือน",    content:"วันที่ 25 ของทุกเดือน เวลา 20:00-00:00 น. ระบบอาจหยุดให้บริการชั่วคราว",                                                                                  type:"warning", icon:"fas fa-tools" },
+            { id:5, title:"รายงานประสิทธิภาพองค์กร",               content:"ประสิทธิภาพองค์กรเพิ่มขึ้น 10% ในเดือนที่ผ่านมา",                                                                                                           type:"success", icon:"fas fa-chart-line" },
+            { id:6, title:"ประกาศด่วน! ระบบ Helpdesk สำรองข้อมูล",content:"จะมีทดสอบระบบการสำรองข้อมูลทั้งหมดในวันที่ 31 มกราคม 2026 เวลา 21:00 น. อาจส่งผลกระทบต่อการใช้งาน",                                                         type:"urgent",  icon:"fas fa-exclamation-triangle" }
+        ];
 
-      const title = document.createElement("h3");
-      title.textContent = department.name;
-
-      const description = document.createElement("p");
-      description.textContent = department.description;
-
-      const button = document.createElement("button");
-      button.type = "button";
-      button.setAttribute("aria-label", `เข้าสู่ระบบ${department.name}`);
-      const label = document.createElement("span");
-      label.textContent = "เข้าสู่ระบบ";
-      const arrow = document.createElement("span");
-      arrow.textContent = "↗";
-      arrow.setAttribute("aria-hidden", "true");
-      button.append(label, arrow);
-      button.addEventListener("click", () =>
-        openSystem(department.url, department.name));
-
-      card.append(icon, title, description, button);
-      grid.append(card);
-    });
-
-    document.getElementById("departmentSearch").addEventListener("input", event => {
-      const keyword = event.target.value.trim().toLowerCase();
-      let count = 0;
-      grid.querySelectorAll(".department").forEach(card => {
-        const matches = card.dataset.search.includes(keyword);
-        card.hidden = !matches;
-        if (matches) count++;
-      });
-      document.getElementById("departmentCount").textContent = `${count} แผนก`;
-      document.getElementById("emptyState").hidden = count !== 0;
-    });
-
-    document.querySelectorAll(".filter").forEach(button => {
-      button.addEventListener("click", () => {
-        document.querySelectorAll(".filter").forEach(item =>
-          item.setAttribute("aria-pressed", String(item === button)));
-        document.querySelectorAll(".announcement").forEach(item => {
-          item.hidden = button.dataset.filter !== "all" &&
-            item.dataset.category !== button.dataset.filter;
-        });
-      });
-    });
-
-    const sidebar = document.getElementById("sidebar");
-    const overlay = document.getElementById("overlay");
-    const menuToggle = document.getElementById("menuToggle");
-    const mobileQuery = window.matchMedia("(max-width: 800px)");
-
-    function setMenu(open, returnFocus = false) {
-      sidebar.classList.toggle("open", open);
-      overlay.classList.toggle("open", open);
-      menuToggle.setAttribute("aria-expanded", String(open));
-      menuToggle.setAttribute("aria-label", open ? "ปิดเมนู" : "เปิดเมนู");
-      sidebar.inert = mobileQuery.matches && !open;
-      if (open) sidebar.querySelector("a").focus();
-      if (returnFocus) menuToggle.focus();
-    }
-
-    menuToggle.addEventListener("click", () =>
-      setMenu(!sidebar.classList.contains("open")));
-    overlay.addEventListener("click", () => setMenu(false, true));
-    document.addEventListener("keydown", event => {
-      if (event.key === "Escape" && sidebar.classList.contains("open")) {
-        setMenu(false, true);
-      }
-      if (event.key === "Tab" && mobileQuery.matches &&
-          sidebar.classList.contains("open")) {
-        const links = [...sidebar.querySelectorAll("a")];
-        const first = links[0];
-        const last = links[links.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first.focus();
+        function getTypeLabel(type) {
+            return { info:'ข้อมูล', urgent:'ด่วน', warning:'เตือน', success:'สำเร็จ' }[type] || type;
         }
-      }
-    });
-    mobileQuery.addEventListener("change", () => setMenu(false));
-    setMenu(false);
 
-    document.querySelectorAll(".navigation a").forEach(link => {
-      link.addEventListener("click", () => {
-        document.querySelectorAll(".navigation a").forEach(item =>
-          item.removeAttribute("aria-current"));
-        link.setAttribute("aria-current", "location");
-        if (mobileQuery.matches) {
-          setMenu(false);
-          const target = document.querySelector(link.getAttribute("href"));
-          target.setAttribute("tabindex", "-1");
-          target.focus({ preventScroll: true });
+        function createNoticeCard(n) {
+            return `
+                <div class="notice-card ${n.type}">
+                    <div class="notice-card-header">
+                        <span class="notice-card-type ${n.type}">${getTypeLabel(n.type)}</span>
+                    </div>
+                    <div class="notice-card-content">
+                        <div style="display:flex;align-items:flex-start;margin-bottom:8px;">
+                            <i class="${n.icon} notice-card-icon ${n.type}"></i>
+                            <h4 style="margin:0;font-size:1.1rem;font-weight:600;">${n.title}</h4>
+                        </div>
+                        <p>${n.content}</p>
+                    </div>
+                </div>`;
         }
-      });
-    });
 
-    sidebar.querySelector(".brand").addEventListener("click", () => {
-      if (mobileQuery.matches) setMenu(false, true);
-    });
+        function renderNotices(arr) {
+            document.getElementById('noticeCount').textContent = arr.length;
+            const board = document.getElementById('noticeBoard');
+            if (!arr.length) {
+                board.innerHTML = `<div class="empty-notices"><i class="far fa-bell-slash"></i><h3>ไม่มีประกาศในขณะนี้</h3><p>เมื่อมีประกาศใหม่จะปรากฏที่นี่</p></div>`;
+                return;
+            }
+            const order = { urgent:0, warning:1, info:2, success:3 };
+            board.innerHTML = [...arr].sort((a,b) => order[a.type] - order[b.type]).map(createNoticeCard).join('');
+        }
 
-    document.getElementById("helpdeskButton").addEventListener("click", () =>
-      openSystem(helpdeskUrl, "ระบบ Helpdesk"));
+        function createDepartmentCard(dept) {
+            return `
+                <div class="department-card" data-dept-id="${dept.id}">
+                    <div class="card-header">
+                        <div class="card-icon ${dept.iconClass}"><i class="${dept.icon}"></i></div>
+                        <div class="card-title">
+                            <h3>${dept.name}</h3>
+                            <p>${dept.description}</p>
+                        </div>
+                    </div>
+                    <div class="card-description">เข้าสู่ระบบงานของแผนกเพื่อบริหารจัดการงานด้าน${dept.name.split(' ')[0]}</div>
+                    <div class="card-footer">
+                        <button class="visit-btn" onclick="window.open('${dept.url}','_blank')">
+                            <i class="fas fa-arrow-right"></i> เข้าสู่ระบบ
+                        </button>
+                        <a href="${dept.url}" target="_blank" class="external-link"><i class="fas fa-external-link-alt"></i></a>
+                    </div>
+                </div>`;
+        }
 
-    if ("IntersectionObserver" in window &&
-        !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      document.documentElement.classList.add("motion-ready");
-      const observer = new IntersectionObserver(entries => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("visible");
-            observer.unobserve(entry.target);
-          }
-        });
-      }, { threshold: 0.08 });
-      document.querySelectorAll(".reveal").forEach(item => observer.observe(item));
-    }
-  </script>
+        function renderDepartments(arr) {
+            const grid = document.getElementById('departmentsGrid');
+            if (!arr.length) {
+                grid.innerHTML = `<div class="no-results"><i class="fas fa-search"></i><h3>ไม่พบแผนกที่คุณค้นหา</h3><p>ลองค้นหาด้วยคำอื่นหรือดูแผนกทั้งหมด</p></div>`;
+                return;
+            }
+            grid.innerHTML = arr.map(createDepartmentCard).join('');
+        }
+
+        function searchDepartments() {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            renderDepartments(q ? departments.filter(d => d.name.toLowerCase().includes(q) || d.description.toLowerCase().includes(q)) : departments);
+        }
+
+        function toggleNoticesVisibility() {
+            const board = document.getElementById('noticeBoard');
+            const btn   = document.getElementById('toggleNoticesBtn');
+            const hidden = board.style.display === 'none';
+            board.style.display = hidden ? 'grid' : 'none';
+            btn.innerHTML = hidden
+                ? '<i class="fas fa-chevron-down"></i> ซ่อนประกาศ'
+                : '<i class="fas fa-chevron-up"></i> แสดงประกาศ';
+        }
+
+        function init() {
+            loadUserName();
+            renderNotices(announcements);
+            renderDepartments(departments);
+            document.getElementById('searchInput').addEventListener('input', searchDepartments);
+            document.getElementById('searchInput').addEventListener('keyup', e => { if (e.key === 'Enter') searchDepartments(); });
+            document.getElementById('toggleNoticesBtn').addEventListener('click', toggleNoticesVisibility);
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
 </body>
 </html>
