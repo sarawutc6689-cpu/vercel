@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>จัดการธุรการ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>body{font-family:'Sarabun',sans-serif}</style>
+</head>
+<body class="bg-slate-100 min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-white shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+      <h1 class="text-xl font-bold text-slate-800">จัดการธุรการ</h1>
+      <span id="userInfo" class="text-sm text-slate-500"></span>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6">
+    <!-- Toolbar -->
+    <div class="bg-white rounded-xl shadow-sm p-4 mb-4 flex flex-wrap gap-3 items-center">
+      <input id="searchInput" type="text" placeholder="ค้นหาชื่อ / อีเมล..."
+             class="border rounded-lg px-3 py-2 flex-1 min-w-[200px] focus:outline-none focus:ring-2 focus:ring-blue-400" />
+      <select id="filterDept" class="border rounded-lg px-3 py-2">
+        <option value="">ทุกแผนก</option>
+      </select>
+      <button onclick="openModal('add')"
+              class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold">
+        + เพิ่มธุรการ
+      </button>
+    </div>
+
+    <!-- Table -->
+    <div class="bg-white rounded-xl shadow-sm overflow-x-auto">
+      <table class="w-full text-left">
+        <thead class="bg-slate-50 text-slate-600 text-sm">
+          <tr>
+            <th class="px-4 py-3">#</th>
+            <th class="px-4 py-3">ชื่อ-นามสกุล</th>
+            <th class="px-4 py-3">อีเมล</th>
+            <th class="px-4 py-3">เบอร์โทร</th>
+            <th class="px-4 py-3">แผนก</th>
+            <th class="px-4 py-3 text-center">จัดการ</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr><td colspan="6" class="text-center py-8 text-slate-400">กำลังโหลด...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p id="countText" class="text-sm text-slate-500 mt-2"></p>
+  </main>
+
+  <!-- Modal -->
+  <div id="modal" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-50">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-md mx-4">
+      <div class="px-5 py-4 border-b flex justify-between items-center">
+        <h2 id="modalTitle" class="text-lg font-bold">เพิ่มธุรการ</h2>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-2xl">&times;</button>
+      </div>
+      <form id="form" class="p-5 space-y-4">
+        <input type="hidden" id="editId" />
+
+        <!-- เลือกผู้ใช้ (เฉพาะโหมดเพิ่ม) -->
+        <div id="userSelectWrap">
+          <label class="block text-sm font-semibold mb-1">เลือกผู้ใช้ <span class="text-red-500">*</span></label>
+          <select id="userSelect" class="w-full border rounded-lg px-3 py-2"></select>
+        </div>
+
+        <!-- ชื่อ (เฉพาะโหมดแก้ไข) -->
+        <div id="nameWrap">
+          <label class="block text-sm font-semibold mb-1">ชื่อ-นามสกุล <span class="text-red-500">*</span></label>
+          <input id="fullName" type="text" class="w-full border rounded-lg px-3 py-2" />
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold mb-1">เบอร์โทร</label>
+          <input id="phone" type="text" class="w-full border rounded-lg px-3 py-2" />
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold mb-1">แผนก <span class="text-red-500">*</span></label>
+          <select id="deptSelect" class="w-full border rounded-lg px-3 py-2"></select>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border">ยกเลิก</button>
+          <button type="submit" id="saveBtn" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold">บันทึก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 hidden px-4 py-3 rounded-lg text-white shadow-lg z-50"></div>
+
+<script>
+/* ================= CONFIG ================= */
+const CONFIG = {
+  SUPABASE_URL: 'https://fpsdntchtoxtcpfwkkom.supabase.co',
+  SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZwc2RudGNodG94dGNwZndra29tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcwNDM1OTYsImV4cCI6MjEwMjYxOTU5Nn0.B8WZ4jPd2rVrquUCFLH406WG_GBykGs3zINhWrbf9rc',
+  TABLE_PROFILES: 'profiles',
+  TABLE_DEPTS: 'departments',
+  ROLE_ADMIN: 'admin',   // ค่า role ของธุรการ
+  ROLE_DEFAULT: 'user',  // ค่า role เมื่อถอดสิทธิ์
+};
+/* ========================================== */
+
+const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+let admins = [], departments = [], candidates = [], mode = 'add';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function toast(msg, ok = true) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = `fixed bottom-5 right-5 px-4 py-3 rounded-lg text-white shadow-lg z-50 ${ok ? 'bg-green-600' : 'bg-red-600'}`;
+  setTimeout(() => t.classList.add('hidden'), 3000);
+}
+
+/* ---------- Init ---------- */
+async function init() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) {
+    $('tableBody').innerHTML = `<tr><td colspan="6" class="text-center py-8 text-red-500">กรุณาเข้าสู่ระบบก่อน</td></tr>`;
+    return;
+  }
+  $('userInfo').textContent = session.user.email;
+  await loadDepartments();
+  await loadAdmins();
+}
+
+async function loadDepartments() {
+  const { data, error } = await sb.from(CONFIG.TABLE_DEPTS).select('id, name').order('name');
+  if (error) return toast('โหลดแผนกไม่สำเร็จ: ' + error.message, false);
+  departments = data;
+  const opts = data.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
+  $('filterDept').innerHTML = `<option value="">ทุกแผนก</option>` + opts;
+  $('deptSelect').innerHTML = `<option value="">-- เลือกแผนก --</option>` + opts;
+}
+
+async function loadAdmins() {
+  const { data, error } = await sb
+    .from(CONFIG.TABLE_PROFILES)
+    .select('id, full_name, email, phone, role, department_id, departments(name)')
+    .eq('role', CONFIG.ROLE_ADMIN)
+    .order('full_name');
+  if (error) return toast('โหลดข้อมูลไม่สำเร็จ: ' + error.message, false);
+  admins = data;
+  render();
+}
+
+async function loadCandidates() {
+  const { data, error } = await sb
+    .from(CONFIG.TABLE_PROFILES)
+    .select('id, full_name, email')
+    .neq('role', CONFIG.ROLE_ADMIN)
+    .order('full_name');
+  if (error) return toast('โหลดรายชื่อผู้ใช้ไม่สำเร็จ', false);
+  candidates = data;
+  $('userSelect').innerHTML = `<option value="">-- เลือกผู้ใช้ --</option>` +
+    data.map(u => `<option value="${u.id}">${esc(u.full_name || '-')} (${esc(u.email)})</option>`).join('');
+}
+
+/* ---------- Render ---------- */
+function render() {
+  const q = $('searchInput').value.trim().toLowerCase();
+  const dept = $('filterDept').value;
+  const rows = admins.filter(a =>
+    (!q || (a.full_name || '').toLowerCase().includes(q) || (a.email || '').toLowerCase().includes(q)) &&
+    (!dept || String(a.department_id) === dept)
+  );
+
+  $('countText').textContent = `ทั้งหมด ${rows.length} รายการ`;
+  if (!rows.length) {
+    $('tableBody').innerHTML = `<tr><td colspan="6" class="text-center py-8 text-slate-400">ไม่พบข้อมูล</td></tr>`;
+    return;
+  }
+  $('tableBody').innerHTML = rows.map((a, i) => `
+    <tr class="border-t hover:bg-slate-50">
+      <td class="px-4 py-3">${i + 1}</td>
+      <td class="px-4 py-3 font-semibold">${esc(a.full_name)}</td>
+      <td class="px-4 py-3">${esc(a.email)}</td>
+      <td class="px-4 py-3">${esc(a.phone || '-')}</td>
+      <td class="px-4 py-3"><span class="bg-blue-50 text-blue-700 px-2 py-1 rounded text-sm">${esc(a.departments?.name || '-')}</span></td>
+      <td class="px-4 py-3 text-center whitespace-nowrap">
+        <button onclick="openModal('edit','${a.id}')" class="px-3 py-1 rounded bg-amber-500 hover:bg-amber-600 text-white text-sm">แก้ไข</button>
+        <button onclick="removeAdmin('${a.id}')" class="px-3 py-1 rounded bg-red-600 hover:bg-red-700 text-white text-sm">ลบ</button>
+      </td>
+    </tr>`).join('');
+}
+
+/* ---------- Modal ---------- */
+async function openModal(m, id = null) {
+  mode = m;
+  $('form').reset();
+  $('editId').value = id || '';
+  if (m === 'add') {
+    $('modalTitle').textContent = 'เพิ่มธุรการ';
+    $('userSelectWrap').classList.remove('hidden');
+    $('nameWrap').classList.add('hidden');
+    await loadCandidates();
+  } else {
+    const a = admins.find(x => x.id === id);
+    $('modalTitle').textContent = 'แก้ไขธุรการ';
+    $('userSelectWrap').classList.add('hidden');
+    $('nameWrap').classList.remove('hidden');
+    $('fullName').value = a.full_name || '';
+    $('phone').value = a.phone || '';
+    $('deptSelect').value = a.department_id ?? '';
+  }
+  $('modal').classList.replace('hidden', 'flex');
+}
+function closeModal() { $('modal').classList.replace('flex', 'hidden'); }
+
+/* ---------- Save (Add / Edit) ---------- */
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const department_id = $('deptSelect').value;
+  const phone = $('phone').value.trim() || null;
+  if (!department_id) return toast('กรุณาเลือกแผนก', false);
+
+  let payload, id;
+  if (mode === 'add') {
+    id = $('userSelect').value;
+    if (!id) return toast('กรุณาเลือกผู้ใช้', false);
+    payload = { role: CONFIG.ROLE_ADMIN, department_id, phone };
+  } else {
+    id = $('editId').value;
+    const full_name = $('fullName').value.trim();
+    if (!full_name) return toast('กรุณากรอกชื่อ', false);
+    payload = { full_name, department_id, phone };
+  }
+
+  $('saveBtn').disabled = true;
+  const { error } = await sb.from(CONFIG.TABLE_PROFILES).update(payload).eq('id', id);
+  $('saveBtn').disabled = false;
+
+  if (error) return toast('บันทึกไม่สำเร็จ: ' + error.message, false);
+  toast(mode === 'add' ? 'เพิ่มธุรการเรียบร้อย' : 'แก้ไขข้อมูลเรียบร้อย');
+  closeModal();
+  loadAdmins();
+});
+
+/* ---------- Delete (ถอดสิทธิ์) ---------- */
+async function removeAdmin(id) {
+  const a = admins.find(x => x.id === id);
+  if (!confirm(`ต้องการลบ "${a.full_name}" ออกจากธุรการใช่หรือไม่?`)) return;
+  const { error } = await sb.from(CONFIG.TABLE_PROFILES)
+    .update({ role: CONFIG.ROLE_DEFAULT, department_id: null })
+    .eq('id', id);
+  if (error) return toast('ลบไม่สำเร็จ: ' + error.message, false);
+  toast('ลบธุรการเรียบร้อย');
+  loadAdmins();
+}
+
+/* ---------- Events ---------- */
+$('searchInput').addEventListener('input', render);
+$('filterDept').addEventListener('change', render);
+$('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+
+init();
+</script>
+</body>
+</html>
