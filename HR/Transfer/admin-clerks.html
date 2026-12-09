@@ -23,7 +23,7 @@
       <input id="searchInput" type="text" placeholder="ค้นหาชื่อ / รหัสพนักงาน..."
              class="border rounded-lg px-3 py-2 flex-1 min-w-[200px] focus:outline-none focus:ring-2 focus:ring-blue-400" />
       <select id="filterDept" class="border rounded-lg px-3 py-2"></select>
-      <button onclick="openModal('add')"
+      <button id="addBtn" onclick="openModal('add')"
               class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold">+ เพิ่มธุรการ</button>
     </div>
 
@@ -31,7 +31,7 @@
       <table class="w-full text-left">
         <thead class="bg-slate-50 text-slate-600 text-sm">
           <tr>
-            <th class="px-4 py-3">ลำดับ</th>
+            <th class="px-4 py-3">#</th>
             <th class="px-4 py-3">รหัส</th>
             <th class="px-4 py-3">ชื่อ-นามสกุล</th>
             <th class="px-4 py-3">แผนก</th>
@@ -50,7 +50,7 @@
 
   <!-- Modal -->
   <div id="modal" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-50">
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-md mx-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-lg mx-4">
       <div class="px-5 py-4 border-b flex justify-between items-center">
         <h2 id="modalTitle" class="text-lg font-bold">เพิ่มธุรการ</h2>
         <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-2xl">&times;</button>
@@ -58,24 +58,45 @@
       <form id="form" class="p-5 space-y-4">
         <input type="hidden" id="editId" />
 
-        <div id="userSelectWrap">
-          <label class="block text-sm font-semibold mb-1">เลือกผู้ใช้ <span class="text-red-500">*</span></label>
-          <select id="userSelect" class="w-full border rounded-lg px-3 py-2"></select>
+        <!-- โหมดเพิ่ม: เลือกจาก employees -->
+        <div id="addWrap" class="space-y-3">
+          <div>
+            <label class="block text-sm font-semibold mb-1">เลือกพนักงาน <span class="text-red-500">*</span></label>
+            <input id="empSearch" type="text" placeholder="พิมพ์ชื่อ / รหัส / แผนก เพื่อค้นหา..."
+                   class="w-full border rounded-lg px-3 py-2 mb-2" />
+            <select id="empList" size="8" class="w-full border rounded-lg px-2 py-1 text-sm"></select>
+          </div>
+          <div id="empInfo" class="hidden text-sm rounded-lg px-3 py-2"></div>
+
+          <!-- แสดงเมื่อพนักงานยังไม่มีบัญชี -->
+          <div id="accountFields" class="hidden space-y-3 border-t pt-3">
+            <div>
+              <label class="block text-sm font-semibold mb-1">อีเมลสำหรับเข้าสู่ระบบ <span class="text-red-500">*</span></label>
+              <input id="accEmail" type="email" class="w-full border rounded-lg px-3 py-2" />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold mb-1">รหัสผ่านเริ่มต้น <span class="text-red-500">*</span></label>
+              <input id="accPassword" type="text" minlength="6" class="w-full border rounded-lg px-3 py-2" />
+              <p class="text-xs text-slate-500 mt-1">อย่างน้อย 6 ตัวอักษร แจ้งให้พนักงานเปลี่ยนหลังเข้าใช้ครั้งแรก</p>
+            </div>
+          </div>
         </div>
 
-        <div id="empWrap">
-          <label class="block text-sm font-semibold mb-1">พนักงานที่ผูกกับบัญชี</label>
-          <select id="empSelect" class="w-full border rounded-lg px-3 py-2"></select>
-        </div>
-
-        <div id="roleWrap">
-          <label class="block text-sm font-semibold mb-1">สิทธิ์ (role) <span class="text-red-500">*</span></label>
-          <select id="roleSelect" class="w-full border rounded-lg px-3 py-2"></select>
+        <!-- โหมดแก้ไข -->
+        <div id="editWrap" class="space-y-3">
+          <div>
+            <label class="block text-sm font-semibold mb-1">พนักงานที่ผูกกับบัญชี</label>
+            <select id="empSelect" class="w-full border rounded-lg px-3 py-2"></select>
+          </div>
+          <div>
+            <label class="block text-sm font-semibold mb-1">สิทธิ์ <span class="text-red-500">*</span></label>
+            <select id="roleSelect" class="w-full border rounded-lg px-3 py-2"></select>
+          </div>
         </div>
 
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border">ยกเลิก</button>
-          <button type="submit" id="saveBtn" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold">บันทึก</button>
+          <button type="submit" id="saveBtn" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold disabled:opacity-50">บันทึก</button>
         </div>
       </form>
     </div>
@@ -88,18 +109,22 @@
 const CONFIG = {
   SUPABASE_URL: 'https://fpsdntchtoxtcpfwkkom.supabase.co',
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZwc2RudGNodG94dGNwZndra29tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcwNDM1OTYsImV4cCI6MjEwMjYxOTU5Nn0.B8WZ4jPd2rVrquUCFLH406WG_GBykGs3zINhWrbf9rc',
+  EDGE_FUNCTION: 'create-staff-user',
 
-  ROLE_ADMIN: 'admin',      // ค่า role ของธุรการ (แก้ตามผล SQL ข้อ 2)
-  ROLE_DEFAULT: 'user',     // role เมื่อถอดสิทธิ์
-  ROLE_OPTIONS: ['admin', 'user'], // role ที่เลือกได้ในหน้าแก้ไข
+  ROLE_ADMIN: 'staff',            // role ของธุรการ
+  ROLE_DEFAULT: 'dept_approver',  // role เมื่อถอดสิทธิ์
+  ROLE_OPTIONS: ['staff', 'dept_approver', 'admin'],
+  ROLE_LABELS: { staff: 'ธุรการ', dept_approver: 'ผู้อนุมัติแผนก', admin: 'ผู้ดูแลระบบ' },
+  PAGE_ALLOWED_ROLES: ['admin'],
 
-  // คอลัมน์ใน employees (แก้ตามผล SQL ข้อ 1) — ถ้าไม่แน่ใจปล่อยไว้ ระบบจะเดาให้
+  // ชื่อคอลัมน์ใน employees (ระบบจะลองหาตามลำดับ)
   EMP: {
-    code: ['employee_code', 'emp_code', 'code', 'employee_no'],
-    name: ['full_name', 'name', 'fullname', 'display_name'],
+    code:  ['employee_code', 'emp_code', 'code', 'employee_no'],
+    name:  ['full_name', 'name', 'fullname', 'display_name'],
     first: ['first_name', 'firstname', 'fname'],
-    last: ['last_name', 'lastname', 'lname'],
-    dept: ['department_id', 'dept_id'],
+    last:  ['last_name', 'lastname', 'lname'],
+    dept:  ['department_id', 'dept_id'],
+    email: ['email', 'work_email'],
   },
 };
 /* ========================================== */
@@ -109,36 +134,45 @@ let profiles = [], employees = [], departments = [], mode = 'add';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pick = (obj, keys) => { if (!obj) return null; for (const k of keys) if (obj[k] != null && obj[k] !== '') return obj[k]; return null; };
+const pick = (o, keys) => { if (!o) return null; for (const k of keys) if (o[k] != null && o[k] !== '') return o[k]; return null; };
+const roleLabel = (r) => CONFIG.ROLE_LABELS[r] || r;
 
 const empById = (id) => employees.find(e => String(e.id) === String(id));
+const profileByEmp = (empId) => profiles.find(p => String(p.employee_id) === String(empId));
 const empName = (e) => {
   if (!e) return '-';
-  const n = pick(e, CONFIG.EMP.name);
-  if (n) return n;
-  const f = pick(e, CONFIG.EMP.first), l = pick(e, CONFIG.EMP.last);
-  return [f, l].filter(Boolean).join(' ') || '-';
+  const n = pick(e, CONFIG.EMP.name); if (n) return n;
+  return [pick(e, CONFIG.EMP.first), pick(e, CONFIG.EMP.last)].filter(Boolean).join(' ') || '-';
 };
 const empCode = (e) => pick(e, CONFIG.EMP.code) || '-';
 const empDeptId = (e) => pick(e, CONFIG.EMP.dept);
 const deptName = (id) => departments.find(d => String(d.id) === String(id))?.name || '-';
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
+const byName = (a, b) => empName(a).localeCompare(empName(b), 'th');
 
 function toast(msg, ok = true) {
   const t = $('toast');
   t.textContent = msg;
   t.className = `fixed bottom-5 right-5 px-4 py-3 rounded-lg text-white shadow-lg z-50 ${ok ? 'bg-green-600' : 'bg-red-600'}`;
-  setTimeout(() => t.classList.add('hidden'), 3000);
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.add('hidden'), 3500);
 }
 
-/* ---------- Load ---------- */
+/* ---------- Init / Load ---------- */
 async function init() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) {
     $('tableBody').innerHTML = `<tr><td colspan="7" class="text-center py-8 text-red-500">กรุณาเข้าสู่ระบบก่อน</td></tr>`;
+    $('addBtn').classList.add('hidden');
     return;
   }
-  $('userInfo').textContent = session.user.email;
+  const { data: me } = await sb.from('profiles').select('role').eq('id', session.user.id).single();
+  if (!me || !CONFIG.PAGE_ALLOWED_ROLES.includes(me.role)) {
+    $('tableBody').innerHTML = `<tr><td colspan="7" class="text-center py-8 text-red-500">คุณไม่มีสิทธิ์เข้าหน้านี้</td></tr>`;
+    $('addBtn').classList.add('hidden');
+    return;
+  }
+  $('userInfo').textContent = `${session.user.email} (${roleLabel(me.role)})`;
   await loadAll();
 }
 
@@ -151,19 +185,19 @@ async function loadAll() {
   if (p.error) return toast('โหลด profiles ไม่สำเร็จ: ' + p.error.message, false);
   if (e.error) return toast('โหลด employees ไม่สำเร็จ: ' + e.error.message, false);
   if (d.error) return toast('โหลด departments ไม่สำเร็จ: ' + d.error.message, false);
-
   profiles = p.data; employees = e.data; departments = d.data;
 
+  const cur = $('filterDept').value;
   $('filterDept').innerHTML = `<option value="">ทุกแผนก</option>` +
     departments.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
+  $('filterDept').value = cur;
   render();
 }
 
-/* ---------- Render ---------- */
+/* ---------- Table ---------- */
 function render() {
   const q = $('searchInput').value.trim().toLowerCase();
   const dept = $('filterDept').value;
-
   const rows = profiles
     .filter(p => p.role === CONFIG.ROLE_ADMIN)
     .map(p => ({ p, e: empById(p.employee_id) }))
@@ -171,7 +205,7 @@ function render() {
       const text = (empName(e) + ' ' + empCode(e)).toLowerCase();
       return (!q || text.includes(q)) && (!dept || String(empDeptId(e)) === dept);
     })
-    .sort((a, b) => empName(a.e).localeCompare(empName(b.e), 'th'));
+    .sort((a, b) => byName(a.e, b.e));
 
   $('countText').textContent = `ทั้งหมด ${rows.length} รายการ`;
   if (!rows.length) {
@@ -180,14 +214,13 @@ function render() {
   }
   $('tableBody').innerHTML = rows.map(({ p, e }, i) => {
     const d = departments.find(x => String(x.id) === String(empDeptId(e)));
-    const color = d?.color || '#3b82f6';
     return `
     <tr class="border-t hover:bg-slate-50">
       <td class="px-4 py-3">${i + 1}</td>
       <td class="px-4 py-3 text-slate-500">${esc(empCode(e))}</td>
       <td class="px-4 py-3 font-semibold">${esc(empName(e))}${!e ? ' <span class="text-xs text-red-500">(ไม่ได้ผูกพนักงาน)</span>' : ''}</td>
-      <td class="px-4 py-3"><span class="px-2 py-1 rounded text-sm text-white" style="background:${esc(color)}">${esc(d?.name || '-')}</span></td>
-      <td class="px-4 py-3"><span class="bg-slate-100 px-2 py-1 rounded text-sm">${esc(p.role)}</span></td>
+      <td class="px-4 py-3"><span class="px-2 py-1 rounded text-sm text-white" style="background:${esc(d?.color || '#3b82f6')}">${esc(d?.name || '-')}</span></td>
+      <td class="px-4 py-3"><span class="bg-slate-100 px-2 py-1 rounded text-sm">${esc(roleLabel(p.role))}</span></td>
       <td class="px-4 py-3 text-sm text-slate-500">${fmtDate(p.created_at)}</td>
       <td class="px-4 py-3 text-center whitespace-nowrap">
         <button onclick="openModal('edit','${p.id}')" class="px-3 py-1 rounded bg-amber-500 hover:bg-amber-600 text-white text-sm">แก้ไข</button>
@@ -197,14 +230,46 @@ function render() {
   }).join('');
 }
 
-/* ---------- Modal ---------- */
-function empOptions(selected) {
-  return `<option value="">-- ไม่ผูกพนักงาน --</option>` +
-    [...employees].sort((a, b) => empName(a).localeCompare(empName(b), 'th'))
-      .map(e => `<option value="${e.id}" ${String(e.id) === String(selected) ? 'selected' : ''}>
-        ${esc(empName(e))} (${esc(empCode(e))}) - ${esc(deptName(empDeptId(e)))}</option>`).join('');
+/* ---------- Employee picker (โหมดเพิ่ม) ---------- */
+function renderEmpList() {
+  const q = $('empSearch').value.trim().toLowerCase();
+  const staffEmpIds = new Set(profiles.filter(p => p.role === CONFIG.ROLE_ADMIN).map(p => String(p.employee_id)));
+  const list = employees
+    .filter(e => !staffEmpIds.has(String(e.id)))
+    .filter(e => !q || `${empName(e)} ${empCode(e)} ${deptName(empDeptId(e))}`.toLowerCase().includes(q))
+    .sort(byName);
+
+  $('empList').innerHTML = list.length
+    ? list.map(e => {
+        const p = profileByEmp(e.id);
+        const tag = p ? `[${roleLabel(p.role)}]` : '[ยังไม่มีบัญชี]';
+        return `<option value="${e.id}">${esc(empName(e))} (${esc(empCode(e))}) - ${esc(deptName(empDeptId(e)))} ${esc(tag)}</option>`;
+      }).join('')
+    : `<option disabled>ไม่พบพนักงาน</option>`;
+  onEmpSelect();
 }
 
+function onEmpSelect() {
+  const id = $('empList').value;
+  const e = empById(id);
+  const info = $('empInfo');
+  if (!e) { info.classList.add('hidden'); $('accountFields').classList.add('hidden'); return; }
+
+  const p = profileByEmp(id);
+  info.classList.remove('hidden');
+  if (p) {
+    info.className = 'text-sm rounded-lg px-3 py-2 bg-blue-50 text-blue-800';
+    info.innerHTML = `<b>${esc(empName(e))}</b> มีบัญชีแล้ว (สิทธิ์ปัจจุบัน: ${esc(roleLabel(p.role))}) ระบบจะเปลี่ยนเป็น <b>ธุรการ</b>`;
+    $('accountFields').classList.add('hidden');
+  } else {
+    info.className = 'text-sm rounded-lg px-3 py-2 bg-amber-50 text-amber-800';
+    info.innerHTML = `<b>${esc(empName(e))}</b> ยังไม่มีบัญชีเข้าระบบ กรอกอีเมลและรหัสผ่านเพื่อสร้างบัญชีใหม่`;
+    $('accountFields').classList.remove('hidden');
+    $('accEmail').value = pick(e, CONFIG.EMP.email) || '';
+  }
+}
+
+/* ---------- Modal ---------- */
 function openModal(m, id = null) {
   mode = m;
   $('form').reset();
@@ -212,48 +277,69 @@ function openModal(m, id = null) {
 
   if (m === 'add') {
     $('modalTitle').textContent = 'เพิ่มธุรการ';
-    $('userSelectWrap').classList.remove('hidden');
-    $('empWrap').classList.add('hidden');
-    $('roleWrap').classList.add('hidden');
-    const candidates = profiles.filter(p => p.role !== CONFIG.ROLE_ADMIN)
-      .map(p => ({ p, e: empById(p.employee_id) }))
-      .sort((a, b) => empName(a.e).localeCompare(empName(b.e), 'th'));
-    $('userSelect').innerHTML = `<option value="">-- เลือกผู้ใช้ --</option>` +
-      candidates.map(({ p, e }) =>
-        `<option value="${p.id}">${esc(empName(e))} (${esc(empCode(e))}) - ${esc(deptName(empDeptId(e)))}</option>`).join('');
+    $('addWrap').classList.remove('hidden');
+    $('editWrap').classList.add('hidden');
+    renderEmpList();
   } else {
     const p = profiles.find(x => x.id === id);
     $('modalTitle').textContent = 'แก้ไขธุรการ';
-    $('userSelectWrap').classList.add('hidden');
-    $('empWrap').classList.remove('hidden');
-    $('roleWrap').classList.remove('hidden');
-    $('empSelect').innerHTML = empOptions(p.employee_id);
+    $('addWrap').classList.add('hidden');
+    $('editWrap').classList.remove('hidden');
+    $('empSelect').innerHTML = `<option value="">-- ไม่ผูกพนักงาน --</option>` +
+      [...employees].sort(byName).map(e =>
+        `<option value="${e.id}" ${String(e.id) === String(p.employee_id) ? 'selected' : ''}>
+          ${esc(empName(e))} (${esc(empCode(e))}) - ${esc(deptName(empDeptId(e)))}</option>`).join('');
     const roles = [...new Set([...CONFIG.ROLE_OPTIONS, p.role])];
-    $('roleSelect').innerHTML = roles.map(r => `<option value="${esc(r)}" ${r === p.role ? 'selected' : ''}>${esc(r)}</option>`).join('');
+    $('roleSelect').innerHTML = roles.map(r =>
+      `<option value="${esc(r)}" ${r === p.role ? 'selected' : ''}>${esc(roleLabel(r))}</option>`).join('');
   }
   $('modal').classList.replace('hidden', 'flex');
 }
 function closeModal() { $('modal').classList.replace('flex', 'hidden'); }
 
 /* ---------- Save ---------- */
-$('form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  let id, payload;
+async function addStaff() {
+  const empId = $('empList').value;
+  if (!empId) return toast('กรุณาเลือกพนักงาน', false);
+  const existing = profileByEmp(empId);
 
-  if (mode === 'add') {
-    id = $('userSelect').value;
-    if (!id) return toast('กรุณาเลือกผู้ใช้', false);
-    payload = { role: CONFIG.ROLE_ADMIN };
-  } else {
-    id = $('editId').value;
-    payload = { role: $('roleSelect').value, employee_id: $('empSelect').value || null };
+  // กรณี 1: มีบัญชีแล้ว เปลี่ยน role
+  if (existing) {
+    const { error } = await sb.from('profiles').update({ role: CONFIG.ROLE_ADMIN }).eq('id', existing.id);
+    if (error) return toast('บันทึกไม่สำเร็จ: ' + error.message, false);
+    return true;
   }
 
-  $('saveBtn').disabled = true;
-  const { error } = await sb.from('profiles').update(payload).eq('id', id);
-  $('saveBtn').disabled = false;
-  if (error) return toast('บันทึกไม่สำเร็จ: ' + error.message, false);
+  // กรณี 2: ยังไม่มีบัญชี สร้างผ่าน Edge Function
+  const email = $('accEmail').value.trim();
+  const password = $('accPassword').value;
+  if (!email) return toast('กรุณากรอกอีเมล', false);
+  if (password.length < 6) return toast('รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร', false);
 
+  const { error } = await sb.functions.invoke(CONFIG.EDGE_FUNCTION, {
+    body: { employee_id: empId, email, password, role: CONFIG.ROLE_ADMIN },
+  });
+  if (error) {
+    let msg = error.message;
+    try { msg = (await error.context.json()).error || msg; } catch {}
+    return toast('สร้างบัญชีไม่สำเร็จ: ' + msg, false);
+  }
+  return true;
+}
+
+async function editStaff() {
+  const payload = { role: $('roleSelect').value, employee_id: $('empSelect').value || null };
+  const { error } = await sb.from('profiles').update(payload).eq('id', $('editId').value);
+  if (error) return toast('บันทึกไม่สำเร็จ: ' + error.message, false);
+  return true;
+}
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('saveBtn').disabled = true;
+  const ok = mode === 'add' ? await addStaff() : await editStaff();
+  $('saveBtn').disabled = false;
+  if (ok !== true) return;
   toast(mode === 'add' ? 'เพิ่มธุรการเรียบร้อย' : 'แก้ไขข้อมูลเรียบร้อย');
   closeModal();
   loadAll();
@@ -262,7 +348,8 @@ $('form').addEventListener('submit', async (e) => {
 /* ---------- Delete ---------- */
 async function removeAdmin(id) {
   const p = profiles.find(x => x.id === id);
-  if (!confirm(`ต้องการลบ "${empName(empById(p.employee_id))}" ออกจากธุรการใช่หรือไม่?`)) return;
+  const name = empName(empById(p.employee_id));
+  if (!confirm(`ต้องการลบ "${name}" ออกจากธุรการใช่หรือไม่?\nสิทธิ์จะถูกเปลี่ยนเป็น "${roleLabel(CONFIG.ROLE_DEFAULT)}"`)) return;
   const { error } = await sb.from('profiles').update({ role: CONFIG.ROLE_DEFAULT }).eq('id', id);
   if (error) return toast('ลบไม่สำเร็จ: ' + error.message, false);
   toast('ลบธุรการเรียบร้อย');
@@ -272,6 +359,8 @@ async function removeAdmin(id) {
 /* ---------- Events ---------- */
 $('searchInput').addEventListener('input', render);
 $('filterDept').addEventListener('change', render);
+$('empSearch').addEventListener('input', renderEmpList);
+$('empList').addEventListener('change', onEmpSelect);
 $('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 
 init();
