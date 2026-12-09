@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TokaiSolidTire System | Enterprise Management Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy-900:#0b1a33;
+    --navy-800:#11264a;
+    --navy-700:#1a3563;
+    --gold:#c9a45c;
+    --gold-soft:#e8d5a8;
+    --ivory:#f8f6f1;
+    --text:#1f2937;
+    --muted:#6b7280;
+    --white:#ffffff;
+    --radius:18px;
+    --shadow:0 10px 30px rgba(11,26,51,.08);
+    --shadow-hover:0 20px 45px rgba(11,26,51,.16);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Noto Sans Thai',sans-serif;
+    background:var(--ivory);
+    color:var(--text);
+    line-height:1.7;
+  }
+  a{text-decoration:none;color:inherit}
+
+  /* ===== Header ===== */
+  header{
+    position:sticky;top:0;z-index:100;
+    background:rgba(11,26,51,.92);
+    backdrop-filter:blur(12px);
+    border-bottom:1px solid rgba(201,164,92,.25);
+  }
+  .nav{
+    max-width:1200px;margin:auto;padding:16px 24px;
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .brand{display:flex;align-items:center;gap:12px;color:var(--white)}
+  .logo{
+    width:44px;height:44px;border-radius:50%;
+    border:2px solid var(--gold);
+    display:grid;place-items:center;
+    font-family:'Playfair Display',serif;font-weight:700;color:var(--gold);
+  }
+  .brand h1{font-size:1.1rem;font-weight:600;letter-spacing:.5px}
+  .brand span{display:block;font-size:.72rem;color:var(--gold-soft);font-weight:300;letter-spacing:1.5px}
+  .nav ul{display:flex;gap:28px;list-style:none}
+  .nav ul a{color:#cbd5e1;font-size:.92rem;transition:.3s;position:relative}
+  .nav ul a::after{
+    content:"";position:absolute;left:0;bottom:-6px;width:0;height:2px;
+    background:var(--gold);transition:.3s;
+  }
+  .nav ul a:hover{color:var(--white)}
+  .nav ul a:hover::after{width:100%}
+
+  /* ===== Hero ===== */
+  .hero{
+    background:
+      radial-gradient(circle at 85% 20%,rgba(201,164,92,.18),transparent 45%),
+      linear-gradient(135deg,var(--navy-900),var(--navy-700));
+    color:var(--white);
+    padding:90px 24px 130px;
+    text-align:center;
+    position:relative;overflow:hidden;
+  }
+  .hero::before{
+    content:"";position:absolute;inset:0;
+    background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);
+    background-size:40px 40px;
+  }
+  .hero-content{position:relative;max-width:780px;margin:auto}
+  .badge{
+    display:inline-block;padding:6px 18px;border-radius:50px;
+    border:1px solid var(--gold);color:var(--gold-soft);
+    font-size:.8rem;letter-spacing:2px;margin-bottom:22px;
+  }
+  .hero h2{
+    font-family:'Playfair Display',serif;
+    font-size:clamp(2rem,5vw,3.3rem);line-height:1.2;margin-bottom:16px;
+  }
+  .hero h2 em{color:var(--gold);font-style:normal}
+  .hero p{color:#cbd5e1;font-size:1.05rem;font-weight:300}
+  .divider{width:70px;height:2px;background:var(--gold);margin:26px auto 0}
+
+  /* ===== Status ===== */
+  .status{
+    max-width:1100px;margin:-75px auto 0;padding:0 24px;
+    display:grid;grid-template-columns:repeat(3,1fr);gap:22px;
+    position:relative;z-index:2;
+  }
+  .stat{
+    background:var(--white);border-radius:var(--radius);
+    padding:28px;box-shadow:var(--shadow);
+    border-top:3px solid var(--gold);
+    display:flex;align-items:center;gap:18px;
+  }
+  .stat-icon{
+    width:56px;height:56px;border-radius:14px;
+    background:linear-gradient(135deg,var(--navy-800),var(--navy-700));
+    display:grid;place-items:center;font-size:1.5rem;
+  }
+  .stat h3{font-size:1.8rem;color:var(--navy-800);font-weight:700;line-height:1.1}
+  .stat p{color:var(--muted);font-size:.88rem}
+  .live{
+    display:inline-block;width:8px;height:8px;border-radius:50%;
+    background:#22c55e;margin-right:6px;
+    animation:pulse 1.8s infinite;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(34,197,94,.6)}
+    70%{box-shadow:0 0 0 10px rgba(34,197,94,0)}
+    100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}
+  }
+
+  /* ===== Section ===== */
+  section{max-width:1200px;margin:auto;padding:90px 24px 20px}
+  .section-title{text-align:center;margin-bottom:50px}
+  .section-title small{color:var(--gold);letter-spacing:3px;font-size:.78rem;font-weight:600}
+  .section-title h2{font-size:2rem;color:var(--navy-900);font-weight:600;margin-top:6px}
+  .section-title .divider{margin-top:16px}
+
+  /* ===== Departments ===== */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:26px}
+  .card{
+    background:var(--white);border-radius:var(--radius);padding:34px 30px;
+    box-shadow:var(--shadow);transition:.4s ease;
+    position:relative;overflow:hidden;border:1px solid #eee8dc;
+  }
+  .card::before{
+    content:"";position:absolute;top:0;left:0;width:100%;height:4px;
+    background:linear-gradient(90deg,var(--navy-700),var(--gold));
+    transform:scaleX(0);transform-origin:left;transition:.4s;
+  }
+  .card:hover{transform:translateY(-8px);box-shadow:var(--shadow-hover)}
+  .card:hover::before{transform:scaleX(1)}
+  .card-icon{
+    width:62px;height:62px;border-radius:16px;margin-bottom:20px;
+    background:var(--ivory);border:1px solid var(--gold-soft);
+    display:grid;place-items:center;font-size:1.8rem;
+  }
+  .card .tag{font-size:.75rem;color:var(--gold);letter-spacing:2px;font-weight:600}
+  .card h3{font-size:1.2rem;color:var(--navy-900);margin:4px 0 12px;font-weight:600}
+  .card p{color:var(--muted);font-size:.92rem;margin-bottom:22px}
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:10px 22px;border-radius:50px;
+    border:1px solid var(--navy-700);color:var(--navy-700);
+    font-size:.88rem;font-weight:500;transition:.3s;
+  }
+  .btn:hover{background:var(--navy-800);color:var(--white);border-color:var(--navy-800)}
+
+  /* ===== Announcements ===== */
+  .news{display:grid;gap:18px}
+  .news-item{
+    background:var(--white);border-radius:14px;padding:24px 28px;
+    display:flex;gap:22px;align-items:flex-start;
+    box-shadow:var(--shadow);border-left:4px solid var(--gold);
+    transition:.3s;
+  }
+  .news-item:hover{transform:translateX(6px)}
+  .news-icon{
+    flex-shrink:0;width:48px;height:48px;border-radius:12px;
+    background:var(--navy-800);color:var(--gold);
+    display:grid;place-items:center;font-size:1.3rem;
+  }
+  .news-item h4{color:var(--navy-900);font-size:1.05rem;font-weight:600}
+  .news-item p{color:var(--muted);font-size:.9rem}
+  .label{
+    display:inline-block;font-size:.7rem;padding:2px 10px;border-radius:50px;
+    margin-left:8px;vertical-align:middle;font-weight:500;
+  }
+  .label.new{background:#e0f2fe;color:#0369a1}
+  .label.important{background:#fef3c7;color:#92400e}
+
+  /* ===== Footer ===== */
+  footer{
+    margin-top:90px;background:var(--navy-900);color:#94a3b8;
+    text-align:center;padding:40px 24px;
+    border-top:3px solid var(--gold);
+  }
+  footer .f-brand{color:var(--white);font-weight:600;font-size:1.05rem}
+  footer .credit{margin-top:10px;font-size:.85rem}
+  footer .credit b{color:var(--gold)}
+
+  /* ===== Fade-in ===== */
+  .reveal{opacity:0;transform:translateY(30px);transition:all .8s ease}
+  .reveal.show{opacity:1;transform:translateY(0)}
+
+  /* ===== Responsive ===== */
+  @media(max-width:860px){
+    .nav ul{display:none}
+    .status{grid-template-columns:1fr}
+    .news-item{flex-direction:column}
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="nav">
+    <div class="brand">
+      <div class="logo">T</div>
+      <div>
+        <h1>TokaiSolidTire System</h1>
+        <span>ENTERPRISE MANAGEMENT PORTAL</span>
+      </div>
+    </div>
+    <ul>
+      <li><a href="#home">หน้าหลัก</a></li>
+      <li><a href="#departments">หน่วยงาน</a></li>
+      <li><a href="#news">ประกาศ</a></li>
+    </ul>
+  </div>
+</header>
+
+<!-- Hero -->
+<div class="hero" id="home">
+  <div class="hero-content">
+    <div class="badge">WELCOME TO OUR PORTAL</div>
+    <h2>ระบบบริหารจัดการองค์กร<br><em>TokaiSolidTire</em></h2>
+    <p>ศูนย์รวมบริการทุกหน่วยงานไว้ในที่เดียว ใช้งานง่าย รวดเร็ว และปลอดภัย</p>
+    <div class="divider"></div>
+  </div>
+</div>
+
+<!-- Status -->
+<div class="status">
+  <div class="stat reveal">
+    <div class="stat-icon">⚡</div>
+    <div><h3>100%</h3><p><span class="live"></span>ความพร้อมใช้งานระบบ (Uptime)</p></div>
+  </div>
+  <div class="stat reveal">
+    <div class="stat-icon">🏢</div>
+    <div><h3>5 / 5</h3><p>หน่วยงานที่เชื่อมต่อแล้ว</p></div>
+  </div>
+  <div class="stat reveal">
+    <div class="stat-icon">🖥️</div>
+    <div><h3>14.2%</h3><p>ภาระการทำงานของเซิร์ฟเวอร์</p></div>
+  </div>
+</div>
+
+<!-- Departments -->
+<section id="departments">
+  <div class="section-title">
+    <small>OUR DEPARTMENTS</small>
+    <h2>บริการของหน่วยงาน</h2>
+    <div class="divider"></div>
+  </div>
+
+  <div class="grid">
+    <div class="card reveal">
+      <div class="card-icon">🔧</div>
+      <div class="tag">MAINTENANCE</div>
+      <h3>แผนกซ่อมบำรุงและไฟฟ้า</h3>
+      <p>แจ้งซ่อมเครื่องจักร วางแผนบำรุงรักษาเชิงป้องกัน (PM) และแก้ไขปัญหาทางเทคนิค</p>
+      <a href="#" class="btn">เข้าสู่ระบบ →</a>
+    </div>
+
+    <div class="card reveal">
+      <div class="card-icon">💻</div>
+      <div class="tag">INFORMATION TECHNOLOGY</div>
+      <h3>แผนกเทคโนโลยีสารสนเทศ</h3>
+      <p>Helpdesk จัดการบัญชีผู้ใช้ กำหนดสิทธิ์เครือข่าย และยืม-คืนอุปกรณ์ไอที</p>
+      <a href="#" class="btn">เข้าสู่ระบบ →</a>
+    </div>
+
+    <div class="card reveal">
+      <div class="card-icon">👥</div>
+      <div class="tag">HUMAN RESOURCES</div>
+      <h3>ฝ่ายทรัพยากรบุคคลและธุรการ</h3>
+      <p>สวัสดิการพนักงาน บันทึกเวลาทำงาน การฝึกอบรม และการประเมินผลงาน</p>
+      <a href="#" class="btn">เข้าสู่ระบบ →</a>
+    </div>
+
+    <div class="card reveal">
+      <div class="card-icon">📦</div>
+      <div class="tag">SUPPLY CHAIN</div>
+      <h3>ฝ่ายซัพพลายเชนและโลจิสติก</h3>
+      <p>ควบคุมคลังสินค้า จัดซื้อจัดจ้าง และบริหารการขนส่งในห่วงโซ่อุปทาน</p>
+      <a href="#" class="btn">เข้าสู่ระบบ →</a>
+    </div>
+
+    <div class="card reveal">
+      <div class="card-icon">💰</div>
+      <div class="tag">ACCOUNTING &amp; FINANCE</div>
+      <h3>ฝ่ายบัญชีและการเงิน</h3>
+      <p>รหัสทรัพย์สิน เงินสดย่อย การเบิกค่าใช้จ่าย และรายงานบัญชีและภาษี</p>
+      <a href="#" class="btn">เข้าสู่ระบบ →</a>
+    </div>
+  </div>
+</section>
+
+<!-- Announcements -->
+<section id="news">
+  <div class="section-title">
+    <small>ANNOUNCEMENTS</small>
+    <h2>ประกาศและข่าวสารระบบ</h2>
+    <div class="divider"></div>
+  </div>
+
+  <div class="news">
+    <div class="news-item reveal">
+      <div class="news-icon">🚀</div>
+      <div>
+        <h4>อัปเดตประสิทธิภาพระบบ <span class="label new">ใหม่</span></h4>
+        <p>ปรับปรุงระบบเรียบร้อยแล้ว ทำงานเร็วขึ้นประมาณ 30%</p>
+      </div>
+    </div>
+
+    <div class="news-item reveal">
+      <div class="news-icon">🛡️</div>
+      <div>
+        <h4>นโยบายความปลอดภัยไซเบอร์ฉบับใหม่ <span class="label important">สำคัญ</span></h4>
+        <p>เป็นไปตามมาตรฐาน ISO 27001 ขอความร่วมมือทุกท่านเปลี่ยนรหัสผ่านทุก 90 วัน</p>
+      </div>
+    </div>
+
+    <div class="news-item reveal">
+      <div class="news-icon">🤖</div>
+      <div>
+        <h4>เปิดบริการ Helpdesk อัตโนมัติ 24/7 <span class="label new">ใหม่</span></h4>
+        <p>แจ้งปัญหาและติดตามสถานะได้ตลอด 24 ชั่วโมง</p>
+      </div>
+    </div>
+
+    <div class="news-item reveal">
+      <div class="news-icon">💾</div>
+      <div>
+        <h4>กำหนดการสำรองข้อมูลและทดสอบ DR Site <span class="label important">สำคัญ</span></h4>
+        <p>วันที่ 31 มกราคม 2027 ขออภัยในความไม่สะดวกหากระบบช้าลงชั่วคราว</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="f-brand">TokaiSolidTire System</div>
+  <div>Enterprise Management Portal</div>
+  <div class="credit">พัฒนาและปรับปรุงโดย <b>Sarawut.C</b></div>
+</footer>
+
+<script>
+  // ทำให้แต่ละส่วนค่อย ๆ ปรากฏขึ้นตอนเลื่อนหน้าจอ
+  const observer = new IntersectionObserver(entries=>{
+    entries.forEach((e,i)=>{
+      if(e.isIntersecting){
+        setTimeout(()=>e.target.classList.add('show'), i*90);
+        observer.unobserve(e.target);
+      }
+    });
+  },{threshold:.15});
+  document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
+</script>
+</body>
+</html>
