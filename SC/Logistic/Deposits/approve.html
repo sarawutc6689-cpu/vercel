@@ -20,7 +20,6 @@ table.info{width:100%;border-collapse:collapse;font-size:14px}
 table.info th{text-align:left;color:var(--muted);font-weight:500;padding:4px 10px 4px 0;white-space:nowrap;vertical-align:top;width:92px}
 .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .gallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--line)}
-.pad{width:100%;height:170px;border:2px dashed #ef9a9a;border-radius:10px;background:#fafafa;touch-action:none;display:block}
 .cases button{display:block;width:100%;text-align:left;margin-bottom:8px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-weight:600;cursor:pointer}
 .cases button:hover{border-color:var(--red)}
 .cases button.hint{border-color:var(--red);background:#fff5f5}
@@ -68,7 +67,7 @@ const ERR = {
 };
 const stageOf = j => STAGES.findIndex(s => s.status === j.status);
 
-let queue = [], job = null, pad = null;
+let queue = [], job = null;
 const names = {};   // cache รายชื่อผู้ตรวจ
 
 async function loadQueue(openId) {
@@ -112,7 +111,6 @@ function openJob(j) {
 }
 
 async function renderAction(st) {
-  pad = null;
   if (st.step === 'case') {
     $('aTitle').textContent = 'เลือกประเภท Case';
     $('action').innerHTML = `<div class="cases">${CASES.map(c => `<button data-case="${esc(c.name)}" class="${job.type.includes(c.match) ? 'hint' : ''}">${esc(c.name)}
@@ -131,19 +129,16 @@ async function renderAction(st) {
     return;
   }
 
-  const title = { security: 'รปภ. ตรวจและเซ็นรับ', hr: 'ฝ่ายบุคคลเซ็นรับ', mng: 'ผู้จัดการเซ็นอนุมัติ' }[st.step];
+  const title = { security: 'รปภ. ตรวจและยืนยันรับ', hr: 'ฝ่ายบุคคลยืนยันรับ', mng: 'ผู้จัดการยืนยันอนุมัติ' }[st.step];
   $('aTitle').textContent = title;
   $('action').onclick = null;
   $('action').innerHTML = `
     ${st.step !== 'mng' ? `<label for="aName">ชื่อ${st.step === 'hr' ? 'ฝ่ายบุคคล' : ' รปภ.'} <span class="req">*</span></label>
       <select id="aName"><option value="">กำลังโหลด...</option></select>` : ''}
-    <label>ลายเซ็น <span class="req">*</span></label>
-    <canvas class="pad" id="pad"></canvas>
-    <button class="btn ghost sm" id="clr" type="button" style="margin-top:8px">ล้างลายเซ็น</button>
+    ${st.step === 'mng' ? '<div class="mute">กดยืนยันเพื่ออนุมัติงานนี้</div>' : ''}
     ${st.step === 'hr' ? `<label for="aPass">รหัสผ่านฝ่ายบุคคล <span class="req">*</span></label>
       <input id="aPass" type="password" autocomplete="off">` : ''}
     <button class="btn" id="ok" style="margin-top:14px">ยืนยัน</button>`;
-  pad = makePad($('pad')); $('clr').onclick = pad.clear;
   $('ok').onclick = () => submit(st.step);
 
   if (st.step !== 'mng') {
@@ -158,13 +153,13 @@ async function renderAction(st) {
 async function submit(step) {
   const name = $('aName')?.value || null, pass = $('aPass')?.value || null;
   if (step !== 'mng' && !name) return toast('เลือกชื่อ', 'error');
-  if (pad.isEmpty()) return toast('เซ็นชื่อในกรอบก่อน', 'error');
   if (step === 'hr' && !pass) return toast('กรอกรหัสผ่าน', 'error');
+  const who = { security: 'รปภ.', hr: 'ฝ่ายบุคคล', mng: 'ผู้จัดการ' }[step];
+  if (!confirm(`ยืนยันการดำเนินการของ${who}${name ? ' (' + name + ')' : ''} ?`)) return;
 
   $('ok').disabled = true; $('ok').textContent = 'กำลังบันทึก...';
   try {
-    const path = await uploadFile(`signatures/${crypto.randomUUID()}.png`, await pad.blob(), 'image/png');
-    const r = await rpc('sign_step', { p_job_id: job.id, p_step: step, p_name: name, p_signature: path, p_password: pass });
+    const r = await rpc('sign_step', { p_job_id: job.id, p_step: step, p_name: name, p_signature: null, p_password: pass });
     if (!r.ok) {
       toast(ERR[r.error] || 'ไม่สำเร็จ', 'error');
       if (r.error === 'WRONG_STAGE') return loadQueue();
