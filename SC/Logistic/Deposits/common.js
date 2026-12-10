@@ -91,12 +91,14 @@ async function uploadFile(path, blob, contentType) {
   const r = await fetch(SB_URL + '/functions/v1/upload-drive', {
     method: 'POST',
     headers: { 'Content-Type': contentType, 'x-session-token': Auth.get()?.token || '',
-               'x-file-name': encodeURIComponent(path.replace(/\//g, '_')) },
+               'x-file-name': encodeURIComponent(path.replace(/\//g, '_')),
+               apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY },
     body: blob,
   });
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401) { Auth.clear(); location.href = 'index.html'; }
-  if (!r.ok || !j.ok) throw new Error(j.error || 'upload ' + r.status);
+  // ออกจากระบบเฉพาะเมื่อ "เซสชันหมดอายุจริง" (401 จากประตูของ Supabase เช่น Invalid JWT ไม่ใช่เซสชันหมดอายุ)
+  if (r.status === 401 && j.error === 'SESSION_EXPIRED') { Auth.clear(); location.href = 'index.html'; }
+  if (!r.ok || !j.ok) { console.error('upload-drive', r.status, j); throw new Error(j.error || j.message || 'upload ' + r.status); }
   if (j.shared === false) console.warn('ตั้งสิทธิ์ดูไฟล์ไม่สำเร็จ: รูปอาจไม่แสดง (ตรวจนโยบายแชร์ของ Google Workspace)');
   return 'drive:' + j.id;
 }
