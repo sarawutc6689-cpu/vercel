@@ -3,104 +3,206 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>เข้าสู่ระบบ | AMS-CS</title>
+<title>รับของฝาก | AMS-CS</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<link rel="icon" href="data:,">
 <link rel="stylesheet" href="common.css">
 <style>
-body{background:#0c0808;color:#f2e8e8;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
-.logo{background:#fff;border-radius:10px;padding:6px 10px;margin-bottom:20px;line-height:0}
-.logo img{height:48px;width:auto}
-.box{width:100%;max-width:360px;background:#1a1111;border:1px solid #3d1a1a;border-radius:14px;padding:32px 28px;box-shadow:0 20px 50px #0006}
-h1{font-size:20px;margin:0 0 4px}
-.sub{margin:0 0 22px;color:#a68888;font-size:13px}
-.box label{color:#a68888}
-.box input{background:#140d0d;border-color:#3d1a1a;color:#f2e8e8;font-size:16px}
-.box input::-webkit-calendar-picker-indicator{filter:invert(.8)}
-.hint{font-size:12px;color:#a68888;min-height:16px;margin-top:4px}
-.msg{margin-top:14px;font-size:13px;min-height:19px;text-align:center;color:#ff7a7a}
-.foot{margin-top:26px;text-align:center;color:#a68888;font-size:12px;line-height:1.7}
+.item{display:grid;grid-template-columns:1fr 70px 80px 34px;gap:8px;margin-bottom:8px}
+.item button{border:1px solid var(--line);background:#fff;border-radius:10px;cursor:pointer;color:var(--err);font-size:18px}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.photos div{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line)}
+.photos img{width:100%;height:100%;object-fit:cover}
+.photos button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:#000a;color:#fff;cursor:pointer}
+.job{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.job:last-child{border:0}
+.job img{width:56px;height:56px;border-radius:8px;object-fit:cover;background:var(--line)}
+.job .no{font-weight:700}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:20px;z-index:60}
+.modal.show{display:flex}
+.modal .box{background:#fff;border-radius:16px;padding:28px 22px;max-width:360px;width:100%;text-align:center}
+.modal .big{font-size:22px;font-weight:700;color:var(--red);margin:8px 0 18px;word-break:break-all}
+.modal .btn+.btn{margin-top:8px}
+
+/* ---- รายการล่าสุด: จอแคบอยู่ล่างฟอร์ม / จอกว้างลอยติดขอบด้านขวา (sticky) ---- */
+#recentCard{margin-top:22px}
+@media (min-width:1000px){
+  .wrap{max-width:960px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0 24px;align-items:start}
+  #recentCard{position:sticky;top:72px;margin-top:0;max-height:calc(100vh - 90px);overflow-y:auto}
+}
+
+#slip{display:none}
+@media print{body>*:not(#slip){display:none!important}#slip{display:block;color:#000;background:#fff;font-size:14px;padding:8mm}
+#slip table{border-collapse:collapse;width:100%}#slip td,#slip th{border:1px solid #000;padding:4px 8px;text-align:left}
+#slip h2{margin:0 0 8px}#slip .sig img{height:70px}}
 </style>
 </head>
 <body>
-<div class="logo"><img src="https://lh3.googleusercontent.com/d/1g6UjqdgR1SZ8WWHI5pFA5fkeIRRTJtfr=w200" alt="Tokai" onerror="this.parentNode.style.display='none'"></div>
+<div id="hdr"></div>
+<div class="wrap">
 
-<div class="box">
-  <h1>เข้าสู่ระบบ</h1>
-  <p class="sub">ระบบรับของฝากกลับโรงงาน</p>
-  <label for="code">รหัสพนักงาน</label>
-  <input id="code" autocomplete="username" autocapitalize="characters">
-  <label for="start">วันเริ่มงาน (วัน/เดือน/ปี)</label>
-  <input id="start" inputmode="numeric" autocomplete="off" placeholder="เช่น 18/11/2562 หรือ 18112562">
-  <div class="hint" id="startHint"></div>
-  <button class="btn" id="btn" style="margin-top:18px">เข้าสู่ระบบ</button>
-  <div class="msg" id="msg" role="alert"></div>
+  <div class="formcol">
+
+    <div class="card"><h2>ผู้รับของ</h2><div class="body">
+      <label for="emp">พนักงาน</label><input id="emp" readonly>
+      <div class="row2">
+        <div><label for="empDept">แผนก</label><input id="empDept" readonly></div>
+        <div><label for="empPos">ตำแหน่ง</label><input id="empPos" readonly></div>
+      </div>
+    </div></div>
+
+    <div class="card"><h2>ลูกค้า</h2><div class="body">
+      <label for="cust">ชื่อลูกค้า <span class="req">*</span></label>
+      <input id="cust" autocomplete="off" placeholder="กรอกชื่อหรือรหัสลูกค้า">
+    </div></div>
+
+    <div class="card"><h2>รายการสินค้า</h2><div class="body">
+      <div id="items"></div>
+      <button class="btn ghost sm" id="addItem" type="button">+ เพิ่มรายการ</button>
+    </div></div>
+
+    <div class="card"><h2>การจัดส่งและประเภท</h2><div class="body">
+      <label for="dept">แผนกที่จัดส่ง <span class="req">*</span></label>
+      <select id="dept"><option value="">-- เลือกแผนก --</option></select>
+      <label for="type">ประเภท <span class="req">*</span></label>
+      <select id="type"><option value="">-- เลือกประเภท --</option></select>
+      <label for="remark">หมายเหตุ</label>
+      <textarea id="remark" rows="2" placeholder="ถ้ามี"></textarea>
+    </div></div>
+
+    <div class="card"><h2>รูปสินค้า (สูงสุด 6 รูป)</h2><div class="body">
+      <input id="file" type="file" accept="image/*" multiple style="display:none">
+      <button class="btn ghost sm" id="pick" type="button">ถ่ายรูป / เลือกรูป</button>
+      <div class="photos" id="photos"></div>
+    </div></div>
+
+    <button class="btn" id="save">บันทึกการรับของ</button>
+
+  </div>
+
+  <aside class="card" id="recentCard"><h2>รายการที่ฉันรับล่าสุด</h2><div class="body" id="recent"><span class="mute">กำลังโหลด...</span></div></aside>
 </div>
 
-<div class="foot">ระบบรับของฝากกลับโรงงาน &nbsp;|&nbsp; © 2026 &nbsp;|&nbsp; พัฒนาโดย Sarawut.C<br>ใช้สำหรับภายในองค์กรเท่านั้น</div>
+<div class="modal" id="done" role="dialog" aria-modal="true">
+  <div class="box">
+    <div class="badge">บันทึกสำเร็จ</div>
+    <div class="big" id="doneNo"></div>
+    <button class="btn" id="btnPrint">พิมพ์ใบรับฝาก / บันทึก PDF</button>
+    <button class="btn ghost" id="btnNew">รับของรายการใหม่</button>
+  </div>
+</div>
+<div id="slip"></div>
+<div class="toast" id="toast" role="status"></div>
 
 <script src="common.js"></script>
 <script>
-if (Auth.get()) location.replace('deposit.html');
+if (!requireLogin()) throw new Error('not logged in');
+const S = Auth.get();
+renderHeader('รับของฝากกลับโรงงาน');
+$('emp').value = `${S.emp_code} - ${S.name}`;
+$('empDept').value = [S.department, S.section].filter(Boolean).join(' / ');
+$('empPos').value = S.position || '';
 
-// ขอพิกัดเพื่อเก็บใน log (ไม่อนุญาตหรือช้าเกิน 4 วินาทีก็เข้าสู่ระบบได้ตามปกติ)
-function getPos() {
-  return new Promise(res => {
-    if (!navigator.geolocation) return res({});
-    navigator.geolocation.getCurrentPosition(
-      p => res({ p_lat: +p.coords.latitude.toFixed(6), p_lng: +p.coords.longitude.toFixed(6) }),
-      () => res({}), { timeout: 4000, maximumAge: 60000 });
-  });
+// ---------- รายการสินค้า ----------
+function addItem(v = {}) {
+  const d = document.createElement('div'); d.className = 'item';
+  d.innerHTML = `<input class="p" placeholder="ชื่อสินค้า" aria-label="ชื่อสินค้า">
+    <input class="q" type="number" min="1" value="1" aria-label="จำนวน">
+    <input class="u" placeholder="หน่วย" aria-label="หน่วย">
+    <button type="button" aria-label="ลบรายการ">×</button>`;
+  d.querySelector('button').onclick = () => { if (document.querySelectorAll('.item').length > 1) d.remove(); };
+  $('items').appendChild(d);
+}
+const getItems = () => [...document.querySelectorAll('.item')].map(d => ({
+  product: d.querySelector('.p').value.trim(), qty: d.querySelector('.q').value, unit: d.querySelector('.u').value.trim()
+})).filter(i => i.product);
+$('addItem').onclick = () => addItem();
+
+// ---------- รูป ----------
+let photos = [];  // [{blob, url}]
+$('pick').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  for (const f of [...e.target.files]) {
+    if (photos.length >= 6) { toast('แนบรูปได้สูงสุด 6 รูป', 'error'); break; }
+    try { const blob = await resizeImage(f); photos.push({ blob, url: URL.createObjectURL(blob) }); }
+    catch { toast('เปิดรูปบางรูปไม่ได้', 'error'); }
+  }
+  e.target.value = ''; renderPhotos();
+};
+function renderPhotos() {
+  $('photos').innerHTML = photos.map((p, i) => `<div><img src="${p.url}" alt="รูปที่ ${i + 1}"><button type="button" data-i="${i}" aria-label="ลบรูป">×</button></div>`).join('');
+}
+$('photos').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) { photos.splice(+b.dataset.i, 1); renderPhotos(); } };
+
+// ---------- ข้อมูลอ้างอิง + รายการล่าสุด ----------
+async function loadLookups() {
+  try {
+    const l = await rpc('get_lookups');
+    l.departments.forEach(n => $('dept').add(new Option(n, n)));
+    l.types.forEach(n => $('type').add(new Option(n, n)));
+  } catch { toast('โหลดรายชื่อแผนก/ประเภทไม่สำเร็จ', 'error'); }
+}
+async function loadRecent() {
+  try {
+    const jobs = await rpc('my_jobs');
+    $('recent').innerHTML = jobs.length ? jobs.map(j => `<div class="job">
+      ${j.photos[0] ? `<a href="${fileUrl(j.photos[0])}" target="_blank" rel="noopener"><img src="${fileUrl(j.photos[0])}" alt="รูปสินค้า"></a>` : '<img alt="">'}
+      <div><div><span class="no">${esc(j.job_no)}</span> <span class="badge">${esc(j.type)}</span></div>
+      <div>${esc(j.customer_name)} · ${j.items.map(i => esc(i.product_name) + ' ×' + i.qty).join(', ')}</div>
+      <div class="mute">${fmtDate(j.created_at)}${j.department ? ' · ส่งแผนก ' + esc(j.department) : ''}</div></div></div>`).join('')
+      : '<span class="mute">ยังไม่มีรายการ กรอกฟอร์มเพื่อบันทึกรายการแรก</span>';
+  } catch { $('recent').innerHTML = '<span class="mute">โหลดรายการไม่สำเร็จ</span>'; }
 }
 
-// รับวันที่หลายรูปแบบ: 18/11/2562, 18112562, 18-11-2019, 2019-11-18 (ปี >= 2400 ถือเป็น พ.ศ.)
-function parseDate(str) {
-  const s = str.trim(); let d, m, y, t;
-  const ok = (y, m, d) => { const x = new Date(Date.UTC(y, m - 1, d));
-    return x.getUTCFullYear() === y && x.getUTCMonth() === m - 1 && x.getUTCDate() === d; };
-  if ((t = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) { y = +t[1]; m = +t[2]; d = +t[3]; }
-  else if ((t = s.match(/^(\d{1,2})[\/\-. ](\d{1,2})[\/\-. ](\d{4})$/))) { d = +t[1]; m = +t[2]; y = +t[3]; }
-  else if (/^\d{8}$/.test(s)) {
-    d = +s.slice(0, 2); m = +s.slice(2, 4); y = +s.slice(4);
-    if (!ok(y >= 2400 ? y - 543 : y, m, d)) { y = +s.slice(0, 4); m = +s.slice(4, 6); d = +s.slice(6); }  // ลองแบบ ปปปปดดวว
-  } else return null;
-  if (y >= 2400) y -= 543;
-  if (!ok(y, m, d)) return null;
-  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-}
-$('start').addEventListener('input', () => {
-  const iso = parseDate($('start').value);
-  $('startHint').textContent = !$('start').value.trim() ? '' : iso
-    ? 'อ่านเป็น: ' + new Date(iso).toLocaleDateString('th-TH', { dateStyle: 'long', timeZone: 'UTC' }) + ' (ค.ศ. ' + iso.slice(0, 4) + ')'
-    : 'รูปแบบวันที่ไม่ถูกต้อง';
-});
+// ---------- บันทึก ----------
+let lastJob = null;
+$('save').onclick = async () => {
+  const cust = $('cust').value.trim(), items = getItems();
+  if (!cust) return toast('กรอกชื่อลูกค้า', 'error');
+  if (!items.length) return toast('เพิ่มรายการสินค้าอย่างน้อย 1 รายการ', 'error');
+  if (!$('dept').value) return toast('เลือกแผนกที่จัดส่ง', 'error');
+  if (!$('type').value) return toast('เลือกประเภท', 'error');
 
-const ERR = {
-  LOGIN_FAILED: 'รหัสพนักงานหรือวันเริ่มงานไม่ถูกต้อง',
-  LOCKED: 'กรอกผิดหลายครั้ง กรุณารอ 10 นาทีแล้วลองใหม่',
+  $('save').disabled = true; $('save').textContent = 'กำลังบันทึก...';
+  try {
+    const batch = crypto.randomUUID(), paths = [];
+    for (let i = 0; i < photos.length; i++) {
+      $('save').textContent = `กำลังอัปโหลดรูป ${i + 1}/${photos.length}...`;
+      paths.push(await uploadFile(`photos/${batch}/${i + 1}.jpg`, photos[i].blob, 'image/jpeg'));
+    }
+    $('save').textContent = 'กำลังบันทึกข้อมูล...';
+    const job = await rpc('create_job', { p_customer: cust, p_department: $('dept').value, p_type: $('type').value,
+      p_remark: $('remark').value, p_items: items, p_photos: paths, p_signature: null });
+    lastJob = { ...job, items };
+    $('doneNo').textContent = job.job_no; $('done').classList.add('show');
+    loadRecent();
+  } catch (e) {
+    toast('บันทึกไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่ (ข้อมูลที่กรอกยังอยู่)', 'error');
+  } finally {
+    $('save').disabled = false; $('save').textContent = 'บันทึกการรับของ';
+  }
 };
 
-async function login() {
-  const code = $('code').value.trim(), start = parseDate($('start').value);
-  $('msg').textContent = '';
-  if (!code || !$('start').value.trim()) { $('msg').textContent = 'กรอกรหัสพนักงานและวันเริ่มงานให้ครบ'; return; }
-  if (!start) { $('msg').textContent = 'รูปแบบวันที่ไม่ถูกต้อง เช่น 18/11/2562'; return; }
-  $('btn').disabled = true; $('btn').textContent = 'กำลังตรวจสอบ...';
-  try {
-    const pos = await getPos();
-    const { data, error } = await sb.rpc('login_employee', { p_code: code, p_start: start, ...pos });
-    if (error) throw error;
-    if (!data.ok) { $('msg').textContent = ERR[data.error] || 'เข้าสู่ระบบไม่สำเร็จ'; return; }
-    Auth.set(data); location.href = 'deposit.html';
-  } catch (e) {
-    $('msg').textContent = e && e.code ? `ระบบขัดข้อง (รหัส ${e.code}) แจ้งผู้ดูแลระบบ` : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง';
-  } finally {
-    $('btn').disabled = false; $('btn').textContent = 'เข้าสู่ระบบ';
-  }
+function resetForm() {
+  ['cust', 'remark'].forEach(id => $(id).value = ''); $('dept').value = ''; $('type').value = '';
+  $('items').innerHTML = ''; addItem(); photos = []; renderPhotos();
+  $('done').classList.remove('show'); window.scrollTo(0, 0);
 }
-$('btn').onclick = login;
-['code', 'start'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') login(); }));
+$('btnNew').onclick = resetForm;
+
+$('btnPrint').onclick = () => {
+  const j = lastJob;
+  $('slip').innerHTML = `<h2>ใบรับฝากสินค้ากลับโรงงาน</h2>
+    <p>เลขที่งาน: <b>${esc(j.job_no)}</b> &nbsp; วันที่: ${fmtDate(j.created_at)}</p>
+    <p>ลูกค้า: ${esc(j.customer_name)} &nbsp; ประเภท: ${esc(j.type)}<br>แผนกที่จัดส่ง: ${esc(j.department || '-')}<br>ผู้รับของ: ${esc(j.emp_code)} ${esc(j.emp_name)}</p>
+    <table><tr><th>#</th><th>สินค้า</th><th>จำนวน</th><th>หน่วย</th></tr>
+    ${j.items.map((i, n) => `<tr><td>${n + 1}</td><td>${esc(i.product)}</td><td>${esc(i.qty)}</td><td>${esc(i.unit || '-')}</td></tr>`).join('')}</table>
+    <p>หมายเหตุ: ${esc(j.remark || '-')}</p>`;
+  const imgs = [...$('slip').querySelectorAll('img')];
+  Promise.all(imgs.map(im => im.complete ? 1 : new Promise(r => { im.onload = im.onerror = r; }))).then(() => window.print());
+};
+
+addItem(); loadLookups(); loadRecent();
 </script>
 </body>
 </html>
