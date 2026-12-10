@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>เข้าสู่ระบบ | AMS-CS</title>
+<link rel="icon" href="data:,">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link rel="stylesheet" href="common.css">
@@ -29,8 +30,7 @@ h1{font-size:20px;margin:0 0 4px}
   <label for="code">รหัสพนักงาน</label>
   <input id="code" autocomplete="username" autocapitalize="characters">
   <label for="start">วันเริ่มงาน</label>
-  <!-- เปลี่ยน Placeholder เป็นตัวอย่างตัวเลข 8 หลัก และจำกัดจำนวนอักษรไว้ที่ 8 ตัวพอดี -->
-  <input id="start" type="text" placeholder="" maxlength="8">
+  <input id="start" type="text" inputmode="numeric" autocomplete="off" placeholder="" maxlength="8">
 
   <button class="btn" id="btn" style="margin-top:18px">เข้าสู่ระบบ</button>
   <div class="msg" id="msg" role="alert"></div>
@@ -52,25 +52,40 @@ function getPos() {
   });
 }
 
+// แปลงตัวเลข 8 หลัก วันเดือนปี (ปี พ.ศ. หรือ ค.ศ. ก็ได้) เป็น 'YYYY-MM-DD' ที่ฐานข้อมูลรับได้
+// เช่น 18112562 หรือ 18112019 -> 2019-11-18   (ผิดรูปแบบ/วันที่ไม่มีจริง -> null)
+function parseDate8(s) {
+  if (!/^\d{8}$/.test(s)) return null;
+  const ok = (y, m, d) => { const x = new Date(Date.UTC(y, m - 1, d));
+    return x.getUTCFullYear() === y && x.getUTCMonth() === m - 1 && x.getUTCDate() === d; };
+  const fix = y => y >= 2400 ? y - 543 : y;
+  let d = +s.slice(0, 2), m = +s.slice(2, 4), y = fix(+s.slice(4));
+  if (!ok(y, m, d)) { y = fix(+s.slice(0, 4)); m = +s.slice(4, 6); d = +s.slice(6); }   // ลองแบบ ปปปปดดวว
+  if (!ok(y, m, d)) return null;
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
 const ERR = {
   LOGIN_FAILED: 'รหัสพนักงานหรือวันเริ่มงานไม่ถูกต้อง',
   LOCKED: 'กรอกผิดหลายครั้ง กรุณารอ 10 นาทีแล้วลองใหม่',
 };
 
 async function login() {
-  const code = $('code').value.trim(), start = $('start').value.trim();
+  const code = $('code').value.trim(), raw = $('start').value.trim();
   $('msg').textContent = '';
-  if (!code || !start) { $('msg').textContent = 'กรอกรหัสพนักงานและวันเริ่มงานให้ครบ'; return; }
+  if (!code || !raw) { $('msg').textContent = 'กรอกรหัสพนักงานและวันเริ่มงานให้ครบ'; return; }
+  const start = parseDate8(raw);
+  if (!start) { $('msg').textContent = 'วันเริ่มงานไม่ถูกต้อง กรอกตัวเลข 8 หลัก วัน เดือน ปี เช่น 18112562'; return; }
+
   $('btn').disabled = true; $('btn').textContent = 'กำลังตรวจสอบ...';
   try {
     const pos = await getPos();
-    // ส่งข้อมูลรหัสพนักงานและวันที่เป็นข้อความตัวเลขเรียงกัน 8 ตัว (เช่น 18112562) ไปประมวลผลที่ฐานข้อมูลตามปกติ
     const { data, error } = await sb.rpc('login_employee', { p_code: code, p_start: start, ...pos });
     if (error) throw error;
     if (!data.ok) { $('msg').textContent = ERR[data.error] || 'เข้าสู่ระบบไม่สำเร็จ'; return; }
     Auth.set(data); location.href = 'deposit.html';
   } catch (e) {
-    $('msg').textContent = 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง';
+    $('msg').textContent = e && e.code ? `ระบบขัดข้อง (รหัส ${e.code}) แจ้งผู้ดูแลระบบ` : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง';
   } finally {
     $('btn').disabled = false; $('btn').textContent = 'เข้าสู่ระบบ';
   }
@@ -78,23 +93,11 @@ async function login() {
 $('btn').onclick = login;
 ['code', 'start'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') login(); }));
 
-// ตรวจสอบและบังคับพิมพ์ได้เฉพาะตัวเลขติดกันเท่านั้น
-const startInput = $('start');
-
-startInput.addEventListener('input', (e) => {
-  // บล็อกและคัดกรอง ลบทุกตัวอักษรที่ไม่ใช่ตัวเลขออกทันทีขณะพิมพ์
-  e.target.value = e.target.value.replace(/\D/g, '');
-});
-
-startInput.addEventListener('keydown', (e) => {
-  // อนุญาตปุ่มควบคุมระบบพื้นฐาน
-  const allowedKeys = ['Backspace', 'Tab', 'Enter', 'ArrowLeft', 'ArrowRight', 'Delete'];
-  if (allowedKeys.includes(e.key)) return;
-
-  // บล็อกการพิมพ์ทุกชนิดยกเว้นปุ่มตัวเลข 0-9
-  if (!/^\d$/.test(e.key)) {
-    e.preventDefault();
-  }
+// ช่องวันเริ่มงานรับเฉพาะตัวเลข
+$('start').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); });
+$('start').addEventListener('keydown', e => {
+  if (['Backspace', 'Tab', 'Enter', 'ArrowLeft', 'ArrowRight', 'Delete'].includes(e.key) || e.ctrlKey || e.metaKey) return;
+  if (!/^\d$/.test(e.key)) e.preventDefault();
 });
 </script>
 </body>
