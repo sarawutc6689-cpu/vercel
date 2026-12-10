@@ -28,6 +28,11 @@
 @media print{body>*:not(#slip){display:none!important}#slip{display:block;color:#000;background:#fff;font-size:14px;padding:8mm}
 #slip table{border-collapse:collapse;width:100%}#slip td,#slip th{border:1px solid #000;padding:4px 8px;text-align:left}
 #slip h2{margin:0 0 8px}#slip .sig img{height:70px}}
+  .wrap{position:relative}
+#recentCard{margin-top:22px}
+@media (min-width:1360px){
+  #recentCard{position:absolute;top:16px;left:calc(100% + 24px);width:340px;margin:0;max-height:calc(100vh - 90px);overflow:auto}
+}
 </style>
 </head>
 <body>
@@ -67,14 +72,14 @@
     <div class="photos" id="photos"></div>
   </div></div>
 
-  <div class="card"><h2>ลายเซ็นผู้รับของ</h2><div class="body">
+  ><h2>ลายเซ็นผู้รับของ</h2><div class="body">
     <canvas id="sig"></canvas>
     <button class="btn ghost sm" id="clearSig" type="button" style="margin-top:8px">ล้างลายเซ็น</button>
   </div></div>
 
   <button class="btn" id="save">บันทึกการรับของ</button>
 
-  <div class="card" style="margin-top:22px"><h2>รายการที่ฉันรับล่าสุด</h2><div class="body" id="recent"><span class="mute">กำลังโหลด...</span></div></div>
+  <div class="card" id="recentCard"><h2>รายการที่ฉันรับล่าสุด</h2><div class="body" id="recent"><span class="mute">กำลังโหลด...</span></div></div>
 </div>
 
 <div class="modal" id="done" role="dialog" aria-modal="true">
