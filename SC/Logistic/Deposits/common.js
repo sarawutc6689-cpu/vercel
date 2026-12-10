@@ -8,7 +8,15 @@ const sb = supabase.createClient(SB_URL, SB_KEY);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtDate = d => new Date(d).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Bangkok' });
-const fileUrl = path => sb.storage.from('job-files').getPublicUrl(path).data.publicUrl;
+// path ที่ขึ้นต้นด้วย drive: คือไฟล์ใน Google Drive, นอกนั้นเป็นไฟล์ใน Supabase Storage (รองรับของเก่า)
+const fileUrl = path => path && path.startsWith('drive:')
+  ? `https://lh3.googleusercontent.com/d/${path.slice(6)}=w1000`
+  : sb.storage.from('job-files').getPublicUrl(path).data.publicUrl;
+// บางเบราว์เซอร์โหลดลิงก์ lh3 ไม่ได้ -> สลับไปลิงก์ thumbnail ของ Drive หนึ่งครั้ง
+document.addEventListener('error', e => {
+  const im = e.target, m = im.tagName === 'IMG' && im.src.match(/lh3\.googleusercontent\.com\/d\/([\w-]+)=/);
+  if (m && !im.dataset.fb) { im.dataset.fb = '1'; im.src = `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000`; }
+}, true);
 const LOGO = 'https://lh3.googleusercontent.com/d/1g6UjqdgR1SZ8WWHI5pFA5fkeIRRTJtfr=w200';
 
 // เพิ่มโมดูลใหม่ที่นี่ แล้วจะขึ้นในเมนูทุกหน้า
@@ -78,10 +86,19 @@ function resizeImage(file, max = 1280) {
   });
 }
 
+// อัปโหลดไป Google Drive ผ่าน Edge Function upload-drive คืนค่า 'drive:<fileId>' เก็บลงฐานข้อมูล
 async function uploadFile(path, blob, contentType) {
-  const { error } = await sb.storage.from('job-files').upload(path, blob, { contentType, upsert: false });
-  if (error) throw error;
-  return path;
+  const r = await fetch(SB_URL + '/functions/v1/upload-drive', {
+    method: 'POST',
+    headers: { 'Content-Type': contentType, 'x-session-token': Auth.get()?.token || '',
+               'x-file-name': encodeURIComponent(path.replace(/\//g, '_')) },
+    body: blob,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { Auth.clear(); location.href = 'index.html'; }
+  if (!r.ok || !j.ok) throw new Error(j.error || 'upload ' + r.status);
+  if (j.shared === false) console.warn('ตั้งสิทธิ์ดูไฟล์ไม่สำเร็จ: รูปอาจไม่แสดง (ตรวจนโยบายแชร์ของ Google Workspace)');
+  return 'drive:' + j.id;
 }
 
 // ช่องเซ็นลายเซ็น (เมาส์/นิ้ว/ปากกา) คืนค่า {clear, isEmpty, blob}
