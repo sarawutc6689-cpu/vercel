@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Case A RM-QC-ACC | AMS-CS</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="stylesheet" href="common.css">
+<style>
+:root{--rm:#2563eb;--rm-soft:#e6eefc;--qc:#c26a00;--qc-soft:#fdf0dc;--acc:#0f9d6e;--acc-soft:#e1f6ee}
+.filter{margin-bottom:12px}
+.q{padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.q:last-child{border:0}
+.q .no{font-weight:700}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600}
+.pill.s0{background:var(--rm-soft);color:var(--rm)}.pill.s1{background:var(--qc-soft);color:var(--qc)}
+.pill.s2{background:var(--acc-soft);color:var(--acc)}.pill.s3{background:var(--ok-soft);color:var(--ok)}
+.stepper{display:flex;align-items:center;margin:4px 0 16px}
+.step{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;color:var(--muted);min-width:64px}
+.stamp{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:700;background:#fff}
+.step.now .stamp{border-color:var(--c);color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 18%,transparent)}
+.step.done .stamp{background:var(--c);border-color:var(--c);color:#fff}
+.step.now,.step.done{color:var(--c);font-weight:600}
+.conn{flex:1;height:3px;background:var(--line);margin-bottom:18px}.conn.done{background:var(--c)}
+table.info{width:100%;border-collapse:collapse;font-size:14px}
+table.info th{text-align:left;color:var(--muted);font-weight:500;padding:4px 10px 4px 0;white-space:nowrap;vertical-align:top;width:96px}
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.gallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--line)}
+.refbox{background:#f3f4f7;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:10px}
+.refbox b{font-family:ui-monospace,monospace;font-size:15px}
+.pad{width:100%;height:170px;border:2px dashed #ef9a9a;border-radius:10px;background:#fafafa;touch-action:none;display:block}
+.btn.role{background:var(--c)}
+.sigs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;text-align:center;font-size:12.5px}
+.sigs img{width:100%;height:70px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px}
+</style>
+</head>
+<body>
+<div id="hdr"></div>
+<div class="wrap">
+  <div id="listView">
+    <input class="filter" id="filter" placeholder="พิมพ์เพื่อค้นหา เลขที่งาน / ชื่อสินค้า / ลูกค้า" autocomplete="off">
+    <div class="card"><h2>รายการงานตรวจสอบสินค้า (Case A)</h2><div class="body" id="list"><span class="mute">กำลังโหลด...</span></div></div>
+  </div>
+
+  <div id="detailView" hidden>
+    <button class="btn ghost sm" id="back" style="margin-bottom:12px">← กลับรายการ</button>
+    <div class="stepper" id="stepper"></div>
+    <div class="card"><h2 id="dTitle"></h2><div class="body" id="dInfo"></div></div>
+    <div class="card" id="actCard"><h2 id="aTitle"></h2><div class="body" id="action"></div></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="common.js"></script>
+<script>
+if (!requireLogin()) throw new Error('not logged in');
+renderHeader('Case A : RM → QC → ACC');
+
+const ST = [
+  { step: 'rm',  tag: 'RM',  label: 'ตรวจสอบ', wait: 'รอ RM ตรวจสอบ',  color: 'var(--rm)',  nameLbl: 'ชื่อพนักงาน RM',          title: 'ขั้นตอนที่ 1 · เจ้าหน้าที่ RM ตรวจของและลงนาม' },
+  { step: 'qc',  tag: 'QC',  label: 'ตรวจสอบ', wait: 'รอ QC ตรวจสอบ',  color: 'var(--qc)',  nameLbl: 'ชื่อพนักงาน QC',          title: 'ขั้นตอนที่ 2 · เจ้าหน้าที่ QC ตรวจสอบและลงนาม' },
+  { step: 'acc', tag: 'ACC', label: 'ยืนยัน',   wait: 'รอ ACC ยืนยัน',  color: 'var(--acc)', nameLbl: 'ชื่อพนักงานบัญชี (ACC)', title: 'ขั้นตอนที่ 3 · เจ้าหน้าที่บัญชียืนยันและลงนาม' },
+];
+const IDX = { rm_done: 1, qc_done: 2, acc_done: 3 };
+const stageOf = j => IDX[j.case_status] ?? 0;          // 0=รอ RM, 1=รอ QC, 2=รอ ACC, 3=เสร็จ
+const ERR = { BAD_PASSWORD: 'รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่', LOCKED: 'ใส่รหัสผิดหลายครั้ง กรุณารอ 10 นาที',
+              WRONG_STAGE: 'งานนี้ถูกดำเนินการไปแล้ว (รีเฟรชรายการให้)' };
+
+let jobs = [], job = null, pad = null; const names = {};
+
+async function load(openId) {
+  try {
+    jobs = await rpc('case_a_list');
+    const cur = openId && jobs.find(j => j.id === openId);
+    return cur ? openJob(cur) : showList();
+  } catch { $('list').innerHTML = '<span class="mute">โหลดรายการไม่สำเร็จ ลองใหม่อีกครั้ง</span>'; }
+}
+
+function showList() {
+  job = null; $('detailView').hidden = true; $('listView').hidden = false; renderList();
+}
+function renderList() {
+  const q = $('filter').value.trim().toLowerCase();
+  const rows = jobs.filter(j => !q || [j.job_no, j.customer_name, j.items.map(i => i.product_name).join(' ')].join(' ').toLowerCase().includes(q));
+  $('list').innerHTML = rows.length ? rows.map(j => { const s = stageOf(j);
+    return `<div class="q" data-id="${j.id}"><div><span class="no">${esc(j.job_no)}</span> <span class="pill s${s}">${s < 3 ? ST[s].wait : 'เสร็จสมบูรณ์'}</span></div>
+      <div>${esc(j.customer_name)} · ${j.items.map(i => esc(i.product_name) + ' ×' + i.qty).join(', ')}</div>
+      <div class="mute">${esc(j.type)} · ${fmtDate(j.created_at)}</div></div>`; }).join('')
+    : '<span class="mute">ไม่พบงาน Case A (งานจะเข้าที่นี่เมื่อเลือก Case A ในขั้นตอนตรวจรับ / อนุมัติ)</span>';
+}
+$('filter').oninput = renderList;
+$('list').onclick = e => { const q = e.target.closest('.q'); if (q) openJob(jobs.find(j => j.id == q.dataset.id)); };
+$('back').onclick = () => load();
+
+function openJob(j) {
+  job = j; const s = stageOf(j);
+  $('listView').hidden = true; $('detailView').hidden = false; window.scrollTo(0, 0);
+
+  $('stepper').innerHTML = ST.map((t, i) => `<div class="step ${i < s ? 'done' : i === s ? 'now' : ''}" style="--c:${t.color}">
+      <div class="stamp">${i < s ? '✓' : t.tag}</div><div>${t.label}</div></div>${i < 2 ? `<div class="conn ${s > i ? 'done' : ''}" style="--c:${t.color}"></div>` : ''}`).join('');
+
+  const rm = j.steps.find(x => x.step === 'rm');
+  $('dTitle').textContent = j.job_no;
+  $('dInfo').innerHTML = `${rm?.ref_no ? `<div class="refbox">เลขที่งานอ้างอิง (RM-QC): <b>${esc(rm.ref_no)}</b></div>` : ''}
+    <table class="info">
+      <tr><th>ชื่อสินค้า</th><td>${j.items.map(i => esc(i.product_name) + ' ×' + esc(i.qty) + ' ' + esc(i.unit || '')).join('<br>')}</td></tr>
+      <tr><th>ลูกค้า</th><td>${esc(j.customer_name)}</td></tr>
+      <tr><th>ประเภท</th><td>${esc(j.type)}</td></tr>
+      ${j.remark ? `<tr><th>หมายเหตุ</th><td>${esc(j.remark)}</td></tr>` : ''}
+      ${j.hr_job_no ? `<tr><th>เลขงาน HR</th><td>${esc(j.hr_job_no)}</td></tr>` : ''}
+    </table>
+    ${j.photos.length ? `<div class="gallery">${j.photos.map(p => `<a href="${fileUrl(p)}" target="_blank" rel="noopener"><img src="${fileUrl(p)}" alt="รูปสินค้า"></a>`).join('')}</div>` : ''}`;
+  renderAction(s);
+}
+
+async function renderAction(s) {
+  pad = null;
+  if (s === 3) {                                   // เสร็จสมบูรณ์: สรุปผู้เซ็นทั้ง 3 ขั้น
+    $('aTitle').textContent = 'เสร็จสมบูรณ์ทุกขั้นตอน';
+    $('action').innerHTML = `<span class="pill s3">ผ่านครบ RM → QC → ACC</span>
+      <div class="sigs">${job.steps.map(x => `<div><img src="${fileUrl(x.sig)}" alt="ลายเซ็น ${x.step}"><div><b>${x.step.toUpperCase()}</b> ${esc(x.name)}</div><div class="mute">${fmtDate(x.at)}</div></div>`).join('')}</div>`;
+    return;
+  }
+  const t = ST[s];
+  $('aTitle').innerHTML = `<span style="color:${t.color}">${esc(t.title)}</span>`;
+  $('action').innerHTML = `
+    <label for="aName">${t.nameLbl} <span class="req">*</span></label>
+    <select id="aName"><option value="">กำลังโหลด...</option></select>
+    <label>ลายเซ็น <span class="req">*</span></label>
+    <canvas class="pad" id="pad"></canvas>
+    <button class="btn ghost sm" id="clr" type="button" style="margin-top:8px">ล้างลายเซ็น</button>
+    <label for="aPass">รหัสผ่านของ ${t.tag} <span class="req">*</span></label>
+    <input id="aPass" type="password" autocomplete="off">
+    <button class="btn role" id="ok" style="--c:${t.color};margin-top:14px">ยืนยันการตรวจสอบ ${t.tag}</button>`;
+  pad = makePad($('pad')); $('clr').onclick = pad.clear; $('ok').onclick = () => submit(t);
+  try {
+    names[t.step] ??= await rpc('approver_names', { p_role: t.step });
+    $('aName').innerHTML = '<option value="">-- เลือกชื่อ --</option>' + names[t.step].map(n => `<option>${esc(n)}</option>`).join('');
+    if (!names[t.step].length) toast('ยังไม่มีรายชื่อ ' + t.tag + ' ในระบบ (เพิ่มที่หน้า admin.html)', 'error');
+  } catch { toast('โหลดรายชื่อไม่สำเร็จ', 'error'); }
+}
+
+async function submit(t) {
+  const name = $('aName').value, pass = $('aPass').value;
+  if (!name) return toast('เลือกชื่อพนักงาน', 'error');
+  if (pad.isEmpty()) return toast('กรุณาลงลายเซ็นก่อนยืนยัน', 'error');
+  if (!pass) return toast('กรอกรหัสผ่าน', 'error');
+
+  $('ok').disabled = true; const label = $('ok').textContent; $('ok').textContent = 'กำลังบันทึก...';
+  try {
+    const sig = await uploadFile(`signatures/${crypto.randomUUID()}.png`, await pad.blob(), 'image/png');
+    const r = await rpc('sign_case_a', { p_job_id: job.id, p_step: t.step, p_name: name, p_signature: sig, p_password: pass });
+    if (!r.ok) {
+      toast(ERR[r.error] || 'ไม่สำเร็จ', 'error');
+      if (r.error === 'WRONG_STAGE') return load();
+      $('ok').disabled = false; $('ok').textContent = label; $('aPass').value = ''; return;
+    }
+    toast(t.step === 'rm' ? `บันทึกแล้ว เลขที่งานอ้างอิง: ${r.ref_no}` : 'บันทึกแล้ว');
+    load(job.id);
+  } catch {
+    toast('บันทึกไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่', 'error');
+    $('ok').disabled = false; $('ok').textContent = label;
+  }
+}
+
+load();
+</script>
+</body>
+</html>
