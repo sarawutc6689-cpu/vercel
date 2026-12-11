@@ -46,7 +46,7 @@ code{background:#eef1f5;padding:2px 6px;border-radius:6px;font-size:13px;word-br
       <div id="inspList"><span class="mute">กำลังโหลด...</span></div>
     </div></div>
 
-    <div class="card"><h2>สิทธิ์เข้าหน้า Case (RM / QC / ACC และ Case B–F)</h2><div class="body">
+    <div class="card"><h2>สิทธิ์เข้าหน้า Case และขาออก</h2><div class="body">
       <label for="crRole">หน้า / ขั้นตอน</label>
       <select id="crRole"></select>
       <label for="crCode">รหัสพนักงาน</label>
@@ -112,6 +112,7 @@ const CASE_ROLES = [
   { key: 'a_rm',  label: 'Case A · RM' },  { key: 'a_qc', label: 'Case A · QC' }, { key: 'a_acc', label: 'Case A · ACC (บัญชี)' },
   { key: 'b', label: 'Case B · แผนกออกแบบ' }, { key: 'c', label: 'Case C · แผนกเซอร์วิส' },
   { key: 'd', label: 'Case D · พัสดุ' }, { key: 'e', label: 'Case E · อุปกรณ์' }, { key: 'f', label: 'Case F · เอกสาร' },
+  { key: 'out_sales', label: 'ขาออก · ฝ่ายขาย (ออกใบนำของออก)' }, { key: 'out_driver', label: 'ขาออก · พขร. (นำส่ง / ลูกค้ารับ)' },
 ];
 $('crRole').innerHTML = CASE_ROLES.map(r => `<option value="${r.key}">${esc(r.label)}</option>`).join('');
 async function loadCaseRoles() {
