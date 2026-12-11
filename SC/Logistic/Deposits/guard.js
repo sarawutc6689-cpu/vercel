@@ -12,12 +12,12 @@ const Guard = (() => {
   const PAGES = [
     { key: 'deposit', href: 'deposit.html', label: 'รับของฝาก',          need: null },
     { key: 'approve', href: 'approve.html', label: 'ตรวจรับ / อนุมัติ',   need: 'inspector' },
-    { key: 'case-a',  href: 'case-a.html',  label: 'Case A · RM/QC/ACC', cases: ['a_rm', 'a_qc', 'a_acc'] },
-    { key: 'case-b',  href: 'case-b.html',  label: 'Case B · ออกแบบ',     cases: ['b'] },
-    { key: 'case-c',  href: 'case-c.html',  label: 'Case C · เซอร์วิส',    cases: ['c'] },
-    { key: 'case-d',  href: 'case-d.html',  label: 'Case D · พัสดุ',       cases: ['d'] },
-    { key: 'case-e',  href: 'case-e.html',  label: 'Case E · อุปกรณ์',     cases: ['e'] },
-    { key: 'case-f',  href: 'case-f.html',  label: 'Case F · เอกสาร',      cases: ['f'] },
+    { key: 'case-a',  href: 'case-a.html',  label: 'โครงยางเก่า/ฝากทิ้ง', cases: ['a_rm', 'a_qc', 'a_acc'] },
+    { key: 'case-b',  href: 'case-b.html',  label: 'ฝากวัด/แกะแบบ',     cases: ['b'] },
+    { key: 'case-c',  href: 'case-c.html',  label: 'ฝากอัดกะทะ',    cases: ['c'] },
+    { key: 'case-d',  href: 'case-d.html',  label: 'พัสดุ',       cases: ['d'] },
+    { key: 'case-e',  href: 'case-e.html',  label: 'อุปกรณ์',     cases: ['e'] },
+    { key: 'case-f',  href: 'case-f.html',  label: 'เอกสาร',      cases: ['f'] },
     { key: 'admin',   href: 'admin.html',   label: 'จัดการระบบ',          need: 'admin' },
   ];
   const CSS = `#hdr select{display:none!important}
