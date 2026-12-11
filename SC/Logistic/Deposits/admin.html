@@ -58,7 +58,7 @@ if (!requireLogin()) throw new Error('not logged in');
 renderHeader('จัดการผู้ตรวจ');
 
 const ROLES = [
-  { key: 'security', label: 'รปภ.',            pass: false },
+  { key: 'security', label: 'รปภ.',            pass: true },
   { key: 'hr',       label: 'ฝ่ายบุคคล',        pass: true },
   { key: 'mng',      label: 'ผู้จัดการ',         pass: false },
   { key: 'rm',       label: 'RM',               pass: true },
@@ -79,6 +79,7 @@ function hint() {
   const r = roleOf($('role').value);
   $('passLbl').innerHTML = 'รหัสผ่าน' + (r.pass && !editId ? ' <span class="req">*</span>' : '');
   $('passHint').textContent = editId ? 'เว้นว่าง = ไม่เปลี่ยนรหัสผ่านเดิม'
+    : r.key === 'security' ? 'รหัสผ่านนี้คือ PIN ที่ รปภ. ใช้ล็อกอินเอง (อย่างน้อย 6 ตัว) ชื่อที่ตั้งคือรหัสผู้ใช้ ถ้าไม่ตั้งจะล็อกอินไม่ได้'
     : r.pass ? 'บทบาทนี้ต้องใช้รหัสผ่านตอนเซ็น (อย่างน้อย 6 ตัว)' : 'บทบาทนี้ไม่บังคับรหัสผ่าน (ใส่หรือไม่ใส่ก็ได้)';
 }
 $('role').onchange = hint;
