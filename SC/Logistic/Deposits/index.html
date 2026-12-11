@@ -18,6 +18,9 @@ h1{font-size:20px;margin:0 0 4px}
 .box label{color:#a68888}
 .box input{background:#140d0d;border-color:#3d1a1a;color:#f2e8e8;font-size:16px}
 .msg{margin-top:14px;font-size:13px;min-height:19px;text-align:center;color:#ff7a7a}
+.tabs{display:flex;gap:6px;margin:0 0 18px}
+.tabs button{flex:1;padding:8px 6px;border-radius:8px;border:1px solid #3d1a1a;background:#140d0d;color:#a68888;font:inherit;font-size:14px;cursor:pointer}
+.tabs button.on{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
 .foot{margin-top:26px;text-align:center;color:#a68888;font-size:12px;line-height:1.7}
 </style>
 </head>
@@ -27,10 +30,23 @@ h1{font-size:20px;margin:0 0 4px}
 <div class="box">
   <h1>เข้าสู่ระบบ</h1>
   <p class="sub">ระบบรับของฝากกลับโรงงาน</p>
-  <label for="code">รหัสพนักงาน</label>
-  <input id="code" autocomplete="username" autocapitalize="characters">
-  <label for="start">วันเริ่มงาน</label>
-  <input id="start" type="text" inputmode="numeric" autocomplete="off" placeholder="" maxlength="8">
+  <div class="tabs" role="tablist">
+    <button type="button" id="tabEmp" class="on" role="tab">พนักงาน</button>
+    <button type="button" id="tabGuard" role="tab">รปภ.</button>
+  </div>
+
+  <div id="empForm">
+    <label for="code">รหัสพนักงาน</label>
+    <input id="code" autocomplete="username" autocapitalize="characters">
+    <label for="start">วันเริ่มงาน</label>
+    <input id="start" type="text" inputmode="numeric" autocomplete="off" placeholder="" maxlength="8">
+  </div>
+  <div id="guardForm" hidden>
+    <label for="gName">รหัสผู้ใช้ รปภ.</label>
+    <input id="gName" autocomplete="username" autocapitalize="characters" placeholder="เช่น รปภ-001">
+    <label for="gPin">รหัสผ่าน (PIN)</label>
+    <input id="gPin" type="password" inputmode="numeric" autocomplete="current-password">
+  </div>
 
   <button class="btn" id="btn" style="margin-top:18px">เข้าสู่ระบบ</button>
   <div class="msg" id="msg" role="alert"></div>
@@ -40,7 +56,7 @@ h1{font-size:20px;margin:0 0 4px}
 
 <script src="common.js"></script>
 <script>
-if (Auth.get()) location.replace('deposit.html');
+if (Auth.get()) location.replace(Auth.get().role === 'guard' ? 'approve.html' : 'deposit.html');
 
 // ขอพิกัดเพื่อเก็บใน log (ไม่อนุญาตหรือช้าเกิน 4 วินาทีก็เข้าสู่ระบบได้ตามปกติ)
 function getPos() {
@@ -65,12 +81,40 @@ function parseDate8(s) {
   return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
+let mode = 'emp';
+function setMode(m) {
+  mode = m; $('msg').textContent = '';
+  $('empForm').hidden = m !== 'emp'; $('guardForm').hidden = m !== 'guard';
+  $('tabEmp').classList.toggle('on', m === 'emp'); $('tabGuard').classList.toggle('on', m === 'guard');
+}
+$('tabEmp').onclick = () => setMode('emp');
+$('tabGuard').onclick = () => setMode('guard');
+
 const ERR = {
   LOGIN_FAILED: 'รหัสพนักงานหรือวันเริ่มงานไม่ถูกต้อง',
   LOCKED: 'กรอกผิดหลายครั้ง กรุณารอ 10 นาทีแล้วลองใหม่',
 };
 
+async function loginGuard() {
+  const name = $('gName').value.trim(), pin = $('gPin').value;
+  $('msg').textContent = '';
+  if (!name || !pin) { $('msg').textContent = 'กรอกรหัสผู้ใช้และรหัสผ่านให้ครบ'; return; }
+  $('btn').disabled = true; $('btn').textContent = 'กำลังตรวจสอบ...';
+  try {
+    const pos = await getPos();
+    const { data, error } = await sb.rpc('login_guard', { p_name: name, p_pin: pin, ...pos });
+    if (error) throw error;
+    if (!data.ok) { $('msg').textContent = data.error === 'LOCKED' ? ERR.LOCKED : 'รหัสผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'; return; }
+    Auth.set(data); location.href = 'approve.html';
+  } catch (e) {
+    $('msg').textContent = e && e.code ? `ระบบขัดข้อง (รหัส ${e.code}) แจ้งผู้ดูแลระบบ` : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง';
+  } finally {
+    $('btn').disabled = false; $('btn').textContent = 'เข้าสู่ระบบ';
+  }
+}
+
 async function login() {
+  if (mode === 'guard') return loginGuard();
   const code = $('code').value.trim(), raw = $('start').value.trim();
   $('msg').textContent = '';
   if (!code || !raw) { $('msg').textContent = 'กรอกรหัสพนักงานและวันเริ่มงานให้ครบ'; return; }
@@ -91,7 +135,7 @@ async function login() {
   }
 }
 $('btn').onclick = login;
-['code', 'start'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') login(); }));
+['code', 'start', 'gName', 'gPin'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') login(); }));
 
 // ช่องวันเริ่มงานรับเฉพาะตัวเลข
 $('start').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); });
