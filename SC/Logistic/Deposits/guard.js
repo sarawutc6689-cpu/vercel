@@ -4,13 +4,14 @@
      approve  : ผู้ตรวจ (app_inspectors) และแอดมิน; รปภ. (ล็อกอินด้วย PIN) เข้าได้หน้านี้หน้าเดียว
      admin    : แอดมินเท่านั้น
      case-a   : ผู้มีสิทธิ์ a_rm / a_qc / a_acc   |  case-b..case-f : ผู้มีสิทธิ์ b..f  (ตาราง app_case_roles)
+     outbound : ฝ่ายขาย (out_sales) / พขร. (out_driver) / ผู้ตรวจ / รปภ. (PIN)
    Guard.roles = ผลจาก my_roles หลัง init เสร็จ
    หมายเหตุ: นี่คือการควบคุมหน้าจอ ส่วนการป้องกันจริงอยู่ที่ฟังก์ชันในฐานข้อมูล */
 document.documentElement.style.visibility = 'hidden';   // ซ่อนหน้าไว้จนกว่าจะตรวจสิทธิ์เสร็จ
 
 const Guard = (() => {
   const PAGES = [
-    { key: 'deposit', href: 'deposit.html', label: 'รับของฝาก',          need: null },
+     { key: 'deposit', href: 'deposit.html', label: 'รับของฝาก',          need: null },
     { key: 'approve', href: 'approve.html', label: 'ตรวจรับ / อนุมัติ',   need: 'inspector' },
     { key: 'case-a',  href: 'case-a.html',  label: 'โครงยางเก่า/ฝากทิ้ง', cases: ['a_rm', 'a_qc', 'a_acc'] },
     { key: 'case-b',  href: 'case-b.html',  label: 'ฝากวัด/แกะแบบ',     cases: ['b'] },
@@ -18,6 +19,7 @@ const Guard = (() => {
     { key: 'case-d',  href: 'case-d.html',  label: 'พัสดุ',       cases: ['d'] },
     { key: 'case-e',  href: 'case-e.html',  label: 'อุปกรณ์',     cases: ['e'] },
     { key: 'case-f',  href: 'case-f.html',  label: 'เอกสาร',      cases: ['f'] },
+    { key: 'outbound', href: 'outbound.html', label: 'ฝากขาออก',        cases: ['out_sales', 'out_driver'], inspectorOk: true, guard: true },
     { key: 'admin',   href: 'admin.html',   label: 'จัดการระบบ',          need: 'admin' },
   ];
   const CSS = `#hdr select{display:none!important}
@@ -29,9 +31,12 @@ const Guard = (() => {
   let current = { admin: false, inspector: false, guard: false, cases: [] };
   const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), ms))]);
   const show = () => { document.documentElement.style.visibility = ''; };
-  const can = (p, r) => r.guard ? p.key === 'approve'
-    : p.cases ? p.cases.some(c => (r.cases || []).includes(c))
-    : !p.need || !!r[p.need];
+  const can = (p, r) => {
+    if (r.guard) return !!p.guard;                                      // รปภ. (PIN): เฉพาะหน้าที่ระบุ guard: true
+    if (p.cases && p.cases.some(c => (r.cases || []).includes(c))) return true;
+    if (p.inspectorOk && r.inspector) return true;                      // ผู้ตรวจเข้าได้ (ขั้นตรวจขาออก)
+    return !p.cases && (!p.need || !!r[p.need]);
+  };
 
   async function init(key) {
     try {
@@ -43,7 +48,7 @@ const Guard = (() => {
       current = roles;
 
       if (!can(page, roles)) {
-        if (roles.guard) { location.replace('approve.html'); return false; }   // รปภ. ไปหน้าตรวจรับ
+        if (roles.guard) { location.replace('approve.html'); return false; }   // รปภ. ไปหน้าตรวจรับ (หน้าแรกของ รปภ.)
         try { sessionStorage.setItem('guard_denied', '1'); } catch {}
         location.replace('deposit.html');
         return false;
