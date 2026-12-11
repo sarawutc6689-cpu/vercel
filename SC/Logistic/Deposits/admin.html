@@ -46,6 +46,15 @@ code{background:#eef1f5;padding:2px 6px;border-radius:6px;font-size:13px;word-br
       <div id="inspList"><span class="mute">กำลังโหลด...</span></div>
     </div></div>
 
+    <div class="card"><h2>สิทธิ์เข้าหน้า Case (RM / QC / ACC และ Case B–F)</h2><div class="body">
+      <label for="crRole">หน้า / ขั้นตอน</label>
+      <select id="crRole"></select>
+      <label for="crCode">รหัสพนักงาน</label>
+      <div class="pw"><input id="crCode" autocomplete="off" placeholder="เช่น 104058"><button class="btn" id="crAdd" type="button">เพิ่ม</button></div>
+      <div class="mute" style="margin:4px 0 8px">คนที่ได้สิทธิ์จะเห็นเมนูหน้านั้น และกดยืนยันขั้นตอนของตัวเองได้ (แอดมินเข้าได้ทุกหน้าอยู่แล้ว)</div>
+      <div id="crList"><span class="mute">กำลังโหลด...</span></div>
+    </div></div>
+
     <div class="card"><h2>รายชื่อผู้ตรวจ</h2><div class="body" id="list"><span class="mute">กำลังโหลด...</span></div></div>
   </div>
 </div>
@@ -53,6 +62,7 @@ code{background:#eef1f5;padding:2px 6px;border-radius:6px;font-size:13px;word-br
 
 <script src="common.js"></script>
 <script src="guard.js"></script>
+<script src="ui.js"></script>
 <script>
 if (!requireLogin()) throw new Error('not logged in');
 renderHeader('จัดการผู้ตรวจ');
@@ -96,6 +106,45 @@ async function init() {
     $('main').hidden = false; hint(); load();
   } catch { $('deny').hidden = false; $('denyMsg').textContent = 'ตรวจสอบสิทธิ์ไม่สำเร็จ ตรวจว่ารัน module_admin.sql แล้ว'; }
 }
+
+// ---------- สิทธิ์เข้าหน้า Case ----------
+const CASE_ROLES = [
+  { key: 'a_rm',  label: 'Case A · RM' },  { key: 'a_qc', label: 'Case A · QC' }, { key: 'a_acc', label: 'Case A · ACC (บัญชี)' },
+  { key: 'b', label: 'Case B · แผนกออกแบบ' }, { key: 'c', label: 'Case C · แผนกเซอร์วิส' },
+  { key: 'd', label: 'Case D · พัสดุ' }, { key: 'e', label: 'Case E · อุปกรณ์' }, { key: 'f', label: 'Case F · เอกสาร' },
+];
+$('crRole').innerHTML = CASE_ROLES.map(r => `<option value="${r.key}">${esc(r.label)}</option>`).join('');
+async function loadCaseRoles() {
+  try {
+    const rows = await rpc('admin_list_case_roles');
+    $('crList').innerHTML = CASE_ROLES.map(r => {
+      const mem = rows.filter(x => x.role === r.key);
+      return `<div class="grp">${esc(r.label)} (${mem.length})</div>` + (mem.length
+        ? mem.map(m => `<div class="ap"><span class="n">${esc(m.emp_code)} ${esc(m.name || '(ไม่พบในข้อมูลพนักงาน)')}</span>
+            <button data-crm="${esc(m.emp_code)}" data-crr="${r.key}">ลบสิทธิ์</button></div>`).join('')
+        : '<div class="mute">ยังไม่มี</div>');
+    }).join('');
+  } catch { $('crList').innerHTML = '<span class="mute">โหลดไม่สำเร็จ (รัน case_pages.sql แล้วหรือยัง?)</span>'; }
+}
+$('crAdd').onclick = async () => {
+  const code = $('crCode').value.trim();
+  if (!code) return toast('กรอกรหัสพนักงาน', 'error');
+  $('crAdd').disabled = true;
+  try {
+    const r = await rpc('admin_add_case_role', { p_emp: code, p_role: $('crRole').value });
+    if (!r.ok) return toast(r.error === 'NOT_FOUND' ? 'ไม่พบรหัสพนักงานนี้' : 'ไม่สำเร็จ', 'error');
+    $('crCode').value = ''; toast('เพิ่มสิทธิ์แล้ว'); loadCaseRoles();
+  } catch { toast('ไม่สำเร็จ ตรวจสอบสิทธิ์หรืออินเทอร์เน็ตแล้วลองใหม่', 'error'); }
+  finally { $('crAdd').disabled = false; }
+};
+$('crCode').onkeydown = e => { if (e.key === 'Enter') $('crAdd').click(); };
+$('crList').onclick = async e => {
+  const b = e.target.closest('[data-crm]'); if (!b) return;
+  const lbl = CASE_ROLES.find(r => r.key === b.dataset.crr)?.label || '';
+  if (!await confirmBox({ title: 'ลบสิทธิ์?', icon: '!', warn: true, rows: [['รหัสพนักงาน', b.dataset.crm], ['สิทธิ์', lbl]], okText: 'ลบสิทธิ์' })) return;
+  try { await rpc('admin_remove_case_role', { p_emp: b.dataset.crm, p_role: b.dataset.crr }); toast('ลบแล้ว'); loadCaseRoles(); }
+  catch { toast('ไม่สำเร็จ ลองใหม่อีกครั้ง', 'error'); }
+};
 
 // ---------- สิทธิ์ผู้ตรวจ (ผูกกับรหัสพนักงานที่ล็อกอิน) ----------
 let insp = [];
@@ -179,7 +228,7 @@ $('save').onclick = async () => {
   finally { $('save').disabled = false; }
 };
 
-Guard.init('admin').then(ok => { if (ok) { init(); loadInsp(); } });
+Guard.init('admin').then(ok => { if (ok) { init(); loadInsp(); loadCaseRoles(); } });
 </script>
 </body>
 </html>
