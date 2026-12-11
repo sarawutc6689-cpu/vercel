@@ -95,6 +95,7 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="common.js"></script>
+<script src="guard.js"></script>
 <script>
 if (!requireLogin()) throw new Error('not logged in');
 const S = Auth.get();
@@ -202,6 +203,7 @@ $('btnPrint').onclick = () => {
   Promise.all(imgs.map(im => im.complete ? 1 : new Promise(r => { im.onload = im.onerror = r; }))).then(() => window.print());
 };
 
+Guard.init('deposit');
 addItem(); loadLookups(); loadRecent();
 </script>
 </body>
