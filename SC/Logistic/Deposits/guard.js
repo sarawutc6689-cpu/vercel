@@ -26,17 +26,20 @@ const Guard = (() => {
       const page = PAGES.find(p => p.key === key);
       document.head.insertAdjacentHTML('beforeend', `<style>${CSS}</style>`);
 
-      let roles = { admin: false, inspector: false };
+      let roles = { admin: false, inspector: false, guard: false };
       try { roles = (await withTimeout(rpc('my_roles'), 8000)) || roles; } catch { /* ถือว่าเป็นพนักงานทั่วไป */ }
 
-      if (page.need && !roles[page.need]) {
+      // รปภ. (ล็อกอินด้วย PIN) ใช้ได้เฉพาะหน้าตรวจรับ
+      if (roles.guard) {
+        if (key !== 'approve') { location.replace('approve.html'); return false; }
+      } else if (page.need && !roles[page.need]) {
         try { sessionStorage.setItem('guard_denied', '1'); } catch {}
         location.replace('deposit.html');
         return false;
       }
 
       // เมนูแสดงเฉพาะหน้าที่เข้าได้ (ถ้ามีหน้าเดียวไม่ต้องแสดง)
-      const allowed = PAGES.filter(p => !p.need || roles[p.need]);
+      const allowed = roles.guard ? PAGES.filter(p => p.key === 'approve') : PAGES.filter(p => !p.need || roles[p.need]);
       if (allowed.length > 1) {
         const nav = document.createElement('nav');
         nav.id = 'gnav';
