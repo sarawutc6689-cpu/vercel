@@ -1,16 +1,24 @@
 /* guard.js — ตรวจสิทธิ์เข้าหน้า + เมนูตามสิทธิ์
-   โหลดหลัง common.js แล้วเรียก Guard.init('deposit' | 'approve' | 'admin')
-   - deposit : พนักงานทุกคนที่ล็อกอิน
-   - approve : ผู้ตรวจ (ตาราง app_inspectors) และแอดมิน
-   - admin   : แอดมิน (ตาราง app_admins) เท่านั้น
-   หมายเหตุ: นี่คือการควบคุมหน้าจอ ส่วนการป้องกันจริงอยู่ที่ฟังก์ชันในฐานข้อมูล (ดู permissions.sql) */
+   โหลดหลัง common.js แล้วเรียก Guard.init('<key>') โดย key คือ
+     deposit  : พนักงานทุกคนที่ล็อกอิน
+     approve  : ผู้ตรวจ (app_inspectors) และแอดมิน; รปภ. (ล็อกอินด้วย PIN) เข้าได้หน้านี้หน้าเดียว
+     admin    : แอดมินเท่านั้น
+     case-a   : ผู้มีสิทธิ์ a_rm / a_qc / a_acc   |  case-b..case-f : ผู้มีสิทธิ์ b..f  (ตาราง app_case_roles)
+   Guard.roles = ผลจาก my_roles หลัง init เสร็จ
+   หมายเหตุ: นี่คือการควบคุมหน้าจอ ส่วนการป้องกันจริงอยู่ที่ฟังก์ชันในฐานข้อมูล */
 document.documentElement.style.visibility = 'hidden';   // ซ่อนหน้าไว้จนกว่าจะตรวจสิทธิ์เสร็จ
 
 const Guard = (() => {
   const PAGES = [
-    { key: 'deposit', href: 'deposit.html', label: 'รับของฝาก',        need: null },
-    { key: 'approve', href: 'approve.html', label: 'ตรวจรับ / อนุมัติ', need: 'inspector' },
-    { key: 'admin',   href: 'admin.html',   label: 'จัดการระบบ',        need: 'admin' },
+    { key: 'deposit', href: 'deposit.html', label: 'รับของฝาก',          need: null },
+    { key: 'approve', href: 'approve.html', label: 'ตรวจรับ / อนุมัติ',   need: 'inspector' },
+    { key: 'case-a',  href: 'case-a.html',  label: 'Case A · RM/QC/ACC', cases: ['a_rm', 'a_qc', 'a_acc'] },
+    { key: 'case-b',  href: 'case-b.html',  label: 'Case B · ออกแบบ',     cases: ['b'] },
+    { key: 'case-c',  href: 'case-c.html',  label: 'Case C · เซอร์วิส',    cases: ['c'] },
+    { key: 'case-d',  href: 'case-d.html',  label: 'Case D · พัสดุ',       cases: ['d'] },
+    { key: 'case-e',  href: 'case-e.html',  label: 'Case E · อุปกรณ์',     cases: ['e'] },
+    { key: 'case-f',  href: 'case-f.html',  label: 'Case F · เอกสาร',      cases: ['f'] },
+    { key: 'admin',   href: 'admin.html',   label: 'จัดการระบบ',          need: 'admin' },
   ];
   const CSS = `#hdr select{display:none!important}
 #gnav{display:flex;gap:6px;flex-wrap:wrap;padding:8px 16px;background:#fff;border-bottom:1px solid var(--line)}
@@ -18,34 +26,36 @@ const Guard = (() => {
 #gnav a:hover{color:var(--red)}
 #gnav a.on{background:var(--red);color:#fff;font-weight:700}`;
 
+  let current = { admin: false, inspector: false, guard: false, cases: [] };
   const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), ms))]);
   const show = () => { document.documentElement.style.visibility = ''; };
+  const can = (p, r) => r.guard ? p.key === 'approve'
+    : p.cases ? p.cases.some(c => (r.cases || []).includes(c))
+    : !p.need || !!r[p.need];
 
   async function init(key) {
     try {
       const page = PAGES.find(p => p.key === key);
       document.head.insertAdjacentHTML('beforeend', `<style>${CSS}</style>`);
 
-      let roles = { admin: false, inspector: false, guard: false };
-      try { roles = (await withTimeout(rpc('my_roles'), 8000)) || roles; } catch { /* ถือว่าเป็นพนักงานทั่วไป */ }
+      let roles = current;
+      try { roles = { ...current, ...((await withTimeout(rpc('my_roles'), 8000)) || {}) }; } catch { /* ถือว่าเป็นพนักงานทั่วไป */ }
+      current = roles;
 
-      // รปภ. (ล็อกอินด้วย PIN) ใช้ได้เฉพาะหน้าตรวจรับ
-      if (roles.guard) {
-        if (key !== 'approve') { location.replace('approve.html'); return false; }
-      } else if (page.need && !roles[page.need]) {
+      if (!can(page, roles)) {
+        if (roles.guard) { location.replace('approve.html'); return false; }   // รปภ. ไปหน้าตรวจรับ
         try { sessionStorage.setItem('guard_denied', '1'); } catch {}
         location.replace('deposit.html');
         return false;
       }
 
       // เมนูแสดงเฉพาะหน้าที่เข้าได้ (ถ้ามีหน้าเดียวไม่ต้องแสดง)
-      const allowed = roles.guard ? PAGES.filter(p => p.key === 'approve') : PAGES.filter(p => !p.need || roles[p.need]);
+      const allowed = PAGES.filter(p => can(p, roles));
       if (allowed.length > 1) {
         const nav = document.createElement('nav');
         nav.id = 'gnav';
         nav.innerHTML = allowed.map(p => `<a href="${p.href}" class="${p.key === key ? 'on' : ''}">${p.label}</a>`).join('');
-        const hdr = document.getElementById('hdr');
-        hdr.insertAdjacentElement('afterend', nav);
+        document.getElementById('hdr').insertAdjacentElement('afterend', nav);
       }
 
       if (key === 'deposit') {
@@ -60,5 +70,5 @@ const Guard = (() => {
       return true;
     } catch { show(); return false; }
   }
-  return { init };
+  return { init, get roles() { return current; } };
 })();
