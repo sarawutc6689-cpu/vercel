@@ -171,14 +171,20 @@ function renderRecent() {
       <div class="mute">${fmtDate(j.created_at)}${j.department ? ' · ส่งแผนก ' + esc(j.department) : ''}</div></div></div>`).join('')
     : `<span class="mute">${isToday ? 'วันนี้ยังไม่มีรายการ กรอกฟอร์มเพื่อบันทึกรายการแรก' : 'ไม่มีรายการในวันนี้'}</span>`;
 }
+let recentSeq = 0;
 async function loadRecent() {
-  try { allJobs = await rpc('my_jobs'); renderRecent(); }
+  const day = $('recentDate').value || todayStr(), seq = ++recentSeq;
+  $('recent').innerHTML = '<span class="mute">กำลังโหลด...</span>';
+  try {
+    const rows = await rpc('my_jobs', { p_day: day });
+    if (seq !== recentSeq) return;               // เลือกวันใหม่ระหว่างโหลด ให้ใช้ผลล่าสุดเท่านั้น
+    allJobs = rows; renderRecent(); }
   catch { $('recent').innerHTML = '<span class="mute">โหลดรายการไม่สำเร็จ</span>'; }
 }
-function setDay(d) { $('recentDate').value = d; renderRecent(); }
+function setDay(d) { $('recentDate').value = d; loadRecent(); }
 const shiftDay = n => { const [y, m, d] = ($('recentDate').value || todayStr()).split('-').map(Number); setDay(ymd(new Date(y, m - 1, d + n))); };
 $('recentDate').max = todayStr(); $('recentDate').value = todayStr();
-$('recentDate').onchange = () => { if (!$('recentDate').value) $('recentDate').value = todayStr(); renderRecent(); };
+$('recentDate').onchange = () => { if (!$('recentDate').value) $('recentDate').value = todayStr(); loadRecent(); };
 $('dPrev').onclick = () => shiftDay(-1);
 $('dNext').onclick = () => shiftDay(1);
 $('dToday').onclick = () => setDay(todayStr());
