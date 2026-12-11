@@ -69,11 +69,13 @@ const ERR = {
 const stageOf = j => STAGES.findIndex(s => s.status === j.status);
 
 let queue = [], job = null;
+const IS_GUARD = Auth.get()?.role === 'guard';   // รปภ. ล็อกอินด้วย PIN
 const names = {};   // cache รายชื่อผู้ตรวจ
 
 async function loadQueue(openId) {
   try {
     queue = await rpc('approval_queue');
+    if (IS_GUARD) queue = queue.filter(j => j.status === 'received');   // รปภ. เห็นเฉพาะงานที่รอขั้น รปภ.
     const cur = openId && queue.find(j => j.id === openId);
     if (cur) return openJob(cur);
     showList();
@@ -130,6 +132,12 @@ async function renderAction(st) {
     return;
   }
 
+  if (IS_GUARD && st.step !== 'security') {
+    $('aTitle').textContent = 'ขั้นตอนนี้ไม่ใช่งานของ รปภ.';
+    $('action').onclick = null;
+    $('action').innerHTML = '<div class="mute">งานนี้ผ่านขั้น รปภ. แล้ว</div>';
+    return;
+  }
   const title = { security: 'รปภ. ตรวจและยืนยันรับ', hr: 'ฝ่ายบุคคลยืนยันรับ', mng: 'ผู้จัดการยืนยันอนุมัติ' }[st.step];
   $('aTitle').textContent = title;
   $('action').onclick = null;
@@ -144,6 +152,9 @@ async function renderAction(st) {
 
   if (st.step !== 'mng') {
     try {
+      if (IS_GUARD) {   // ล็อกชื่อเป็นของ รปภ. ที่ล็อกอิน
+        $('aName').innerHTML = `<option>${esc(Auth.get().name)}</option>`; $('aName').disabled = true; return;
+      }
       names[st.step] ??= await rpc('approver_names', { p_role: st.step });
       $('aName').innerHTML = '<option value="">-- เลือกชื่อ --</option>' + names[st.step].map(n => `<option>${esc(n)}</option>`).join('');
       if (!names[st.step].length) toast('ยังไม่มีรายชื่อผู้ตรวจในระบบ (ให้ผู้ดูแลเพิ่มด้วย add_approver)', 'error');
@@ -152,7 +163,7 @@ async function renderAction(st) {
 }
 
 async function submit(step) {
-  const name = $('aName')?.value || null, pass = $('aPass')?.value || null;
+  const name = IS_GUARD ? Auth.get().name : ($('aName')?.value || null), pass = $('aPass')?.value || null;
   if (step !== 'mng' && !name) return toast('เลือกชื่อ', 'error');
   if (step === 'hr' && !pass) return toast('กรอกรหัสผ่าน', 'error');
   const who = { security: 'รปภ.', hr: 'ฝ่ายบุคคล', mng: 'ผู้จัดการ' }[step];
