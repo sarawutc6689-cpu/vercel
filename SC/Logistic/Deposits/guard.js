@@ -13,9 +13,9 @@ const Guard = (() => {
   const PAGES = [
     { key: 'deposit', href: 'deposit.html', label: 'รับของฝาก',          need: null },
     { key: 'approve', href: 'approve.html', label: 'ตรวจรับ / อนุมัติ',   need: 'inspector', guard: true },
-    { key: 'case-a',  href: 'case-a.html',  label: 'Case A · RM/QC/ACC', cases: ['a_rm', 'a_qc', 'a_acc'] },
-    { key: 'case-b',  href: 'case-b.html',  label: 'Case B · ออกแบบ',     cases: ['b'] },
-    { key: 'case-c',  href: 'case-c.html',  label: 'Case C · เซอร์วิส',    cases: ['c'] },
+    { key: 'case-a',  href: 'case-a.html',  label: 'Case A · โครงยางเก่า/ฝากทิ้ง', cases: ['a_rm', 'a_qc', 'a_acc'] },
+    { key: 'case-b',  href: 'case-b.html',  label: 'Case B · ฝากวัด/แกะแบบ',     cases: ['b'] },
+    { key: 'case-c',  href: 'case-c.html',  label: 'Case C · ฝากอัดกะทะ',    cases: ['c'] },
     { key: 'case-d',  href: 'case-d.html',  label: 'Case D · พัสดุ',       cases: ['d'] },
     { key: 'case-e',  href: 'case-e.html',  label: 'Case E · อุปกรณ์',     cases: ['e'] },
     { key: 'case-f',  href: 'case-f.html',  label: 'Case F · เอกสาร',      cases: ['f'] },
