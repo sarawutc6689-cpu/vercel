@@ -65,7 +65,7 @@ const CaseSimple = {
         return;
       }
       $('aTitle').textContent = `${cfg.dept}รับยอด`;
-      $('action').innerHTML = `<div class="mute" style="margin-bottom:12px">ผู้ยืนยัน: <b>${esc(Auth.get()?.name || '')}</b> (จากบัญชีที่ล็อกอิน)</div>
+      $('action').innerHTML = `<div class="mute" style="margin-bottom:12px">ผู้ยืนยัน: <b>${esc(Auth.get()?.name || '')}</b></div>
         <button class="btn" id="ok">ยืนยันรับยอด</button>`;
       $('ok').onclick = submit;
     }
