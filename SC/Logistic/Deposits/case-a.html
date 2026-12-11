@@ -29,10 +29,11 @@ table.info th{text-align:left;color:var(--muted);font-weight:500;padding:4px 10p
 .gallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--line)}
 .refbox{background:#f3f4f7;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:10px}
 .refbox b{font-family:ui-monospace,monospace;font-size:15px}
-.pad{width:100%;height:170px;border:2px dashed #ef9a9a;border-radius:10px;background:#fafafa;touch-action:none;display:block}
 .btn.role{background:var(--c)}
-.sigs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;text-align:center;font-size:12.5px}
-.sigs img{width:100%;height:70px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px}
+.done-list{margin-top:12px;display:grid;gap:8px}
+.done-list>div{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#f6f7f9;font-size:14px}
+.done-list .tag{flex:none;min-width:44px;text-align:center;padding:3px 8px;border-radius:99px;color:#fff;font-weight:700;font-size:12.5px}
+.lock{background:#f6f7f9;border-radius:12px;padding:14px;color:var(--muted);line-height:1.7}
 </style>
 </head>
 <body>
@@ -53,21 +54,23 @@ table.info th{text-align:left;color:var(--muted);font-weight:500;padding:4px 10p
 <div class="toast" id="toast" role="status"></div>
 
 <script src="common.js"></script>
+<script src="guard.js"></script>
+<script src="ui.js"></script>
 <script>
 if (!requireLogin()) throw new Error('not logged in');
 renderHeader('Case A : RM → QC → ACC');
 
 const ST = [
-  { step: 'rm',  tag: 'RM',  label: 'ตรวจสอบ', wait: 'รอ RM ตรวจสอบ',  color: 'var(--rm)',  nameLbl: 'ชื่อพนักงาน RM',          title: 'ขั้นตอนที่ 1 · เจ้าหน้าที่ RM ตรวจของและลงนาม' },
-  { step: 'qc',  tag: 'QC',  label: 'ตรวจสอบ', wait: 'รอ QC ตรวจสอบ',  color: 'var(--qc)',  nameLbl: 'ชื่อพนักงาน QC',          title: 'ขั้นตอนที่ 2 · เจ้าหน้าที่ QC ตรวจสอบและลงนาม' },
-  { step: 'acc', tag: 'ACC', label: 'ยืนยัน',   wait: 'รอ ACC ยืนยัน',  color: 'var(--acc)', nameLbl: 'ชื่อพนักงานบัญชี (ACC)', title: 'ขั้นตอนที่ 3 · เจ้าหน้าที่บัญชียืนยันและลงนาม' },
+  { step: 'rm',  role: 'a_rm',  tag: 'RM',  label: 'ตรวจสอบ', wait: 'รอ RM ตรวจสอบ',  color: 'var(--rm)',  nameLbl: 'ชื่อพนักงาน RM',          title: 'ขั้นตอนที่ 1 · เจ้าหน้าที่ RM ตรวจของและลงนาม' },
+  { step: 'qc',  role: 'a_qc',  tag: 'QC',  label: 'ตรวจสอบ', wait: 'รอ QC ตรวจสอบ',  color: 'var(--qc)',  nameLbl: 'ชื่อพนักงาน QC',          title: 'ขั้นตอนที่ 2 · เจ้าหน้าที่ QC ตรวจสอบและลงนาม' },
+  { step: 'acc', role: 'a_acc', tag: 'ACC', label: 'ยืนยัน',   wait: 'รอ ACC ยืนยัน',  color: 'var(--acc)', nameLbl: 'ชื่อพนักงานบัญชี (ACC)', title: 'ขั้นตอนที่ 3 · เจ้าหน้าที่บัญชียืนยันและลงนาม' },
 ];
 const IDX = { rm_done: 1, qc_done: 2, acc_done: 3 };
 const stageOf = j => IDX[j.case_status] ?? 0;          // 0=รอ RM, 1=รอ QC, 2=รอ ACC, 3=เสร็จ
 const ERR = { BAD_PASSWORD: 'รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่', LOCKED: 'ใส่รหัสผิดหลายครั้ง กรุณารอ 10 นาที',
               WRONG_STAGE: 'งานนี้ถูกดำเนินการไปแล้ว (รีเฟรชรายการให้)' };
 
-let jobs = [], job = null, pad = null; const names = {};
+let jobs = [], job = null; const names = {};
 
 async function load(openId) {
   try {
@@ -115,25 +118,27 @@ function openJob(j) {
 }
 
 async function renderAction(s) {
-  pad = null;
   if (s === 3) {                                   // เสร็จสมบูรณ์: สรุปผู้เซ็นทั้ง 3 ขั้น
     $('aTitle').textContent = 'เสร็จสมบูรณ์ทุกขั้นตอน';
     $('action').innerHTML = `<span class="pill s3">ผ่านครบ RM → QC → ACC</span>
-      <div class="sigs">${job.steps.map(x => `<div><img src="${fileUrl(x.sig)}" alt="ลายเซ็น ${x.step}"><div><b>${x.step.toUpperCase()}</b> ${esc(x.name)}</div><div class="mute">${fmtDate(x.at)}</div></div>`).join('')}</div>`;
+      <div class="done-list">${job.steps.map(x => { const t = ST.find(z => z.step === x.step);
+        return `<div><span class="tag" style="background:${t ? t.color : '#888'}">${esc(x.step.toUpperCase())}</span><div><b>${esc(x.name)}</b><div class="mute">${fmtDate(x.at)}</div></div></div>`; }).join('')}</div>`;
     return;
   }
   const t = ST[s];
+  if (!(Guard.roles.cases || []).includes(t.role)) {          // ไม่มีสิทธิ์ขั้นนี้: ดูได้อย่างเดียว
+    $('aTitle').innerHTML = `<span style="color:${t.color}">${esc(t.title)}</span>`;
+    $('action').innerHTML = `<div class="lock">ขั้นตอนนี้สำหรับเจ้าหน้าที่ ${esc(t.tag)} ที่ได้รับสิทธิ์เท่านั้น<br>ขณะนี้${esc(t.wait)}</div>`;
+    return;
+  }
   $('aTitle').innerHTML = `<span style="color:${t.color}">${esc(t.title)}</span>`;
   $('action').innerHTML = `
     <label for="aName">${t.nameLbl} <span class="req">*</span></label>
     <select id="aName"><option value="">กำลังโหลด...</option></select>
-    <label>ลายเซ็น <span class="req">*</span></label>
-    <canvas class="pad" id="pad"></canvas>
-    <button class="btn ghost sm" id="clr" type="button" style="margin-top:8px">ล้างลายเซ็น</button>
     <label for="aPass">รหัสผ่านของ ${t.tag} <span class="req">*</span></label>
     <input id="aPass" type="password" autocomplete="off">
     <button class="btn role" id="ok" style="--c:${t.color};margin-top:14px">ยืนยันการตรวจสอบ ${t.tag}</button>`;
-  pad = makePad($('pad')); $('clr').onclick = pad.clear; $('ok').onclick = () => submit(t);
+  $('ok').onclick = () => submit(t);
   try {
     names[t.step] ??= await rpc('approver_names', { p_role: t.step });
     $('aName').innerHTML = '<option value="">-- เลือกชื่อ --</option>' + names[t.step].map(n => `<option>${esc(n)}</option>`).join('');
@@ -144,13 +149,13 @@ async function renderAction(s) {
 async function submit(t) {
   const name = $('aName').value, pass = $('aPass').value;
   if (!name) return toast('เลือกชื่อพนักงาน', 'error');
-  if (pad.isEmpty()) return toast('กรุณาลงลายเซ็นก่อนยืนยัน', 'error');
   if (!pass) return toast('กรอกรหัสผ่าน', 'error');
+  if (!await confirmBox({ title: `ยืนยันการตรวจสอบ ${t.tag}?`, message: 'เมื่อยืนยันแล้วจะแก้ไขไม่ได้',
+        rows: [['งาน', job.job_no], ['ลูกค้า', job.customer_name], ['ขั้นตอน', t.tag], ['ชื่อ', name]], okText: 'ยืนยัน' })) return;
 
   $('ok').disabled = true; const label = $('ok').textContent; $('ok').textContent = 'กำลังบันทึก...';
   try {
-    const sig = await uploadFile(`signatures/${crypto.randomUUID()}.png`, await pad.blob(), 'image/png');
-    const r = await rpc('sign_case_a', { p_job_id: job.id, p_step: t.step, p_name: name, p_signature: sig, p_password: pass });
+    const r = await rpc('sign_case_a', { p_job_id: job.id, p_step: t.step, p_name: name, p_signature: null, p_password: pass });
     if (!r.ok) {
       toast(ERR[r.error] || 'ไม่สำเร็จ', 'error');
       if (r.error === 'WRONG_STAGE') return load();
@@ -164,7 +169,7 @@ async function submit(t) {
   }
 }
 
-load();
+Guard.init('case-a').then(ok => { if (ok) load(); });
 </script>
 </body>
 </html>
