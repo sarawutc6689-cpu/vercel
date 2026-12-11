@@ -53,9 +53,7 @@ async function logout() {
 
 function renderHeader(title) {
   const s = Auth.get();
-  const nav = MODULES.length > 1
-    ? `<select id="nav" aria-label="เปลี่ยนระบบ" style="width:auto;padding:5px 8px;font-size:13px">${MODULES.map(m =>
-        `<option value="${m.url}" ${location.pathname.endsWith(m.url) ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>` : '';
+  const nav = '';   // เมนูสลับหน้าย้ายไปที่ guard.js (แสดงตามสิทธิ์)
   $('hdr').className = 'hdr';
   $('hdr').innerHTML = `<span class="logo"><img src="${LOGO}" alt="Tokai" onerror="this.parentNode.style.display='none'"></span>
     <h1>${esc(title)}</h1>${nav}
