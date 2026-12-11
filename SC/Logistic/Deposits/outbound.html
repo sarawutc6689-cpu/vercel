@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ฝากขาออก | AMS-CS</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="stylesheet" href="common.css">
+<style>
+:root{--c1:#2563eb;--c2:#c26a00;--c3:#7c3aed;--c4:#0f9d6e}
+.filter{margin-bottom:12px}
+.tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{flex:1;min-width:110px;padding:9px 6px;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;font-size:14px;color:var(--muted);cursor:pointer}
+.tabs button.on{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.q{padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.q:last-child{border:0}.q:hover{background:#fafafa}
+.q .no{font-weight:700}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:#fff3cd;color:#8a6500}
+.pill.s1{background:#e6eefc;color:var(--c1)}.pill.s2{background:#fdf0dc;color:var(--c2)}.pill.s3{background:#efe8fd;color:var(--c3)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.stepper{display:flex;align-items:center;margin:4px 0 16px}
+.step{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--muted);min-width:52px;text-align:center}
+.stamp{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:700;background:#fff;font-size:14px}
+.step.now .stamp{border-color:var(--red);color:var(--red);box-shadow:0 0 0 4px rgba(211,32,48,.15)}
+.step.done .stamp{background:var(--ok);border-color:var(--ok);color:#fff}
+.step.now,.step.done{color:var(--text,#222);font-weight:600}
+.conn{flex:1;height:3px;background:var(--line);margin-bottom:18px}.conn.done{background:var(--ok)}
+table.info{width:100%;border-collapse:collapse;font-size:14px}
+table.info th{text-align:left;color:var(--muted);font-weight:500;padding:4px 10px 4px 0;white-space:nowrap;vertical-align:top;width:96px}
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.gallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--line)}
+.gallery .x{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line)}
+.gallery .x img{aspect-ratio:auto;height:100%;border-radius:0}
+.gallery .x button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:#000a;color:#fff;cursor:pointer}
+.lock,.hist{background:#f6f7f9;border-radius:12px;padding:12px 14px;color:var(--muted);line-height:1.7;font-size:14px}
+.hist{margin-top:12px}.hist b{color:#222}
+.okbox{background:var(--ok-soft);color:var(--ok);padding:14px;border-radius:12px;font-weight:600;line-height:1.7}
+.row-actions{display:flex;gap:8px;margin-top:12px}.row-actions .btn{flex:1}
+#slip{display:none}
+@media print{body>*:not(#slip){display:none!important}#slip{display:block;color:#000;background:#fff;font-size:14px;padding:8mm}
+#slip table{border-collapse:collapse;width:100%}#slip td,#slip th{border:1px solid #000;padding:4px 8px;text-align:left}
+#slip h2{margin:0 0 8px}#slip .sign{margin-top:36px;display:flex;justify-content:space-between;gap:24px}#slip .sign div{flex:1;text-align:center}}
+</style>
+</head>
+<body>
+<div id="hdr"></div>
+<div class="wrap">
+  <div id="listView">
+    <input class="filter" id="filter" placeholder="ค้นหา เลขที่ใบ / เลขงานนำเข้า / ลูกค้า / สินค้า" autocomplete="off">
+    <div class="tabs" id="tabs"></div>
+    <div class="card"><h2 id="lTitle">ฝากขาออก</h2><div class="body" id="list"><span class="mute">กำลังโหลด...</span></div></div>
+  </div>
+
+  <div id="detailView" hidden>
+    <button class="btn ghost sm" id="back" style="margin-bottom:12px">← กลับรายการ</button>
+    <div class="stepper" id="stepper"></div>
+    <div class="card"><h2 id="dTitle"></h2><div class="body" id="dInfo"></div></div>
+    <div class="card"><h2 id="aTitle"></h2><div class="body" id="action"></div></div>
+  </div>
+</div>
+<div id="slip"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="common.js"></script>
+<script src="guard.js"></script>
+<script src="ui.js"></script>
+<script>
+if (!requireLogin()) throw new Error('not logged in');
+renderHeader('ฝากขาออก');
+
+const STAGE = {
+  created:     { n: 1, wait: 'รอ รปภ. ตรวจขาออก', next: 'guard' },
+  guard_done:  { n: 2, wait: 'รอ พขร. นำส่ง',       next: 'driver' },
+  driver_done: { n: 3, wait: 'รอลูกค้ารับของ',        next: 'customer' },
+  closed:      { n: 4, wait: 'จบงาน',                 next: null },
+};
+const STEPS = ['ออกใบ', 'รปภ. ตรวจ', 'พขร. นำส่ง', 'ลูกค้ารับ'];
+const ERR = { WRONG_STAGE: 'งานนี้ถูกดำเนินการไปแล้ว (รีเฟรชรายการให้)', FORBIDDEN: 'คุณไม่มีสิทธิ์ทำรายการนี้',
+              DEST_REQUIRED: 'กรอกปลายทาง', PHOTO_REQUIRED: 'ต้องแนบรูปหลักฐานอย่างน้อย 1 รูป', APPROVER_NOT_FOUND: 'ไม่พบชื่อ รปภ. นี้ในระบบ' };
+const errMsg = e => { const t = String(e?.message || ''); for (const k in ERR) if (t.includes(k)) return ERR[k]; return 'ทำรายการไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่'; };
+const itemsHtml = j => j.items.map(i => esc(i.product_name) + ' ×' + esc(i.qty) + (i.unit ? ' ' + esc(i.unit) : '')).join('<br>');
+const itemsLine = j => j.items.map(i => esc(i.product_name) + ' ×' + i.qty).join(', ');
+
+let R = {}, isSales = false, isDriver = false, isGuardish = false;
+let ready = [], slips = [], tab = 'track', cur = null, proof = [];   // cur = { kind: 'ready'|'slip', id }
+
+function setTabs() {
+  const t = [];
+  if (isSales) t.push({ k: 'ready', label: `ออกใบนำของออก (${ready.length})` });
+  t.push({ k: 'track', label: `กำลังดำเนินการ (${slips.filter(s => s.status !== 'closed').length})` });
+  if (isSales) t.push({ k: 'closed', label: `จบงานแล้ว (${slips.filter(s => s.status === 'closed').length})` });
+  if (!t.some(x => x.k === tab)) tab = t[0].k;
+  $('tabs').style.display = t.length > 1 ? '' : 'none';
+  $('tabs').innerHTML = t.map(x => `<button type="button" data-k="${x.k}" class="${x.k === tab ? 'on' : ''}">${x.label}</button>`).join('');
+}
+$('tabs').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { tab = b.dataset.k; renderList(); } };
+
+async function loadAll(openSlipId) {
+  try {
+    const [rd, sl] = await Promise.all([isSales ? rpc('outbound_ready') : Promise.resolve([]), rpc('outbound_list')]);
+    ready = rd; slips = sl;
+    const s = openSlipId && slips.find(x => x.id === openSlipId);
+    return s ? openSlip(s) : showList();
+  } catch (e) { $('list').innerHTML = `<span class="mute">${esc(/FORBIDDEN/.test(e?.message || '') ? ERR.FORBIDDEN : 'โหลดรายการไม่สำเร็จ ลองใหม่อีกครั้ง')}</span>`; }
+}
+
+function showList() { cur = null; $('detailView').hidden = true; $('listView').hidden = false; renderList(); }
+function renderList() {
+  setTabs();
+  const q = $('filter').value.trim().toLowerCase();
+  const hit = x => !q || [x.out_no, x.job_no, x.customer_name, x.destination, x.items.map(i => i.product_name).join(' ')].join(' ').toLowerCase().includes(q);
+  let html;
+  if (tab === 'ready') {
+    const rows = ready.filter(hit);
+    html = rows.length ? rows.map(j => `<div class="q" data-kind="ready" data-id="${j.id}" tabindex="0">
+        <div><span class="no">${esc(j.job_no)}</span> <span class="pill">พร้อมออกใบ</span></div>
+        <div>${esc(j.customer_name)} · ${itemsLine(j)}</div>
+        <div class="mute">${esc(j.case_type || j.type)} · ${fmtDate(j.created_at)}</div></div>`).join('')
+      : '<span class="mute">ไม่มีงานรอออกใบ (งานจะมาที่นี่เมื่อจบขั้นตอน Case ของตัวเอง)</span>';
+  } else {
+    const rows = slips.filter(s => (tab === 'closed') === (s.status === 'closed')).filter(hit);
+    html = rows.length ? rows.map(s => `<div class="q" data-kind="slip" data-id="${s.id}" tabindex="0">
+        <div><span class="no">${esc(s.out_no)}</span> <span class="pill s${STAGE[s.status].n}${s.status === 'closed' ? ' ok' : ''}">${STAGE[s.status].wait}</span></div>
+        <div>${esc(s.customer_name)} · ${itemsLine(s)}</div>
+        <div class="mute">อ้างอิง ${esc(s.job_no)} · ปลายทาง ${esc(s.destination || '-')} · ${fmtDate(s.created_at)}</div></div>`).join('')
+      : `<span class="mute">${tab === 'closed' ? 'ยังไม่มีงานที่จบ' : 'ไม่มีงานค้างในขั้นตอนของคุณ'}</span>`;
+  }
+  $('list').innerHTML = html;
+}
+$('filter').oninput = renderList;
+const openFrom = e => {
+  const q = e.target.closest('.q'); if (!q) return;
+  q.dataset.kind === 'ready' ? openReady(ready.find(j => j.id == q.dataset.id)) : openSlip(slips.find(s => s.id == q.dataset.id));
+};
+$('list').onclick = openFrom;
+$('list').onkeydown = e => { if (e.key === 'Enter') openFrom(e); };
+$('back').onclick = () => loadAll();
+
+function show(title) { $('listView').hidden = true; $('detailView').hidden = false; window.scrollTo(0, 0); $('dTitle').textContent = title; }
+function stepper(n) {   // n = จำนวนขั้นที่ทำแล้ว (1 = ออกใบแล้ว)
+  $('stepper').innerHTML = STEPS.map((t, i) => `<div class="step ${i < n ? 'done' : i === n ? 'now' : ''}"><div class="stamp">${i < n ? '✓' : i + 1}</div><div>${t}</div></div>${i < 3 ? `<div class="conn ${i < n - 1 ? 'done' : ''}"></div>` : ''}`).join('');
+}
+
+// ---------- ฝ่ายขาย: ออกใบนำของออก ----------
+function openReady(j) {
+  cur = { kind: 'ready', id: j.id }; show(`ออกใบนำของออก · ${j.job_no}`); stepper(0);
+  $('dInfo').innerHTML = `<table class="info">
+      <tr><th>ลูกค้า</th><td>${esc(j.customer_name)}</td></tr>
+      <tr><th>สินค้า</th><td>${itemsHtml(j)}</td></tr>
+      <tr><th>ประเภท</th><td>${esc(j.case_type || j.type)}</td></tr>
+      <tr><th>ผู้รับของ</th><td>${esc(j.emp_code)} ${esc(j.emp_name)} · ${fmtDate(j.created_at)}</td></tr>
+      ${j.hr_job_no ? `<tr><th>เลขงาน HR</th><td>${esc(j.hr_job_no)}</td></tr>` : ''}</table>
+    ${j.photos.length ? `<div class="gallery">${j.photos.map(p => `<a href="${fileUrl(p)}" target="_blank" rel="noopener"><img src="${fileUrl(p)}" alt="รูปสินค้า"></a>`).join('')}</div>` : ''}`;
+  $('aTitle').textContent = 'ใบนำของออก (อ้างอิงใบนำเข้านี้)';
+  $('action').innerHTML = `<div class="mute" style="margin-bottom:10px">รายการสินค้าทั้งหมดจะถูกดึงจากใบนำเข้าอัตโนมัติ</div>
+    <label for="oDest">ปลายทาง / ผู้รับ <span class="req">*</span></label>
+    <input id="oDest" autocomplete="off" value="${esc(j.customer_name)}">
+    <label for="oRemark">หมายเหตุ</label>
+    <textarea id="oRemark" rows="2" placeholder="ถ้ามี"></textarea>
+    <button class="btn" id="ok" style="margin-top:14px">ออกใบนำของออก</button>`;
+  $('ok').onclick = async () => {
+    const dest = $('oDest').value.trim();
+    if (!dest) return toast('กรอกปลายทาง', 'error');
+    if (!await confirmBox({ title: 'ออกใบนำของออก?', message: 'ระบบจะส่งงานต่อให้ รปภ. ตรวจขาออก',
+          rows: [['อ้างอิงงาน', j.job_no], ['ลูกค้า', j.customer_name], ['ปลายทาง', dest]], okText: 'ออกใบ' })) return;
+    $('ok').disabled = true; $('ok').textContent = 'กำลังบันทึก...';
+    try {
+      const r = await rpc('outbound_create', { p_job_id: j.id, p_dest: dest, p_remark: $('oRemark').value });
+      if (!r.ok) { toast(ERR[r.error] || 'ไม่สำเร็จ', 'error'); return loadAll(); }
+      toast('ออกใบแล้ว เลขที่ ' + r.out_no);
+      tab = 'track'; await loadAll(); const s = slips.find(x => x.out_no === r.out_no); if (s) openSlip(s);
+    } catch (e) { toast(errMsg(e), 'error'); $('ok').disabled = false; $('ok').textContent = 'ออกใบนำของออก'; }
+  };
+}
+
+// ---------- รายละเอียดใบนำของออก + ขั้นตอนถัดไป ----------
+function openSlip(s) {
+  cur = { kind: 'slip', id: s.id }; proof = [];
+  const st = STAGE[s.status]; show(s.out_no); stepper(st.n);
+  $('dInfo').innerHTML = `<table class="info">
+      <tr><th>อ้างอิงใบนำเข้า</th><td>${esc(s.job_no)}${s.hr_job_no ? ' · HR ' + esc(s.hr_job_no) : ''}</td></tr>
+      <tr><th>ลูกค้า</th><td>${esc(s.customer_name)}</td></tr>
+      <tr><th>ปลายทาง</th><td>${esc(s.destination || '-')}</td></tr>
+      <tr><th>สินค้า</th><td>${itemsHtml(s)}</td></tr>
+      ${s.remark ? `<tr><th>หมายเหตุ</th><td>${esc(s.remark)}</td></tr>` : ''}
+      <tr><th>ออกใบโดย</th><td>${esc(s.created_name || s.created_by)} · ${fmtDate(s.created_at)}</td></tr></table>
+    ${s.steps.length ? `<div class="hist">${s.steps.map(x => `<div><b>${{ guard: 'รปภ. ตรวจขาออก', driver: 'พขร. นำส่ง', customer: 'ลูกค้ารับของ' }[x.step]}</b> · ${esc(x.name)} · ${fmtDate(x.at)}</div>`).join('')}</div>` : ''}
+    ${s.proof.length ? `<div class="gallery">${s.proof.map(p => `<a href="${fileUrl(p)}" target="_blank" rel="noopener"><img src="${fileUrl(p)}" alt="รูปหลักฐานลูกค้ารับของ"></a>`).join('')}</div>` : ''}
+    <button class="btn ghost sm" id="print" type="button" style="margin-top:12px">พิมพ์ใบนำของออก</button>`;
+  $('print').onclick = () => printSlip(s);
+  renderAction(s);
+}
+
+async function renderAction(s) {
+  const nx = STAGE[s.status].next;
+  if (!nx) { $('aTitle').textContent = 'จบงานเรียบร้อย'; $('action').innerHTML = '<div class="okbox">✓ ส่งมอบให้ลูกค้าเรียบร้อย ปิดงานแล้ว</div>'; return; }
+  const title = { guard: 'ขั้นที่ 2 · รปภ. ตรวจขาออก', driver: 'ขั้นที่ 3 · พขร. นำส่งของ', customer: 'ขั้นที่ 4 · ลูกค้ารับของ (พขร. ยืนยัน)' }[nx];
+  $('aTitle').textContent = title;
+  const allowed = nx === 'guard' ? isGuardish : isDriver;
+  if (!allowed) {
+    $('action').innerHTML = `<div class="lock">ขั้นตอนนี้สำหรับ${nx === 'guard' ? ' รปภ.' : ' พขร.'}ที่ได้รับสิทธิ์เท่านั้น<br>ขณะนี้${esc(STAGE[s.status].wait)}</div>`;
+    return;
+  }
+  if (nx === 'guard') {
+    $('action').innerHTML = (R.guard
+      ? `<div class="mute" style="margin-bottom:12px">ผู้ตรวจ: <b>${esc(Auth.get()?.name || '')}</b> (จากบัญชีที่ล็อกอิน)</div>`
+      : `<label for="aName">ชื่อ รปภ. <span class="req">*</span></label><select id="aName"><option value="">กำลังโหลด...</option></select>`)
+      + `<div class="mute" style="margin-bottom:10px">ตรวจสินค้าที่นำออกให้ตรงกับใบนำของออก</div><button class="btn" id="ok">ยืนยันตรวจขาออก</button>`;
+    if (!R.guard) {
+      try {
+        const names = await rpc('approver_names', { p_role: 'security' });
+        $('aName').innerHTML = '<option value="">-- เลือกชื่อ --</option>' + names.map(n => `<option>${esc(n)}</option>`).join('');
+      } catch { toast('โหลดรายชื่อ รปภ. ไม่สำเร็จ', 'error'); }
+    }
+    $('ok').onclick = () => submit(s, 'guard');
+  } else if (nx === 'driver') {
+    $('action').innerHTML = `<div class="mute" style="margin-bottom:12px">ผู้ยืนยัน: <b>${esc(Auth.get()?.name || '')}</b> (จากบัญชีที่ล็อกอิน)</div>
+      <button class="btn" id="ok">ยืนยันรับของไปนำส่ง</button>`;
+    $('ok').onclick = () => submit(s, 'driver');
+  } else {
+    $('action').innerHTML = `<div class="mute" style="margin-bottom:10px">ถ่ายรูปใบนำของออกที่ลูกค้าเซ็นรับ หรือรูปของที่ส่งมอบ (อย่างน้อย 1 รูป)</div>
+      <input id="file" type="file" accept="image/*" multiple style="display:none">
+      <button class="btn ghost sm" id="pick" type="button">ถ่ายรูป / เลือกรูป</button>
+      <div class="gallery" id="proof"></div>
+      <button class="btn" id="ok" style="margin-top:14px">ยืนยันลูกค้ารับของ จบงาน</button>`;
+    $('pick').onclick = () => $('file').click();
+    $('file').onchange = async e => {
+      for (const f of [...e.target.files]) {
+        if (proof.length >= 4) { toast('แนบรูปได้สูงสุด 4 รูป', 'error'); break; }
+        try { const blob = await resizeImage(f); proof.push({ blob, url: URL.createObjectURL(blob) }); } catch { toast('เปิดรูปบางรูปไม่ได้', 'error'); }
+      }
+      e.target.value = ''; drawProof();
+    };
+    $('proof').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) { proof.splice(+b.dataset.i, 1); drawProof(); } };
+    $('ok').onclick = () => submit(s, 'customer');
+  }
+}
+function drawProof() {
+  $('proof').innerHTML = proof.map((p, i) => `<div class="x"><img src="${p.url}" alt="รูปที่ ${i + 1}"><button type="button" data-i="${i}" aria-label="ลบรูป">×</button></div>`).join('');
+}
+
+async function submit(s, step) {
+  const name = step === 'guard' ? (R.guard ? Auth.get()?.name : $('aName')?.value) : Auth.get()?.name;
+  if (step === 'guard' && !name) return toast('เลือกชื่อ รปภ.', 'error');
+  if (step === 'customer' && !proof.length) return toast('แนบรูปหลักฐานอย่างน้อย 1 รูป', 'error');
+  const lbl = { guard: 'ยืนยันตรวจขาออก?', driver: 'ยืนยันรับของไปนำส่ง?', customer: 'ยืนยันลูกค้ารับของ และจบงาน?' }[step];
+  if (!await confirmBox({ title: lbl, message: 'เมื่อยืนยันแล้วจะแก้ไขไม่ได้',
+        rows: [['ใบนำของออก', s.out_no], ['ลูกค้า', s.customer_name], ['ผู้ยืนยัน', name || '-']], okText: 'ยืนยัน' })) return;
+  const btn = $('ok'), label = btn.textContent; btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
+  try {
+    let paths = [];
+    if (step === 'customer') {
+      const batch = crypto.randomUUID();
+      for (let i = 0; i < proof.length; i++) {
+        btn.textContent = `กำลังอัปโหลดรูป ${i + 1}/${proof.length}...`;
+        paths.push(await uploadFile(`outbound/${batch}/${i + 1}.jpg`, proof[i].blob, 'image/jpeg'));
+      }
+    }
+    const r = await rpc('outbound_step', { p_slip_id: s.id, p_step: step, p_name: step === 'guard' && !R.guard ? name : null, p_photos: paths });
+    if (!r.ok) { toast(ERR[r.error] || 'ไม่สำเร็จ', 'error'); return loadAll(); }
+    toast(step === 'customer' ? 'จบงานเรียบร้อย' : 'บันทึกแล้ว');
+    await loadAll(s.id);
+    if (!slips.some(x => x.id === s.id)) showList();   // ขั้นถัดไปไม่ใช่ของเรา: ใบหายจากรายการ กลับไปหน้ารายการ
+  } catch (e) { toast(errMsg(e), 'error'); btn.disabled = false; btn.textContent = label; }
+}
+
+function printSlip(s) {
+  $('slip').innerHTML = `<h2>ใบนำของออก</h2>
+    <p>เลขที่: <b>${esc(s.out_no)}</b> &nbsp; วันที่: ${fmtDate(s.created_at)}<br>อ้างอิงใบนำเข้า: ${esc(s.job_no)}${s.hr_job_no ? ' · HR ' + esc(s.hr_job_no) : ''}</p>
+    <p>ลูกค้า: ${esc(s.customer_name)}<br>ปลายทาง: ${esc(s.destination || '-')}</p>
+    <table><tr><th>#</th><th>สินค้า</th><th>จำนวน</th><th>หน่วย</th></tr>
+    ${s.items.map((i, n) => `<tr><td>${n + 1}</td><td>${esc(i.product_name)}</td><td>${esc(i.qty)}</td><td>${esc(i.unit || '-')}</td></tr>`).join('')}</table>
+    <p>หมายเหตุ: ${esc(s.remark || '-')}</p>
+    <div class="sign"><div>................................<br>ผู้ออกใบ (ฝ่ายขาย)</div><div>................................<br>รปภ. ตรวจขาออก</div><div>................................<br>ลูกค้า ผู้รับของ</div></div>`;
+  window.print();
+}
+
+Guard.init('outbound').then(ok => {
+  if (!ok) return;
+  R = Guard.roles; const c = R.cases || [];
+  isSales = c.includes('out_sales'); isDriver = c.includes('out_driver'); isGuardish = !!(R.guard || R.inspector);
+  loadAll();
+});
+</script>
+</body>
+</html>
