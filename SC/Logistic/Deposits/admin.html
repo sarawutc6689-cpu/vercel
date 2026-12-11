@@ -39,12 +39,20 @@ code{background:#eef1f5;padding:2px 6px;border-radius:6px;font-size:13px;word-br
       <div class="acts"><button class="btn" id="save">เพิ่มผู้ตรวจ</button><button class="btn ghost" id="cancel" hidden>ยกเลิก</button></div>
     </div></div>
 
+    <div class="card"><h2>ผู้มีสิทธิ์เข้าหน้าตรวจรับ / อนุมัติ</h2><div class="body">
+      <label for="inspCode">รหัสพนักงาน</label>
+      <div class="pw"><input id="inspCode" autocomplete="off" placeholder="เช่น 104058"><button class="btn" id="inspAdd" type="button">เพิ่ม</button></div>
+      <div class="mute" style="margin:4px 0 8px">คนที่อยู่ในรายการนี้จะเห็นเมนู "ตรวจรับ / อนุมัติ" และกดยืนยันงานได้ (แอดมินเข้าได้อยู่แล้ว)</div>
+      <div id="inspList"><span class="mute">กำลังโหลด...</span></div>
+    </div></div>
+
     <div class="card"><h2>รายชื่อผู้ตรวจ</h2><div class="body" id="list"><span class="mute">กำลังโหลด...</span></div></div>
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="common.js"></script>
+<script src="guard.js"></script>
 <script>
 if (!requireLogin()) throw new Error('not logged in');
 renderHeader('จัดการผู้ตรวจ');
@@ -87,6 +95,36 @@ async function init() {
     $('main').hidden = false; hint(); load();
   } catch { $('deny').hidden = false; $('denyMsg').textContent = 'ตรวจสอบสิทธิ์ไม่สำเร็จ ตรวจว่ารัน module_admin.sql แล้ว'; }
 }
+
+// ---------- สิทธิ์ผู้ตรวจ (ผูกกับรหัสพนักงานที่ล็อกอิน) ----------
+let insp = [];
+async function loadInsp() {
+  try {
+    insp = await rpc('admin_list_inspectors');
+    $('inspList').innerHTML = insp.length ? insp.map(a => `<div class="ap">
+        <span class="n">${esc(a.emp_code)} ${esc(a.name || '(ไม่พบในข้อมูลพนักงาน)')}</span>
+        <button data-rm="${esc(a.emp_code)}">ลบสิทธิ์</button></div>`).join('')
+      : '<span class="mute">ยังไม่มีผู้ตรวจ</span>';
+  } catch { $('inspList').innerHTML = '<span class="mute">โหลดไม่สำเร็จ (รัน permissions.sql แล้วหรือยัง?)</span>'; }
+}
+$('inspAdd').onclick = async () => {
+  const code = $('inspCode').value.trim();
+  if (!code) return toast('กรอกรหัสพนักงาน', 'error');
+  $('inspAdd').disabled = true;
+  try {
+    const r = await rpc('admin_add_inspector', { p_emp: code });
+    if (!r.ok) return toast(r.error === 'NOT_FOUND' ? 'ไม่พบรหัสพนักงานนี้' : 'ไม่สำเร็จ', 'error');
+    $('inspCode').value = ''; toast('เพิ่มแล้ว'); loadInsp();
+  } catch { toast('ไม่สำเร็จ ตรวจสอบสิทธิ์หรืออินเทอร์เน็ตแล้วลองใหม่', 'error'); }
+  finally { $('inspAdd').disabled = false; }
+};
+$('inspCode').onkeydown = e => { if (e.key === 'Enter') $('inspAdd').click(); };
+$('inspList').onclick = async e => {
+  const b = e.target.closest('[data-rm]'); if (!b) return;
+  if (!confirm(`ลบสิทธิ์ผู้ตรวจของ ${b.dataset.rm} ?`)) return;
+  try { await rpc('admin_remove_inspector', { p_emp: b.dataset.rm }); toast('ลบแล้ว'); loadInsp(); }
+  catch { toast('ไม่สำเร็จ ลองใหม่อีกครั้ง', 'error'); }
+};
 
 async function load() {
   try { list = await rpc('admin_list_approvers'); render(); }
@@ -140,7 +178,7 @@ $('save').onclick = async () => {
   finally { $('save').disabled = false; }
 };
 
-init();
+Guard.init('admin').then(ok => { if (ok) { init(); loadInsp(); } });
 </script>
 </body>
 </html>
