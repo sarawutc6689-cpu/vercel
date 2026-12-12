@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>คู่มือการใช้งาน | AMS-CS</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="stylesheet" href="common.css">
+<style>
+.intro{margin:0 0 14px;color:var(--muted);line-height:1.7}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 6px}
+.flow span{padding:6px 10px;border-radius:10px;background:#fff;border:1px solid var(--line);font-size:13px;font-weight:600}
+.flow i{font-style:normal;color:var(--muted)}
+.flow span.k{background:var(--red);border-color:var(--red);color:#fff}
+.tools{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+.tools .btn{width:auto;padding-left:14px;padding-right:14px}
+details.sec{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+details.sec>summary{cursor:pointer;list-style:none;padding:14px 16px;font-weight:700;display:flex;align-items:center;gap:10px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:'＋';margin-left:auto;color:var(--muted);font-weight:400}
+details.sec[open]>summary::after{content:'－'}
+details.sec[open]>summary{border-bottom:1px solid var(--line)}
+.mine{font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--ok-soft);color:var(--ok)}
+.sbody{padding:14px 16px 16px;line-height:1.75;font-size:15px}
+.sbody ol,.sbody ul{margin:6px 0 10px;padding-left:22px}
+.sbody li{margin:4px 0}
+.sbody h4{margin:14px 0 4px;font-size:15px}
+.note{background:#fff8e1;border-left:4px solid #f0b429;border-radius:8px;padding:10px 12px;margin:10px 0;font-size:14px}
+.tip{background:#f1f5ff;border-left:4px solid #2563eb;border-radius:8px;padding:10px 12px;margin:10px 0;font-size:14px}
+code{background:#eef1f5;padding:1px 6px;border-radius:6px;font-size:13px}
+@media print{#hdr,#gnav,.tools,#gfoot{display:none!important}details.sec{break-inside:avoid}details.sec:not([open])>.sbody{display:block}}
+</style>
+</head>
+<body>
+<div id="hdr"></div>
+<div class="wrap">
+  <p class="intro">คู่มือสั้นๆ สำหรับระบบรับของฝากกลับโรงงาน หัวข้อที่มีป้าย <span class="mine">สำหรับคุณ</span> คือส่วนที่ตรงกับสิทธิ์ของบัญชีที่ล็อกอินอยู่ (เปิดไว้ให้แล้ว)</p>
+
+  <div class="card"><h2>ภาพรวมขั้นตอน</h2><div class="body">
+    <div class="flow"><span class="k">1 รับของ</span><i>→</i><span>2 รปภ. ตรวจ</span><i>→</i><span>ฝ่ายบุคคล</span><i>→</i><span>ผู้จัดการ</span><i>→</i><span>เลือก Case</span></div>
+    <div class="flow" style="margin-top:8px"><span>3 ขั้นตอนของ Case (A–F)</span><i>→</i><span class="k">4 ขาออก</span><i>→</i><span>ฝ่ายขายออกใบ</span><i>→</i><span>รปภ. ตรวจ</span><i>→</i><span>พขร. นำส่ง</span><i>→</i><span>ลูกค้ารับ จบงาน</span></div>
+    <div class="note" style="margin-bottom:0">ทุกขั้นตอนใช้การ <b>เลือกชื่อ / ใช้บัญชีที่ล็อกอิน แล้วกดยืนยัน</b> ไม่มีลายเซ็นในระบบ และเมื่อกดยืนยันแล้ว<b>แก้ไขเองไม่ได้</b> ตรวจให้แน่ใจก่อนกด</div>
+  </div></div>
+
+  <div class="tools">
+    <button class="btn ghost sm" id="openAll" type="button">เปิดทั้งหมด</button>
+    <button class="btn ghost sm" id="closeAll" type="button">ปิดทั้งหมด</button>
+    <button class="btn ghost sm" id="print" type="button">พิมพ์คู่มือ</button>
+  </div>
+
+  <div id="secs">
+
+  <details class="sec" data-for="all"><summary>1. เข้าสู่ระบบ / ออกจากระบบ <span class="mine" hidden>สำหรับคุณ</span></summary><div class="sbody">
+    <h4>พนักงาน</h4>
+    <ol>
+      <li>เปิดหน้าเข้าสู่ระบบ แท็บ <b>พนักงาน</b></li>
+      <li>กรอก <b>รหัสพนักงาน</b> และ <b>วันเริ่มงาน</b> เป็นตัวเลข 8 หลัก วัน เดือน ปี เช่น <code>18112562</code> (ใช้ปี พ.ศ. หรือ ค.ศ. ก็ได้)</li>
+      <li>กด <b>เข้าสู่ระบบ</b> (ถ้าเครื่องถามขอใช้ตำแหน่ง ให้กดอนุญาต ระบบเก็บไว้เป็นประวัติการเข้าใช้ ถ้าไม่อนุญาตก็เข้าได้ตามปกติ)</li>
+    </ol>
+    <h4>รปภ.</h4>
+    <ol><li>เลือกแท็บ <b>รปภ.</b> กรอก <b>รหัสผู้ใช้</b> (เช่น <code>รปภ-001</code>) และ <b>รหัสผ่าน (PIN)</b> ที่แอดมินตั้งให้</li></ol>
+    <div class="note">กรอกผิดเกิน 5 ครั้งใน 10 นาที ระบบจะล็อกชั่วคราว รอ 10 นาทีแล้วลองใหม่ การเข้าสู่ระบบอยู่ได้ประมาณ 12 ชั่วโมง หมดแล้วระบบจะพากลับหน้าเข้าสู่ระบบ</div>
+    <p>กด <b>ออกจากระบบ</b> มุมขวาบนทุกครั้งที่ใช้เครื่องร่วมกัน</p>
+  </div></details>
+
+  <details class="sec" data-for="all"><summary>2. รับของฝาก (ทุกคน) <span class="mine" hidden>สำหรับคุณ</span></summary><div class="sbody">
+    <ol>
+      <li>เมนู <b>รับของฝาก</b> ข้อมูลผู้รับของ (ชื่อ แผนก ตำแหน่ง) ขึ้นให้อัตโนมัติ</li>
+      <li>กรอก <b>ชื่อลูกค้า</b></li>
+      <li><b>รายการสินค้า</b>: ใส่ชื่อสินค้า จำนวน หน่วย กด <b>+ เพิ่มรายการ</b> ถ้ามีหลายอย่าง</li>
+      <li>เลือก <b>แผนกที่จัดส่ง</b> และ <b>ประเภท</b> (ใส่หมายเหตุได้ถ้ามี)</li>
+      <li>กด <b>ถ่ายรูป / เลือกรูป</b> แนบรูปสินค้าได้สูงสุด 6 รูป</li>
+      <li>กด <b>บันทึกการรับของ</b> จะได้เลขที่งาน เช่น <code>AMS-CS26-100008</code> และกดพิมพ์ใบรับฝาก / บันทึก PDF ได้</li>
+    </ol>
+    <div class="tip">การ์ด <b>รายการที่ฉันรับ</b> แสดงงานของวันนี้ ใช้ช่องวันที่หรือปุ่ม ‹ › เพื่อดูย้อนหลัง</div>
+    <div class="note">ถ้าบันทึกไม่สำเร็จ ข้อมูลที่กรอกยังอยู่ ตรวจอินเทอร์เน็ตแล้วกดบันทึกอีกครั้ง</div>
+  </div></details>
+
+  <details class="sec" data-for="guard"><summary>3. รปภ. ตรวจรับของ <span class="mine" hidden>สำหรับคุณ</span></summary><div class="sbody">
+    <ol>
+      <li>ล็อกอินแท็บ <b>รปภ.</b> จะเข้าหน้า <b>ตรวจรับ / อนุมัติ</b> เห็นเฉพาะงานที่รอ รปภ.</li>
+      <li>เมื่อรถถึงโรงงาน กดเลือกงาน ตรวจของจริงให้ตรงกับข้อมูลและรูปในระบบ</li>
+      <li>กด <b>ยืนยัน</b> ชื่อของคุณถูกใส่ให้อัตโนมัติ ตรวจสรุปในกล่องยืนยันอีกครั้งแล้วกด <b>ยืนยัน</b></li>
+    </ol>
+    <p>ตอนของออก ใช้เมนู <b>ฝากขาออก</b> ดูหัวข้อ 8</p>
+    <div class="note">รปภ. ทำได้เฉพาะขั้นของ รปภ. เท่านั้น ขั้นฝ่ายบุคคลและผู้จัดการต้องเป็นพนักงานบริษัท</div>
+  </div></details>
+
+  <details class="sec" data-for="inspector"><summary>4. ตรวจรับ / อนุมัติ และเลือก Case (ผู้ตรวจ) <span class="mine" hidden>สำหรับคุณ</span></summary><div class="sbody">
+    <p>เมนู <b>ตรวจรับ / อนุมัติ</b> แสดงงานที่รอดำเนินการ กดเลือกงานเพื่อดูรายละเอียดและรูป แถบด้านบนบอกว่าอยู่ขั้นไหน</p>
+    <ol>
+      <li><b>รปภ.</b>: เลือกชื่อ รปภ. แล้วกดยืนยัน (ใช้ในกรณีที่ผู้ตรวจกดแทน)</li>
+      <li><b>ฝ่ายบุคคล</b>: เลือกชื่อ ใส่ <b>รหัสผ่านฝ่ายบุคคล</b> แล้วกดยืนยัน</li>
+      <li><b>ผู้จัดการ</b>: กดยืนยันอนุมัติ ระบบออก <b>เลขงาน HR</b> ให้ (เช่น <code>HR-CS26-000001</code>)</li>
+      <li><b>เลือกประเภท Case</b>: เลือก Case A–F ให้ตรงกับของที่รับ ปุ่มที่ตรงกับประเภทตอนรับของจะมีกรอบสีแดงให้</li>
+    </ol>
+    <div class="note">ใส่รหัสผ่านฝ่ายบุคคลผิดเกิน 5 ครั้งใน 10 นาทีจะถูกล็อกชั่วคราว งานที่ผ่านขั้นไปแล้วกลับมาแก้ไม่ได้ ถ้าเลือกผิดให้แจ้งแอดมิน</div>
+  </div></details>
+
+  <details class="sec" data-for="case-a"><summary>5. Case A : RM → QC → ACC <span class="mine" hidden>สำหรับคุณ</span></summary><div class="sbody">
+    <p>ใช้กับงานประเภท <b>โครงยางเก่า / ฝากทิ้ง</b> เมนู <b>Case A · RM/QC/ACC</b> (ต้องได้รับสิทธิ์ตามขั้นของตัวเอง)</p>
+    <ol>
+      <li><b>RM</b>: เลือกชื่อพนักงาน RM ใส่รหัสผ่านของ RM กดยืนยัน ระบบออก <b>เลขที่งานอ้างอิง</b></li>
+      <li><b>QC</b>: เลือกชื่อ ใส่รหัสผ่านของ QC กดยืนยัน</li>
+      <li><b>ACC</b> (บัญชี): เลือกชื่อ ใส่รหัสผ่านของบัญชี กดยืนยัน งานเสร็จสมบูรณ์</li>
+    </ol>
+    <div class="tip">ขั้นที่ไม่ใช่ของคุณจะแสดงข้อความ "รอ…" ดูได้อย่างเดียว ค้นหางานด้วยเลขที่งาน ชื่อสินค้า หรือลูกค้าได้ที่ช่องด้านบน</div>
+  </div></details>
+
+  <details class="sec" data-for="case-bf"><summary>6. Case B–F : รับยอด <span class="mine" hidden>สำหรับคุณ</span></summary><div class="sbody">
+    <ul>
+      <li><b>Case B</b> ฝากวัด/แกะแบบ → แผนกออกแบบ</li>
+      <li><b>Case C</b> ฝากอัดกระทะ → แผนกเซอร์วิส</li>
+      <li><b>Case D</b> พัสดุ, <b>Case E</b> อุปกรณ์, <b>Case F</b> เอกสาร → แผนกปลายทาง</li>
+    </ul>
+    <ol>
+      <li>เปิดเมนู Case ของคุณ แท็บ <b>รอรับยอด</b> แสดงงานที่ถึงคิว</li>
+      <li>กดเลือกงาน ตรวจรายการสินค้าและรูป แล้วกด <b>ยืนยันรับยอด</b></li>
+      <li>งานย้ายไปแท็บ <b>รับยอดแล้ว</b> พร้อมชื่อและเวลาที่รับ</li>
+    </ol>
+    <div class="note">ระบบบันทึกชื่อจากบัญชีที่ล็อกอิน จึงไม่ควรให้ผู้อื่นกดแทนด้วยบัญชีของคุณ</div>
+  </div></details>
+
+  <details class="sec" data-for="out"><summary>7. ฝากขาออก : ฝ่ายขาย และ พขร. <span class="mine" hidden>สำหรับคุณ</span></summary><div class="sbody">
+    <h4>ฝ่ายขาย : ออกใบนำของออก</h4>
+    <ol>
+      <li>เมนู <b>ฝากขาออก</b> แท็บ <b>ออกใบนำของออก</b> แสดงงานที่จบขั้นตอน Case ของตัวเองแล้ว</li>
+      <li>เลือกงาน กรอก <b>ปลายทาง</b> (ใส่ชื่อลูกค้าให้เป็นค่าเริ่มต้น) และหมายเหตุ รายการสินค้าดึงจากใบนำเข้าให้อัตโนมัติ</li>
+      <li>กด <b>ออกใบนำของออก</b> ได้เลขที่ <code>OUT-CS26-…</code> เปิดงานแล้วกด <b>พิมพ์ใบนำของออก</b> ได้ (มีช่องลงชื่อสำหรับเอกสารกระดาษ)</li>
+    </ol>
+    <h4>พขร. : นำส่งและยืนยันลูกค้ารับ</h4>
+    <ol>
+      <li>เมนู <b>ฝากขาออก</b> เห็นงานที่ รปภ. ตรวจแล้ว กดเลือกงาน</li>
+      <li>กด <b>ยืนยันรับของไปนำส่ง</b> ตอนรับของออกเดินทาง</li>
+      <li>เมื่อส่งถึงลูกค้า กลับมาที่งานเดิม <b>ถ่ายรูป</b> ใบที่ลูกค้าเซ็นรับหรือรูปของที่ส่งมอบ (อย่างน้อย 1 รูป สูงสุด 4 รูป) แล้วกด <b>ยืนยันลูกค้ารับของ จบงาน</b></li>
+    </ol>
+    <div class="note">ต้องแนบรูปหลักฐานก่อน ระบบจึงให้ปิดงานได้ และรูปจะดูย้อนหลังได้ในใบนั้น</div>
+  </div></details>
+
+  <details class="sec" data-for="out-guard"><summary>8. ฝากขาออก : รปภ. ตรวจขาออก <span class="mine" hidden>สำหรับคุณ</span></summary><div class="sbody">
+    <ol>
+      <li>เมนู <b>ฝากขาออก</b> แสดงใบนำของออกที่รอตรวจ</li>
+      <li>กดเลือกใบ ตรวจสินค้าที่นำออกให้ตรงกับใบนำของออก</li>
+      <li>กด <b>ยืนยันตรวจขาออก</b> (ผู้ตรวจทั่วไปที่กดแทนต้องเลือกชื่อ รปภ. ก่อน)</li>
+    </ol>
+  </div></details>
+
+  <details class="sec" data-for="admin"><summary>9. ผู้ดูแลระบบ (หน้าจัดการระบบ) <span class="mine" hidden>สำหรับคุณ</span></summary><div class="sbody">
+    <ul>
+      <li><b>ผู้มีสิทธิ์เข้าหน้าตรวจรับ / อนุมัติ</b>: เพิ่ม/ลบรหัสพนักงานของผู้ตรวจ</li>
+      <li><b>สิทธิ์เข้าหน้า Case และขาออก</b>: เลือกสิทธิ์ ใส่รหัสพนักงาน กดเพิ่ม (RM, QC, ACC, Case B–F, ฝ่ายขาย, พขร.)</li>
+      <li><b>รายชื่อผู้ตรวจ</b>: เพิ่มชื่อและรหัสผ่านของ รปภ., ฝ่ายบุคคล, ผู้จัดการ, RM, QC, ACC, DD
+        <ul>
+          <li><b>รปภ.</b>: ชื่อคือรหัสผู้ใช้ล็อกอิน รหัสผ่านคือ PIN (อย่างน้อย 6 ตัว) ถ้าไม่ตั้งจะล็อกอินไม่ได้</li>
+          <li><b>ฝ่ายบุคคล / RM / QC / ACC</b>: ต้องมีรหัสผ่าน (อย่างน้อย 6 ตัว) ใช้ยืนยันตอนกดขั้นตอน</li>
+          <li>เว้นรหัสผ่านว่างตอนแก้ไข = ไม่เปลี่ยนรหัสเดิม</li>
+        </ul></li>
+      <li>ใช้ <b>ปิดใช้งาน</b> แทนการลบ ชื่อจะหายจากรายการเลือก แต่ประวัติเดิมยังอยู่</li>
+    </ul>
+    <div class="note">ทุกการเพิ่ม/แก้/ปิดใช้งานถูกบันทึกประวัติไว้ (ใครทำ เมื่อไร)</div>
+  </div></details>
+
+  <details class="sec" data-for="all"><summary>10. คำถามที่พบบ่อย <span class="mine" hidden>สำหรับคุณ</span></summary><div class="sbody">
+    <h4>เปิดหน้าแล้วถูกพากลับไปหน้ารับของฝาก</h4>
+    <p>บัญชีของคุณยังไม่ได้รับสิทธิ์หน้านั้น แจ้งผู้ดูแลระบบพร้อมรหัสพนักงาน</p>
+    <h4>เมนูไม่ครบ</h4>
+    <p>เมนูแสดงเฉพาะหน้าที่คุณเข้าได้ตามสิทธิ์ ถ้าเพิ่งได้รับสิทธิ์ ให้ออกจากระบบแล้วเข้าใหม่</p>
+    <h4>กดยืนยันผิด แก้ได้ไหม</h4>
+    <p>แก้เองไม่ได้ ให้แจ้งผู้ดูแลระบบ พร้อมเลขที่งานและสิ่งที่ต้องแก้</p>
+    <h4>รหัสผ่านผิด / ถูกล็อก</h4>
+    <p>รอ 10 นาทีแล้วลองใหม่ ถ้าลืมรหัสผ่านของผู้ตรวจ ให้แอดมินตั้งรหัสใหม่ในหน้าจัดการระบบ</p>
+    <h4>รูปไม่แสดง</h4>
+    <p>ลองรีเฟรชหน้า ถ้ายังไม่ขึ้นให้แจ้งผู้ดูแลระบบ</p>
+    <h4>ติดต่อผู้พัฒนา</h4>
+    <p>Sarawut.C (แผนก IT)</p>
+  </div></details>
+
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="common.js"></script>
+<script src="guard.js"></script>
+<script>
+if (!requireLogin()) throw new Error('not logged in');
+renderHeader('คู่มือการใช้งาน');
+
+const all = () => [...document.querySelectorAll('details.sec')];
+$('openAll').onclick = () => all().forEach(d => d.open = true);
+$('closeAll').onclick = () => all().forEach(d => d.open = false);
+$('print').onclick = () => { const was = all().map(d => d.open); all().forEach(d => d.open = true); window.print(); all().forEach((d, i) => d.open = was[i]); };
+
+Guard.init('manual').then(ok => {
+  if (!ok) return;
+  const R = Guard.roles, c = R.cases || [];
+  const mine = {
+    all: true,
+    guard: !!R.guard,
+    inspector: !!R.inspector && !R.guard,
+    'case-a': c.some(x => x.startsWith('a_')),
+    'case-bf': c.some(x => ['b', 'c', 'd', 'e', 'f'].includes(x)),
+    out: c.some(x => x.startsWith('out_')),
+    'out-guard': !!(R.guard || R.inspector),
+    admin: !!R.admin,
+  };
+  all().forEach(d => {
+    const k = d.dataset.for, on = !!mine[k];
+    // แอดมินมีทุกสิทธิ์ จึงเปิดเฉพาะหัวข้อทั่วไป + ส่วนแอดมิน ไม่เปิดทั้งหมดให้ยาว
+    const open = on && (!R.admin || k === 'all' || k === 'admin');
+    d.open = open;
+    if (on && k !== 'all') d.querySelector('.mine').hidden = false;
+  });
+});
+</script>
+</body>
+</html>
