@@ -8,30 +8,55 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link rel="stylesheet" href="common.css">
 <style>
-.wrap{max-width:1100px}
-.bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
-.bar label{margin:0 0 4px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
-.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
-.kpi b{display:block;font-size:26px;line-height:1.2}
+.wrap{max-width:1180px !important;margin:0 auto}
+/* ui.js/common ของระบบจัด #main เป็น grid หลายคอลัมน์ ต้องเขียนทับให้เป็นแนวตั้ง */
+.wrap #main:not([hidden]){display:flex !important;flex-direction:column;gap:16px;columns:auto !important}
+.wrap #main .card{margin:0;min-width:0}
+.card>h2.hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.card>h2.hd .sp{flex:1}
+.card>h2.hd .btn.sm{font-weight:600}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.toolbar .f{display:flex;flex-direction:column;min-width:150px}
+.toolbar .f label{margin:0 0 4px}
+.toolbar .grow{flex:1;min-width:220px}
+.toolbar .btn{width:auto;padding:10px 22px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 14px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.chip:hover{border-color:var(--red);color:var(--red)}
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.kpi{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px 14px 20px;overflow:hidden;display:flex;align-items:center;gap:12px}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--k,#2563eb)}
+.kpi .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:color-mix(in srgb,var(--k,#2563eb) 12%,#fff);flex:none}
+.kpi b{display:block;font-size:28px;line-height:1.1;color:var(--k,#2563eb)}
 .kpi span{font-size:13px;color:var(--muted)}
-.kpi.warn b{color:#b45309}.kpi.ok b{color:var(--ok)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.two .card{margin:0}
+.kpi.all{--k:#2563eb}.kpi.pend{--k:#d97706}.kpi.done{--k:var(--ok)}.kpi.avg{--k:#7c3aed}
+
+.two{display:grid;grid-template-columns:3fr 2fr;gap:16px}
 .tw{overflow-x:auto}
+.tw.sc{max-height:520px;overflow:auto}
 table.t{width:100%;border-collapse:collapse;font-size:14px}
-table.t th{text-align:left;color:var(--muted);font-weight:500;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
-table.t td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t th{text-align:left;color:var(--muted);font-weight:600;font-size:13px;padding:9px 12px;background:#f8f9fb;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;z-index:1}
+table.t td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.t tbody tr:hover{background:#fafbfc}
 table.t tr:last-child td{border-bottom:0}
 td.n,th.n{text-align:right;white-space:nowrap}
-.bg{height:8px;border-radius:99px;background:var(--line);overflow:hidden;min-width:60px}
-.bg i{display:block;height:100%;background:var(--red)}
-.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:#e8f0fe;color:#1d4ed8;white-space:nowrap}
+td.nw{white-space:nowrap}
+.srow{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:9px 0;border-bottom:1px solid var(--line);align-items:center}
+.srow:last-child{border:0}
+.srow .c{font-weight:700}
+.srow .bg{grid-column:1/-1}
+.bg{height:8px;border-radius:99px;background:#eceff3;overflow:hidden}
+.bg i{display:block;height:100%;border-radius:99px;background:var(--b,#2563eb)}
+.pill{display:inline-block;padding:3px 11px;border-radius:99px;font-size:12.5px;font-weight:600;background:#e8f0fe;color:#1d4ed8;white-space:nowrap}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}
-.age{font-weight:600;white-space:nowrap}.age.m{color:#b45309}.age.h{color:var(--err)}
-.sec{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.sec .btn{margin-left:auto}
-@media (max-width:760px){.two{grid-template-columns:1fr}}
+.age{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:600;font-size:13px;background:#eceff3;color:var(--muted);white-space:nowrap}
+.age.m{background:#fff3cd;color:#8a6500}.age.h{background:var(--err-soft);color:var(--err)}
+.empty{padding:28px 8px;text-align:center;color:var(--muted)}
+.note{font-size:12.5px;color:var(--muted);margin-top:10px}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+@media (max-width:480px){.kpi b{font-size:24px}.toolbar .f{min-width:130px;flex:1}}
 </style>
 </head>
 <body>
@@ -41,37 +66,43 @@ td.n,th.n{text-align:right;white-space:nowrap}
 
   <div id="main">
     <div class="card"><h2>ช่วงวันที่</h2><div class="body">
-      <div class="bar">
-        <div><label for="dFrom">ตั้งแต่</label><input type="date" id="dFrom"></div>
-        <div><label for="dTo">ถึง</label><input type="date" id="dTo"></div>
-        <div><button class="btn" id="load" type="button">แสดงรายงาน</button></div>
+      <div class="toolbar">
+        <div class="f"><label for="dFrom">ตั้งแต่</label><input type="date" id="dFrom"></div>
+        <div class="f"><label for="dTo">ถึง</label><input type="date" id="dTo"></div>
+        <button class="btn" id="load" type="button">แสดงรายงาน</button>
+      </div>
+      <div class="chips" id="chips">
+        <button class="chip" type="button" data-d="7">7 วันล่าสุด</button>
+        <button class="chip" type="button" data-d="30">30 วันล่าสุด</button>
+        <button class="chip" type="button" data-d="90">90 วันล่าสุด</button>
+        <button class="chip" type="button" data-d="m">เดือนนี้</button>
+        <button class="chip" type="button" data-d="y">ปีนี้</button>
       </div>
     </div></div>
 
     <div class="kpis">
-      <div class="kpi"><b id="kAll">-</b><span>งานทั้งหมด</span></div>
-      <div class="kpi warn"><b id="kPend">-</b><span>งานค้าง (ยังไม่เสร็จ)</span></div>
-      <div class="kpi ok"><b id="kDone">-</b><span>เสร็จสิ้น</span></div>
-      <div class="kpi"><b id="kAvg">-</b><span>อายุงานค้างเฉลี่ย (วัน)</span></div>
+      <div class="kpi all"><div class="ic">📋</div><div><b id="kAll">-</b><span>งานทั้งหมด</span></div></div>
+      <div class="kpi pend"><div class="ic">⏳</div><div><b id="kPend">-</b><span>งานค้าง (ยังไม่เสร็จ)</span></div></div>
+      <div class="kpi done"><div class="ic">✅</div><div><b id="kDone">-</b><span>เสร็จสิ้น</span></div></div>
+      <div class="kpi avg"><div class="ic">🕒</div><div><b id="kAvg">-</b><span>อายุงานค้างเฉลี่ย (วัน)</span></div></div>
     </div>
 
-    <div class="two" style="margin-bottom:14px">
-      <div class="card"><h2>สรุปตามขั้นตอน</h2><div class="body tw" id="byStage"></div></div>
+    <div class="two">
+      <div class="card"><h2>สรุปตามขั้นตอน</h2><div class="body" id="byStage"></div></div>
       <div class="card"><h2>สรุปตาม Case</h2><div class="body tw" id="byCase"></div></div>
     </div>
 
-    <div class="card"><h2>งานค้าง รอใคร อยู่นานกี่วัน</h2><div class="body tw" id="stuck"></div></div>
+    <div class="card"><h2>งานค้าง รอใคร อยู่นานกี่วัน</h2><div class="body"><div class="tw sc" id="stuck"></div><div class="note" id="stuckNote"></div></div></div>
 
-    <div class="card"><h2>รายการงานทั้งหมด</h2><div class="body">
-      <div class="bar" style="margin-bottom:12px">
-        <div><label for="fq">ค้นหา</label><input id="fq" placeholder="เลขที่งาน / ลูกค้า / แผนก / ผู้แจ้ง" autocomplete="off"></div>
-        <div><label for="fSt">สถานะ</label><select id="fSt"><option value="">ทั้งหมด</option><option value="p">ค้างอยู่</option><option value="d">เสร็จสิ้น</option></select></div>
-        <div><label for="fCase">Case</label><select id="fCase"><option value="">ทั้งหมด</option><option value="-">ยังไม่เลือก Case</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select></div>
-        <div><label for="fStage">ขั้นตอน</label><select id="fStage"><option value="">ทั้งหมด</option></select></div>
-        <div><button class="btn ghost" id="csv" type="button">ดาวน์โหลด CSV</button></div>
+    <div class="card"><h2 class="hd"><span>รายการงานทั้งหมด</span><span class="sp"></span><button class="btn ghost sm" id="csv" type="button">⬇ ดาวน์โหลด CSV</button></h2><div class="body">
+      <div class="toolbar" style="margin-bottom:12px">
+        <div class="f grow"><label for="fq">ค้นหา</label><input id="fq" placeholder="เลขที่งาน / ลูกค้า / แผนก / ผู้แจ้ง" autocomplete="off"></div>
+        <div class="f"><label for="fSt">สถานะ</label><select id="fSt"><option value="">ทั้งหมด</option><option value="p">ค้างอยู่</option><option value="d">เสร็จสิ้น</option></select></div>
+        <div class="f"><label for="fCase">Case</label><select id="fCase"><option value="">ทั้งหมด</option><option value="-">ยังไม่เลือก Case</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select></div>
+        <div class="f"><label for="fStage">ขั้นตอน</label><select id="fStage"><option value="">ทั้งหมด</option></select></div>
       </div>
-      <div class="mute" id="cnt" style="margin-bottom:6px"></div>
-      <div class="tw" id="all"></div>
+      <div class="mute" id="cnt" style="margin-bottom:8px"></div>
+      <div class="tw sc" id="all"></div>
     </div></div>
   </div>
 </div>
@@ -127,6 +158,14 @@ async function loadReport() {
   } finally { $('load').disabled = false; }
 }
 $('load').onclick = loadReport;
+$('chips').onclick = e => {
+  const b = e.target.closest('[data-d]'); if (!b) return;
+  const now = new Date(), v = b.dataset.d;
+  $('dTo').value = ymd(now);
+  $('dFrom').value = v === 'm' ? ymd(new Date(now.getFullYear(), now.getMonth(), 1))
+    : v === 'y' ? ymd(new Date(now.getFullYear(), 0, 1)) : ymd(new Date(Date.now() - (+v - 1) * 864e5));
+  loadReport();
+};
 
 function renderAll() {
   const done = rows.filter(isDone), pend = rows.filter(j => !isDone(j));
@@ -137,22 +176,24 @@ function renderAll() {
   const cs = {}; rows.forEach(j => { const s = stage(j); cs[s] = (cs[s] || 0) + 1; });
   const keys = [...ORDER.filter(s => cs[s]), ...Object.keys(cs).filter(s => !ORDER.includes(s))];
   const mx = Math.max(1, ...Object.values(cs));
-  $('byStage').innerHTML = keys.length ? `<table class="t">${keys.map(s => `<tr><td>${esc(s)}</td><td class="n">${cs[s]}</td>
-    <td style="width:35%"><div class="bg"><i style="width:${cs[s] / mx * 100}%"></i></div></td></tr>`).join('')}</table>` : '<span class="mute">ไม่มีข้อมูล</span>';
+  $('byStage').innerHTML = keys.length ? keys.map(s => `<div class="srow"><span>${esc(s)}</span><span class="c">${cs[s]}</span>
+    <div class="bg"><i style="width:${cs[s] / mx * 100}%;--b:${s === 'เสร็จสิ้น' ? 'var(--ok)' : '#2563eb'}"></i></div></div>`).join('')
+    : '<div class="empty">ไม่มีข้อมูลในช่วงนี้</div>';
 
   // สรุปตาม Case
   const cc = {}; rows.forEach(j => { const k = caseKey(j) || '-'; (cc[k] = cc[k] || { all: 0, done: 0 }).all++; if (isDone(j)) cc[k].done++; });
   const ck = Object.keys(cc).sort();
-  $('byCase').innerHTML = ck.length ? `<table class="t"><tr><th>Case</th><th class="n">ทั้งหมด</th><th class="n">เสร็จสิ้น</th><th class="n">ค้าง</th></tr>${ck.map(k =>
-    `<tr><td>${k === '-' ? 'ยังไม่เลือก Case' : 'Case ' + k}</td><td class="n">${cc[k].all}</td><td class="n">${cc[k].done}</td><td class="n">${cc[k].all - cc[k].done}</td></tr>`).join('')}</table>`
-    : '<span class="mute">ไม่มีข้อมูล</span>';
+  $('byCase').innerHTML = ck.length ? `<table class="t"><thead><tr><th>Case</th><th class="n">ทั้งหมด</th><th class="n">เสร็จสิ้น</th><th class="n">ค้าง</th></tr></thead><tbody>${ck.map(k =>
+    `<tr><td class="nw"><b>${k === '-' ? 'ยังไม่เลือก' : 'Case ' + k}</b></td><td class="n">${cc[k].all}</td><td class="n">${cc[k].done}</td><td class="n">${cc[k].all - cc[k].done}</td></tr>`).join('')}</tbody></table>`
+    : '<div class="empty">ไม่มีข้อมูลในช่วงนี้</div>';
 
   // งานค้าง เรียงตามอายุ
   const st = [...pend].sort((a, b) => ageDays(b) - ageDays(a));
-  $('stuck').innerHTML = st.length ? `<table class="t"><tr><th>เลขที่งาน</th><th>ลูกค้า</th><th>รออยู่ที่</th><th class="n">อายุงาน</th></tr>${st.map(j => {
+  $('stuck').innerHTML = st.length ? `<table class="t"><thead><tr><th>เลขที่งาน</th><th>ลูกค้า</th><th>รออยู่ที่</th><th class="n">อายุงาน</th></tr></thead><tbody>${st.map(j => {
     const n = ageDays(j);
-    return `<tr><td><b>${esc(j.job_no)}</b></td><td>${esc(j.customer_name || '-')}</td><td>${esc(stage(j))}</td><td class="n"><span class="age ${ageCls(n)}">${n} วัน</span></td></tr>`;
-  }).join('')}</table><div class="mute" style="margin-top:6px">อายุงานนับจากวันที่สร้างงาน (สีส้ม ≥ 7 วัน, สีแดง ≥ 14 วัน)</div>` : '<span class="mute">ไม่มีงานค้างในช่วงนี้ 🎉</span>';
+    return `<tr><td class="nw"><b>${esc(j.job_no)}</b></td><td>${esc(j.customer_name || '-')}</td><td>${esc(stage(j))}</td><td class="n"><span class="age ${ageCls(n)}">${n} วัน</span></td></tr>`;
+  }).join('')}</tbody></table>` : '<div class="empty">🎉 ไม่มีงานค้างในช่วงนี้</div>';
+  $('stuckNote').textContent = st.length ? 'อายุงานนับจากวันที่สร้างงาน  •  ป้ายเหลือง = 7 วันขึ้นไป  •  ป้ายแดง = 14 วันขึ้นไป' : '';
 
   renderAllList();
 }
@@ -170,12 +211,12 @@ function filtered() {
 function renderAllList() {
   const f = filtered();
   $('cnt').textContent = `แสดง ${f.length} จาก ${rows.length} งาน`;
-  $('all').innerHTML = f.length ? `<table class="t"><tr><th>เลขที่งาน</th><th>ลูกค้า</th><th>แผนก</th><th>ผู้แจ้ง</th><th>Case</th><th>ขั้นตอน</th><th>วันที่สร้าง</th><th class="n">อายุ</th></tr>${f.map(j => {
+  $('all').innerHTML = f.length ? `<table class="t"><thead><tr><th>เลขที่งาน</th><th>ลูกค้า</th><th>แผนก</th><th>ผู้แจ้ง</th><th>Case</th><th>ขั้นตอน</th><th>วันที่สร้าง</th><th class="n">อายุ</th></tr></thead><tbody>${f.map(j => {
     const d = isDone(j), n = ageDays(j);
-    return `<tr><td><b>${esc(j.job_no)}</b></td><td>${esc(j.customer_name || '-')}</td><td>${esc(j.department || '-')}</td><td>${esc(j.emp_name || '-')}</td>
-      <td>${esc(caseKey(j) || '-')}</td><td><span class="pill ${d ? 'ok' : ''}">${esc(stage(j))}</span></td><td>${esc(fmt(j.created_at))}</td>
+    return `<tr><td class="nw"><b>${esc(j.job_no)}</b></td><td>${esc(j.customer_name || '-')}</td><td class="nw">${esc(j.department || '-')}</td><td class="nw">${esc(j.emp_name || '-')}</td>
+      <td class="nw">${esc(caseKey(j) || '-')}</td><td><span class="pill ${d ? 'ok' : ''}">${esc(stage(j))}</span></td><td class="nw">${esc(fmt(j.created_at))}</td>
       <td class="n">${d ? '-' : `<span class="age ${ageCls(n)}">${n} วัน</span>`}</td></tr>`;
-  }).join('')}</table>` : '<span class="mute">ไม่พบงานตามเงื่อนไข</span>';
+  }).join('')}</tbody></table>` : '<div class="empty">ไม่พบงานตามเงื่อนไข</div>';
 }
 ['fq', 'fSt', 'fCase', 'fStage'].forEach(id => { $(id).oninput = renderAllList; $(id).onchange = renderAllList; });
 
