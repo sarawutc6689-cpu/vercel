@@ -218,7 +218,9 @@ function openReady(j) {
 // ---------- รายละเอียดใบนำของออก + ขั้นตอนถัดไป ----------
 function stepPhotosHtml(s) {
   const m = photosByStep(s);
-  return ['create', 'guard', 'driver', 'customer'].filter(k => m[k]).map(k =>
+  const inbound = (s.photos || []).length
+    ? `<div class="phead">รูป · ตอนนำเข้า (รับของฝาก) <span class="mute">เทียบกับรูปขาออกด้านล่าง</span></div><div class="gallery">${s.photos.map(p => `<a href="${fileUrl(p)}" target="_blank" rel="noopener"><img src="${fileUrl(p)}" alt="รูปตอนนำเข้า"></a>`).join('')}</div>` : '';
+  return inbound + ['create', 'guard', 'driver', 'customer'].filter(k => m[k]).map(k =>
     `<div class="phead">รูป · ${STEP_LABEL[k]}</div><div class="gallery">${m[k].map(p => `<a href="${fileUrl(p)}" target="_blank" rel="noopener"><img src="${fileUrl(p)}" alt="รูป ${STEP_LABEL[k]}"></a>`).join('')}</div>`).join('');
 }
 function openSlip(s) {
