@@ -21,11 +21,10 @@
 .acts{display:flex;gap:8px;margin-top:14px}
 code{background:#eef1f5;padding:2px 6px;border-radius:6px;font-size:13px;word-break:break-all}
 
-/* จัดเลย์เอาต์ 2 คอลัมน์ */
+/* จัดเลย์เอาต์ 2 คอลัมน์ ให้การ์ดในแถวเดียวกันสูงเท่ากัน */
 .wrap{max-width:1000px}
-#main:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
-#main .col{display:flex;flex-direction:column;gap:16px;min-width:0}
-#main .col .card{margin:0}
+#main:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+#main .card{margin:0;min-width:0}
 @media (max-width:760px){#main:not([hidden]){grid-template-columns:1fr}}
 </style>
 </head>
@@ -35,41 +34,34 @@ code{background:#eef1f5;padding:2px 6px;border-radius:6px;font-size:13px;word-br
   <div class="card" id="deny" hidden><h2>ไม่มีสิทธิ์เข้าหน้านี้</h2><div class="body" id="denyMsg"></div></div>
 
   <div id="main" hidden>
+    <div class="card"><h2 id="fTitle">เพิ่มผู้ตรวจ</h2><div class="body">
+      <label for="role">บทบาท</label>
+      <select id="role"></select>
+      <label for="name">ชื่อที่แสดงตอนเซ็น <span class="req">*</span></label>
+      <input id="name" autocomplete="off">
+      <label for="pass" id="passLbl">รหัสผ่าน</label>
+      <div class="pw"><input id="pass" type="password" autocomplete="new-password"><button class="btn ghost sm" id="eye" type="button">แสดง</button></div>
+      <div class="mute" id="passHint" style="margin-top:4px"></div>
+      <div class="acts"><button class="btn" id="save">เพิ่มผู้ตรวจ</button><button class="btn ghost" id="cancel" hidden>ยกเลิก</button></div>
+    </div></div>
 
-    <!-- คอลัมน์ 1: ฟอร์ม + รายชื่อผู้ตรวจ -->
-    <div class="col">
-      <div class="card"><h2 id="fTitle">เพิ่มผู้ตรวจ</h2><div class="body">
-        <label for="role">บทบาท</label>
-        <select id="role"></select>
-        <label for="name">ชื่อที่แสดงตอนเซ็น <span class="req">*</span></label>
-        <input id="name" autocomplete="off">
-        <label for="pass" id="passLbl">รหัสผ่าน</label>
-        <div class="pw"><input id="pass" type="password" autocomplete="new-password"><button class="btn ghost sm" id="eye" type="button">แสดง</button></div>
-        <div class="mute" id="passHint" style="margin-top:4px"></div>
-        <div class="acts"><button class="btn" id="save">เพิ่มผู้ตรวจ</button><button class="btn ghost" id="cancel" hidden>ยกเลิก</button></div>
-      </div></div>
+    <div class="card"><h2>ผู้มีสิทธิ์เข้าหน้าตรวจรับ / อนุมัติ</h2><div class="body">
+      <label for="inspCode">รหัสพนักงาน</label>
+      <div class="pw"><input id="inspCode" autocomplete="off" placeholder="กรอกรหัสพนักงาน"><button class="btn" id="inspAdd" type="button">เพิ่ม</button></div>
+      <div class="mute" style="margin:4px 0 8px">คนที่อยู่ในรายการนี้จะเห็นเมนู "ตรวจรับ / อนุมัติ" และกดยืนยันงานได้ (แอดมินเข้าได้อยู่แล้ว)</div>
+      <div id="inspList"><span class="mute">กำลังโหลด...</span></div>
+    </div></div>
 
-      <div class="card"><h2>รายชื่อผู้ตรวจ</h2><div class="body" id="list"><span class="mute">กำลังโหลด...</span></div></div>
-    </div>
+    <div class="card"><h2>รายชื่อผู้ตรวจ</h2><div class="body" id="list"><span class="mute">กำลังโหลด...</span></div></div>
 
-    <!-- คอลัมน์ 2: สิทธิ์ตรวจรับ / อนุมัติ + สิทธิ์ Case และขาออก -->
-    <div class="col">
-      <div class="card"><h2>ผู้มีสิทธิ์เข้าหน้าตรวจรับ / อนุมัติ</h2><div class="body">
-        <label for="inspCode">รหัสพนักงาน</label>
-        <div class="pw"><input id="inspCode" autocomplete="off" placeholder="กรอกรหัสพนักงาน"><button class="btn" id="inspAdd" type="button">เพิ่ม</button></div>
-        <div class="mute" style="margin:4px 0 8px">คนที่อยู่ในรายการนี้จะเห็นเมนู "ตรวจรับ / อนุมัติ" และกดยืนยันงานได้ (แอดมินเข้าได้อยู่แล้ว)</div>
-        <div id="inspList"><span class="mute">กำลังโหลด...</span></div>
-      </div></div>
-
-      <div class="card"><h2>สิทธิ์เข้าหน้า Case และขาออก</h2><div class="body">
-        <label for="crRole">หน้า / ขั้นตอน</label>
-        <select id="crRole"></select>
-        <label for="crCode">รหัสพนักงาน</label>
-        <div class="pw"><input id="crCode" autocomplete="off" placeholder="รหัสพนักงาน"><button class="btn" id="crAdd" type="button">เพิ่ม</button></div>
-        <div class="mute" style="margin:4px 0 8px">คนที่ได้สิทธิ์จะเห็นเมนูหน้านั้น และกดยืนยันขั้นตอนของตัวเองได้ (แอดมินเข้าได้ทุกหน้าอยู่แล้ว)</div>
-        <div id="crList"><span class="mute">กำลังโหลด...</span></div>
-      </div></div>
-    </div>
+    <div class="card"><h2>สิทธิ์เข้าหน้า Case และขาออก</h2><div class="body">
+      <label for="crRole">หน้า / ขั้นตอน</label>
+      <select id="crRole"></select>
+      <label for="crCode">รหัสพนักงาน</label>
+      <div class="pw"><input id="crCode" autocomplete="off" placeholder="รหัสพนักงาน"><button class="btn" id="crAdd" type="button">เพิ่ม</button></div>
+      <div class="mute" style="margin:4px 0 8px">คนที่ได้สิทธิ์จะเห็นเมนูหน้านั้น และกดยืนยันขั้นตอนของตัวเองได้ (แอดมินเข้าได้ทุกหน้าอยู่แล้ว)</div>
+      <div id="crList"><span class="mute">กำลังโหลด...</span></div>
+    </div></div>
 
   </div>
 </div>
