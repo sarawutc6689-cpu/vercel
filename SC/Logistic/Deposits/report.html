@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>รายงาน | AMS-CS</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="stylesheet" href="common.css">
+<style>
+.wrap{max-width:1100px}
+.bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+.bar label{margin:0 0 4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.kpi b{display:block;font-size:26px;line-height:1.2}
+.kpi span{font-size:13px;color:var(--muted)}
+.kpi.warn b{color:#b45309}.kpi.ok b{color:var(--ok)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.two .card{margin:0}
+.tw{overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th{text-align:left;color:var(--muted);font-weight:500;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.t td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;white-space:nowrap}
+.bg{height:8px;border-radius:99px;background:var(--line);overflow:hidden;min-width:60px}
+.bg i{display:block;height:100%;background:var(--red)}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:#e8f0fe;color:#1d4ed8;white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.age{font-weight:600;white-space:nowrap}.age.m{color:#b45309}.age.h{color:var(--err)}
+.sec{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sec .btn{margin-left:auto}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="hdr"></div>
+<div class="wrap">
+  <div class="card" id="deny" hidden><h2>ไม่มีสิทธิ์เข้าหน้านี้</h2><div class="body" id="denyMsg"></div></div>
+
+  <div id="main">
+    <div class="card"><h2>ช่วงวันที่</h2><div class="body">
+      <div class="bar">
+        <div><label for="dFrom">ตั้งแต่</label><input type="date" id="dFrom"></div>
+        <div><label for="dTo">ถึง</label><input type="date" id="dTo"></div>
+        <div><button class="btn" id="load" type="button">แสดงรายงาน</button></div>
+      </div>
+    </div></div>
+
+    <div class="kpis">
+      <div class="kpi"><b id="kAll">-</b><span>งานทั้งหมด</span></div>
+      <div class="kpi warn"><b id="kPend">-</b><span>งานค้าง (ยังไม่เสร็จ)</span></div>
+      <div class="kpi ok"><b id="kDone">-</b><span>เสร็จสิ้น</span></div>
+      <div class="kpi"><b id="kAvg">-</b><span>อายุงานค้างเฉลี่ย (วัน)</span></div>
+    </div>
+
+    <div class="two" style="margin-bottom:14px">
+      <div class="card"><h2>สรุปตามขั้นตอน</h2><div class="body tw" id="byStage"></div></div>
+      <div class="card"><h2>สรุปตาม Case</h2><div class="body tw" id="byCase"></div></div>
+    </div>
+
+    <div class="card"><h2>งานค้าง รอใคร อยู่นานกี่วัน</h2><div class="body tw" id="stuck"></div></div>
+
+    <div class="card"><h2>รายการงานทั้งหมด</h2><div class="body">
+      <div class="bar" style="margin-bottom:12px">
+        <div><label for="fq">ค้นหา</label><input id="fq" placeholder="เลขที่งาน / ลูกค้า / แผนก / ผู้แจ้ง" autocomplete="off"></div>
+        <div><label for="fSt">สถานะ</label><select id="fSt"><option value="">ทั้งหมด</option><option value="p">ค้างอยู่</option><option value="d">เสร็จสิ้น</option></select></div>
+        <div><label for="fCase">Case</label><select id="fCase"><option value="">ทั้งหมด</option><option value="-">ยังไม่เลือก Case</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select></div>
+        <div><label for="fStage">ขั้นตอน</label><select id="fStage"><option value="">ทั้งหมด</option></select></div>
+        <div><button class="btn ghost" id="csv" type="button">ดาวน์โหลด CSV</button></div>
+      </div>
+      <div class="mute" id="cnt" style="margin-bottom:6px"></div>
+      <div class="tw" id="all"></div>
+    </div></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="common.js"></script>
+<script src="guard.js"></script>
+<script src="ui.js"></script>
+<script>
+if (!requireLogin()) throw new Error('not logged in');
+renderHeader('รายงาน');
+
+// ---------- ขั้นตอนของงาน (ตรงกับ sign_step / set_case / sign_case_a) ----------
+const ORDER = ['รอ รปภ. ตรวจรับ', 'รอฝ่ายบุคคลตรวจรับ', 'รอผู้จัดการอนุมัติ', 'รอผู้ตรวจเลือก Case',
+  'รอ RM ตรวจ (Case A)', 'รอ QC ตรวจ (Case A)', 'รอบัญชี ACC ตรวจ (Case A)', 'รอแผนกปลายทางรับงาน (Case B–F)', 'เสร็จสิ้น'];
+const caseKey = j => { const m = /^Case\s*([A-F])/i.exec(j.case_type || ''); return m ? m[1].toUpperCase() : ''; };
+function stage(j) {
+  const c = caseKey(j);
+  switch (j.status) {
+    case 'received':      return ORDER[0];
+    case 'security_done': return ORDER[1];
+    case 'hr_done':       return ORDER[2];
+    case 'mng_done':      return ORDER[3];
+    case 'case_set':
+      if (c === 'A') return { rm_done: ORDER[5], qc_done: ORDER[6], acc_done: ORDER[8] }[j.case_status] || ORDER[4];
+      return j.has_receipt ? ORDER[8] : ORDER[7];
+    default: return j.status || '-';
+  }
+}
+const isDone = j => stage(j) === 'เสร็จสิ้น';
+const ageDays = j => Math.max(0, Math.floor((Date.now() - new Date(j.created_at)) / 864e5));
+const fmt = d => new Date(d).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' });
+const ageCls = n => n >= 14 ? 'h' : n >= 7 ? 'm' : '';
+
+let rows = [];
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+$('dTo').value = ymd(new Date());
+$('dFrom').value = ymd(new Date(Date.now() - 29 * 864e5));
+$('fStage').innerHTML += ORDER.map(s => `<option>${esc(s)}</option>`).join('');
+
+async function loadReport() {
+  if (!$('dFrom').value || !$('dTo').value) return toast('เลือกช่วงวันที่ให้ครบ', 'error');
+  $('load').disabled = true;
+  try {
+    rows = await rpc('report_jobs', { p_from: $('dFrom').value, p_to: $('dTo').value });
+    $('main').hidden = false; $('deny').hidden = true;
+    renderAll();
+  } catch (e) {
+    if (String(e?.message || e).includes('FORBIDDEN')) {
+      $('main').hidden = true; $('deny').hidden = false;
+      $('denyMsg').textContent = 'หน้านี้สำหรับผู้ดูแลระบบและผู้มีสิทธิ์ตรวจรับ / อนุมัติเท่านั้น';
+    } else toast('โหลดรายงานไม่สำเร็จ (รัน report.sql แล้วหรือยัง?)', 'error');
+  } finally { $('load').disabled = false; }
+}
+$('load').onclick = loadReport;
+
+function renderAll() {
+  const done = rows.filter(isDone), pend = rows.filter(j => !isDone(j));
+  $('kAll').textContent = rows.length; $('kPend').textContent = pend.length; $('kDone').textContent = done.length;
+  $('kAvg').textContent = pend.length ? (pend.reduce((a, j) => a + ageDays(j), 0) / pend.length).toFixed(1) : '0';
+
+  // สรุปตามขั้นตอน
+  const cs = {}; rows.forEach(j => { const s = stage(j); cs[s] = (cs[s] || 0) + 1; });
+  const keys = [...ORDER.filter(s => cs[s]), ...Object.keys(cs).filter(s => !ORDER.includes(s))];
+  const mx = Math.max(1, ...Object.values(cs));
+  $('byStage').innerHTML = keys.length ? `<table class="t">${keys.map(s => `<tr><td>${esc(s)}</td><td class="n">${cs[s]}</td>
+    <td style="width:35%"><div class="bg"><i style="width:${cs[s] / mx * 100}%"></i></div></td></tr>`).join('')}</table>` : '<span class="mute">ไม่มีข้อมูล</span>';
+
+  // สรุปตาม Case
+  const cc = {}; rows.forEach(j => { const k = caseKey(j) || '-'; (cc[k] = cc[k] || { all: 0, done: 0 }).all++; if (isDone(j)) cc[k].done++; });
+  const ck = Object.keys(cc).sort();
+  $('byCase').innerHTML = ck.length ? `<table class="t"><tr><th>Case</th><th class="n">ทั้งหมด</th><th class="n">เสร็จสิ้น</th><th class="n">ค้าง</th></tr>${ck.map(k =>
+    `<tr><td>${k === '-' ? 'ยังไม่เลือก Case' : 'Case ' + k}</td><td class="n">${cc[k].all}</td><td class="n">${cc[k].done}</td><td class="n">${cc[k].all - cc[k].done}</td></tr>`).join('')}</table>`
+    : '<span class="mute">ไม่มีข้อมูล</span>';
+
+  // งานค้าง เรียงตามอายุ
+  const st = [...pend].sort((a, b) => ageDays(b) - ageDays(a));
+  $('stuck').innerHTML = st.length ? `<table class="t"><tr><th>เลขที่งาน</th><th>ลูกค้า</th><th>รออยู่ที่</th><th class="n">อายุงาน</th></tr>${st.map(j => {
+    const n = ageDays(j);
+    return `<tr><td><b>${esc(j.job_no)}</b></td><td>${esc(j.customer_name || '-')}</td><td>${esc(stage(j))}</td><td class="n"><span class="age ${ageCls(n)}">${n} วัน</span></td></tr>`;
+  }).join('')}</table><div class="mute" style="margin-top:6px">อายุงานนับจากวันที่สร้างงาน (สีส้ม ≥ 7 วัน, สีแดง ≥ 14 วัน)</div>` : '<span class="mute">ไม่มีงานค้างในช่วงนี้ 🎉</span>';
+
+  renderAllList();
+}
+
+function filtered() {
+  const q = $('fq').value.trim().toLowerCase(), st = $('fSt').value, c = $('fCase').value, sg = $('fStage').value;
+  return rows.filter(j => {
+    if (st === 'p' && isDone(j)) return false;
+    if (st === 'd' && !isDone(j)) return false;
+    if (c && (caseKey(j) || '-') !== c) return false;
+    if (sg && stage(j) !== sg) return false;
+    return !q || [j.job_no, j.customer_name, j.department, j.emp_name].some(v => String(v || '').toLowerCase().includes(q));
+  });
+}
+function renderAllList() {
+  const f = filtered();
+  $('cnt').textContent = `แสดง ${f.length} จาก ${rows.length} งาน`;
+  $('all').innerHTML = f.length ? `<table class="t"><tr><th>เลขที่งาน</th><th>ลูกค้า</th><th>แผนก</th><th>ผู้แจ้ง</th><th>Case</th><th>ขั้นตอน</th><th>วันที่สร้าง</th><th class="n">อายุ</th></tr>${f.map(j => {
+    const d = isDone(j), n = ageDays(j);
+    return `<tr><td><b>${esc(j.job_no)}</b></td><td>${esc(j.customer_name || '-')}</td><td>${esc(j.department || '-')}</td><td>${esc(j.emp_name || '-')}</td>
+      <td>${esc(caseKey(j) || '-')}</td><td><span class="pill ${d ? 'ok' : ''}">${esc(stage(j))}</span></td><td>${esc(fmt(j.created_at))}</td>
+      <td class="n">${d ? '-' : `<span class="age ${ageCls(n)}">${n} วัน</span>`}</td></tr>`;
+  }).join('')}</table>` : '<span class="mute">ไม่พบงานตามเงื่อนไข</span>';
+}
+['fq', 'fSt', 'fCase', 'fStage'].forEach(id => { $(id).oninput = renderAllList; $(id).onchange = renderAllList; });
+
+// ---------- ดาวน์โหลด CSV (ตามตัวกรองที่เลือก) ----------
+$('csv').onclick = () => {
+  const f = filtered();
+  if (!f.length) return toast('ไม่มีข้อมูลให้ดาวน์โหลด', 'error');
+  const q = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };   // กัน CSV injection
+  const head = ['เลขที่งาน', 'ลูกค้า', 'แผนก', 'ผู้แจ้ง', 'Case', 'ขั้นตอน', 'สถานะ', 'วันที่สร้าง', 'อายุงาน (วัน)'];
+  const lines = [head.map(q).join(',')].concat(f.map(j => [j.job_no, j.customer_name, j.department, j.emp_name, caseKey(j) || '-',
+    stage(j), isDone(j) ? 'เสร็จสิ้น' : 'ค้างอยู่', fmt(j.created_at), isDone(j) ? '' : ageDays(j)].map(q).join(',')));
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `report_${$('dFrom').value}_${$('dTo').value}.csv`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+loadReport();
+</script>
+</body>
+</html>
