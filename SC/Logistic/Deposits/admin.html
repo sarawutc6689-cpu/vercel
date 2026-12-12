@@ -25,6 +25,7 @@ code{background:#eef1f5;padding:2px 6px;border-radius:6px;font-size:13px;word-br
 .wrap{max-width:1000px}
 #main:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
 #main .card{margin:0;min-width:0}
+#main .wide{grid-column:1/-1}
 @media (max-width:760px){#main:not([hidden]){grid-template-columns:1fr}}
 </style>
 </head>
@@ -61,6 +62,16 @@ code{background:#eef1f5;padding:2px 6px;border-radius:6px;font-size:13px;word-br
       <div class="pw"><input id="crCode" autocomplete="off" placeholder="รหัสพนักงาน"><button class="btn" id="crAdd" type="button">เพิ่ม</button></div>
       <div class="mute" style="margin:4px 0 8px">คนที่ได้สิทธิ์จะเห็นเมนูหน้านั้น และกดยืนยันขั้นตอนของตัวเองได้ (แอดมินเข้าได้ทุกหน้าอยู่แล้ว)</div>
       <div id="crList"><span class="mute">กำลังโหลด...</span></div>
+    </div></div>
+
+    <div class="card wide"><h2>แจ้งเตือน Telegram</h2><div class="body">
+      <label for="tgChat">Chat ID ของกลุ่ม</label>
+      <div class="pw"><input id="tgChat" autocomplete="off" placeholder="เช่น -1001234567890">
+        <button class="btn" id="tgSave" type="button">บันทึก</button>
+        <button class="btn ghost sm" id="tgTest" type="button">ทดสอบ</button>
+        <button class="btn ghost sm" id="tgOff" type="button">ปิดแจ้งเตือน</button></div>
+      <div class="mute" style="margin:6px 0 0">ทุกการแจ้งเตือน (งานรอตรวจรับ / อนุมัติ / ขาออก) จะส่งเข้ากลุ่มนี้กลุ่มเดียว</div>
+      <div id="tgStatus" class="mute" style="margin-top:6px"></div>
     </div></div>
 
   </div>
@@ -154,6 +165,32 @@ $('crList').onclick = async e => {
   catch { toast('ไม่สำเร็จ ลองใหม่อีกครั้ง', 'error'); }
 };
 
+// ---------- แจ้งเตือน Telegram (กลุ่มเดียว) ----------
+let tgChat = null;
+async function loadTg() {
+  try {
+    tgChat = await rpc('admin_get_tg_chat');
+    $('tgChat').value = tgChat || '';
+    $('tgStatus').textContent = tgChat ? 'สถานะ: เปิดแจ้งเตือน' : 'สถานะ: ปิดอยู่ (ยังไม่ได้ตั้งกลุ่ม)';
+    $('tgTest').disabled = $('tgOff').disabled = !tgChat;
+  } catch { $('tgStatus').textContent = 'โหลดไม่สำเร็จ (รัน telegram_notify.sql แล้วหรือยัง?)'; }
+}
+async function setTg(chat) {
+  try { await rpc('admin_set_tg_chat', { p_chat: chat }); toast(chat ? 'บันทึกแล้ว' : 'ปิดแจ้งเตือนแล้ว'); loadTg(); }
+  catch { toast('ไม่สำเร็จ ตรวจสอบสิทธิ์หรืออินเทอร์เน็ตแล้วลองใหม่', 'error'); }
+}
+$('tgSave').onclick = () => {
+  const chat = $('tgChat').value.trim();
+  if (!/^-?\d+$/.test(chat)) return toast('Chat ID ต้องเป็นตัวเลข (กลุ่มจะขึ้นต้นด้วย -)', 'error');
+  setTg(chat);
+};
+$('tgChat').onkeydown = e => { if (e.key === 'Enter') $('tgSave').click(); };
+$('tgOff').onclick = () => { if (confirm('ปิดการแจ้งเตือน Telegram ทั้งหมด?')) setTg(null); };
+$('tgTest').onclick = async () => {
+  try { const r = await rpc('admin_test_tg'); toast(r.ok ? 'ส่งข้อความทดสอบแล้ว ตรวจใน Telegram' : 'ยังไม่ได้บันทึก Chat ID', r.ok ? undefined : 'error'); }
+  catch (e) { console.error('admin_test_tg', e); toast('เรียกฟังก์ชันไม่สำเร็จ: ' + (e?.message || e?.error?.message || e?.details || 'ไม่ทราบสาเหตุ'), 'error'); }
+};
+
 // ---------- สิทธิ์ผู้ตรวจ (ผูกกับรหัสพนักงานที่ล็อกอิน) ----------
 let insp = [];
 async function loadInsp() {
@@ -236,7 +273,7 @@ $('save').onclick = async () => {
   finally { $('save').disabled = false; }
 };
 
-Guard.init('admin').then(ok => { if (ok) { init(); loadInsp(); loadCaseRoles(); } });
+Guard.init('admin').then(ok => { if (ok) { init(); loadInsp(); loadCaseRoles(); loadTg(); } });
 </script>
 </body>
 </html>
