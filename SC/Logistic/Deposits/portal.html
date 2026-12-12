@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>หน้าหลัก | AMS-CS</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="stylesheet" href="common.css">
+<style>
+.hello{margin:6px 0 18px}
+.hello h1{margin:0 0 4px;font-size:22px}
+.hello .mute{font-size:14px}
+.role{display:inline-block;margin:6px 6px 0 0;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:#f6f1f1;color:#5c4a4a}
+.grp{margin:20px 0 8px;font-size:13.5px;font-weight:700;color:var(--muted);letter-spacing:.2px}
+.grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:560px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:900px){.grid{grid-template-columns:repeat(3,1fr)}}
+a.tile{display:flex;gap:12px;align-items:flex-start;padding:14px;background:#fff;border:1px solid var(--line);border-radius:14px;text-decoration:none;color:inherit;transition:border-color .15s,box-shadow .15s}
+a.tile:hover,a.tile:focus-visible{border-color:var(--red);box-shadow:0 2px 10px rgba(200,16,46,.12);outline:none}
+.ico{flex:none;width:42px;height:42px;border-radius:12px;background:#fdecee;display:flex;align-items:center;justify-content:center;font-size:21px}
+.tile b{display:block;font-size:15.5px;margin-bottom:2px}
+.tile span.d{display:block;font-size:13px;color:var(--muted);line-height:1.5}
+.empty{padding:18px;background:#f6f7f9;border-radius:12px;color:var(--muted);line-height:1.7}
+</style>
+</head>
+<body>
+<div id="hdr"></div>
+<div class="wrap">
+  <div class="hello"><h1 id="hi">สวัสดี</h1><div class="mute" id="sub"></div><div id="roles"></div></div>
+  <div id="menu"><span class="mute">กำลังโหลด...</span></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="common.js"></script>
+<script src="guard.js"></script>
+<script>
+if (!requireLogin()) throw new Error('not logged in');
+renderHeader('หน้าหลัก');
+
+const CASE_NAME = { a_rm: 'Case A · RM', a_qc: 'Case A · QC', a_acc: 'Case A · ACC', b: 'Case B', c: 'Case C', d: 'Case D', e: 'Case E', f: 'Case F',
+                    out_sales: 'ขาออก · ฝ่ายขาย', out_driver: 'ขาออก · พขร.' };
+
+Guard.init('portal').then(ok => {
+  if (!ok) return;
+  const R = Guard.roles, me = Auth.get() || {};
+  const h = new Date().getHours();     // เวลาเครื่องผู้ใช้
+  $('hi').textContent = `${h < 12 ? 'สวัสดีตอนเช้า' : h < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น'} ${me.name || ''}`.trim();
+  $('sub').textContent = new Date().toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · เลือกหน้าที่ต้องการใช้งาน';
+
+  const tags = [];
+  if (R.admin) tags.push('ผู้ดูแลระบบ');
+  if (R.guard) tags.push('รปภ.');
+  else if (R.inspector) tags.push('ผู้ตรวจ');
+  (R.cases || []).forEach(c => tags.push(CASE_NAME[c] || c));
+  $('roles').innerHTML = tags.map(t => `<span class="role">${esc(t)}</span>`).join('');
+
+  const pages = Guard.pages.filter(p => p.key !== 'portal');
+  const groups = [...new Set(pages.map(p => p.group))];
+  $('menu').innerHTML = pages.length ? groups.map(g => `<div class="grp">${esc(g)}</div><div class="grid">${
+    pages.filter(p => p.group === g).map(p => `<a class="tile" href="${p.href}"><div class="ico" aria-hidden="true">${p.icon}</div><div><b>${esc(p.label)}</b><span class="d">${esc(p.desc)}</span></div></a>`).join('')
+  }</div>`).join('') : '<div class="empty">ยังไม่มีหน้าที่คุณใช้งานได้ กรุณาติดต่อผู้ดูแลระบบ</div>';
+});
+</script>
+</body>
+</html>
