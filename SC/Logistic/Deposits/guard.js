@@ -34,6 +34,17 @@ const Guard = (() => {
 #gnav a:hover{color:var(--red)}
 #gnav a.on{background:var(--red);color:#fff;font-weight:700}
 #gfoot{margin:30px 0 22px;padding:0 16px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.7}
+/* ขยายทุกหน้าให้เต็มจอ (ค่า max-width เดิมของ common.css แคบสำหรับมือถือ) */
+.wrap{max-width:1680px!important;width:100%;box-sizing:border-box;margin-left:auto!important;margin-right:auto!important;padding-left:clamp(16px,2vw,32px)!important;padding-right:clamp(16px,2vw,32px)!important}
+.pg-manual .wrap{max-width:1100px!important}
+@media(min-width:1000px){
+  #detailView{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 20px;align-items:start}
+  #detailView>:not(.card){grid-column:1/-1}
+  #detailView[hidden],#main[hidden]{display:none}
+  #detailView>button{justify-self:start}
+  #list,#queue{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));column-gap:20px;align-content:start}
+  #main{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:0 20px;align-items:start}
+}
 @media print{#gnav,#gfoot{display:none!important}}`;
 
   const FOOTER = 'รับของฝากกลับโรงงาน | ใช้ภายในบริษัทเท่านั้น | พัฒนาโดย Sarawut.C';
@@ -51,6 +62,7 @@ const Guard = (() => {
     try {
       const page = PAGES.find(p => p.key === key);
       document.head.insertAdjacentHTML('beforeend', `<style>${CSS}</style>`);
+      document.body.classList.add('pg-' + key);
 
       let roles = current;
       try { roles = { ...current, ...((await withTimeout(rpc('my_roles'), 8000)) || {}) }; } catch { /* ถือว่าเป็นพนักงานทั่วไป */ }
