@@ -4,6 +4,7 @@
      approve  : ผู้ตรวจ (app_inspectors) และแอดมิน; รปภ. (ล็อกอินด้วย PIN) เข้าได้หน้านี้หน้าเดียว
      admin    : แอดมินเท่านั้น
      track    : ติดตามและค้นหางาน (ดูอย่างเดียว) พนักงานที่ล็อกอินทุกคน ยกเว้น รปภ. (PIN)
+     portal   : หน้าหลัก (ทางเข้าทุกหน้าที่มีสิทธิ์) ทุกคนที่ล็อกอิน
      manual   : คู่มือการใช้งาน ทุกคนที่ล็อกอิน (รวม รปภ.)
      case-a   : ผู้มีสิทธิ์ a_rm / a_qc / a_acc   |  case-b..case-f : ผู้มีสิทธิ์ b..f  (ตาราง app_case_roles)
      outbound : ฝ่ายขาย (out_sales) / พขร. (out_driver) / ผู้ตรวจ / รปภ. (PIN)
@@ -13,18 +14,19 @@ document.documentElement.style.visibility = 'hidden';   // ซ่อนหน้
 
 const Guard = (() => {
   const PAGES = [
-    { key: 'deposit', href: 'deposit.html', label: 'รับของฝาก',          need: null },
-    { key: 'approve', href: 'approve.html', label: 'ตรวจรับ / อนุมัติ',   need: 'inspector', guard: true },
-    { key: 'case-a',  href: 'case-a.html',  label: 'โครงยางเก่า/ฝากทิ้ง', cases: ['a_rm', 'a_qc', 'a_acc'] },
-    { key: 'case-b',  href: 'case-b.html',  label: 'ฝากวัด/แกะแบบ',     cases: ['b'] },
-    { key: 'case-c',  href: 'case-c.html',  label: 'ฝากอัดกะทะ',    cases: ['c'] },
-    { key: 'case-d',  href: 'case-d.html',  label: 'พัสดุ',       cases: ['d'] },
-    { key: 'case-e',  href: 'case-e.html',  label: 'อุปกรณ์',     cases: ['e'] },
-    { key: 'case-f',  href: 'case-f.html',  label: 'เอกสาร',      cases: ['f'] },
-    { key: 'outbound', href: 'outbound.html', label: 'ฝากขาออก',        cases: ['out_sales', 'out_driver'], inspectorOk: true, guard: true },
-    { key: 'track',   href: 'track.html',   label: 'ติดตาม/ค้นหา',        need: null },
-    { key: 'admin',   href: 'admin.html',   label: 'จัดการระบบ',          need: 'admin' },
-    { key: 'manual',  href: 'manual.html',  label: 'คู่มือ',               need: null, guard: true },
+    { key: 'portal',  href: 'portal.html',  label: 'หน้าหลัก',            need: null, guard: true, group: '', icon: '🏠', desc: 'ทางเข้าทุกหน้าที่คุณใช้ได้' },
+    { key: 'deposit', href: 'deposit.html', label: 'รับของฝาก',          need: null, group: 'งานประจำวัน', icon: '📥', desc: 'บันทึกรับของฝากกลับโรงงาน ถ่ายรูป และดูรายการที่คุณรับ' },
+    { key: 'track',   href: 'track.html',   label: 'ติดตาม/ค้นหา',        need: null, group: 'งานประจำวัน', icon: '🔎', desc: 'ค้นหางาน ดูว่าอยู่ขั้นไหน พร้อมรูปและหมายเหตุ' },
+    { key: 'approve', href: 'approve.html', label: 'ตรวจรับ / อนุมัติ',   need: 'inspector', guard: true, group: 'ตรวจรับและอนุมัติ', icon: '✅', desc: 'รปภ. → ฝ่ายบุคคล → ผู้จัดการ และเลือกประเภท Case' },
+    { key: 'case-a',  href: 'case-a.html',  label: 'โครงยางเก่า/ฝากทิ้ง', cases: ['a_rm', 'a_qc', 'a_acc'], group: 'ขั้นตอนของแต่ละ Case', icon: '🛞', desc: 'Case A · RM → QC → ACC' },
+    { key: 'case-b',  href: 'case-b.html',  label: 'ฝากวัด/แกะแบบ',     cases: ['b'], group: 'ขั้นตอนของแต่ละ Case', icon: '📐', desc: 'Case B · แผนกออกแบบรับยอด' },
+    { key: 'case-c',  href: 'case-c.html',  label: 'ฝากอัดกะทะ',    cases: ['c'], group: 'ขั้นตอนของแต่ละ Case', icon: '🔧', desc: 'Case C · แผนกเซอร์วิสรับยอด' },
+    { key: 'case-d',  href: 'case-d.html',  label: 'พัสดุ',       cases: ['d'], group: 'ขั้นตอนของแต่ละ Case', icon: '📦', desc: 'Case D · รับยอดพัสดุ' },
+    { key: 'case-e',  href: 'case-e.html',  label: 'อุปกรณ์',     cases: ['e'], group: 'ขั้นตอนของแต่ละ Case', icon: '🧰', desc: 'Case E · รับยอดอุปกรณ์' },
+    { key: 'case-f',  href: 'case-f.html',  label: 'เอกสาร',      cases: ['f'], group: 'ขั้นตอนของแต่ละ Case', icon: '📄', desc: 'Case F · รับยอดเอกสาร' },
+    { key: 'outbound', href: 'outbound.html', label: 'ฝากขาออก',        cases: ['out_sales', 'out_driver'], inspectorOk: true, guard: true, group: 'ขาออก', icon: '🚚', desc: 'ใบนำของออก → รปภ. ตรวจขาออก → พขร. นำส่ง → ลูกค้ารับ' },
+    { key: 'admin',   href: 'admin.html',   label: 'จัดการระบบ',          need: 'admin', group: 'ผู้ดูแลระบบ', icon: '⚙️', desc: 'ผู้ตรวจ สิทธิ์ผู้ใช้ และรายชื่อ รปภ./ผู้อนุมัติ' },
+    { key: 'manual',  href: 'manual.html',  label: 'คู่มือ',               need: null, guard: true, group: 'ช่วยเหลือ', icon: '📖', desc: 'วิธีใช้งานแต่ละขั้นตอน' },
   ];
   const CSS = `#hdr select{display:none!important}
 #gnav{display:flex;gap:6px;flex-wrap:wrap;padding:8px 16px;background:#fff;border-bottom:1px solid var(--line)}
@@ -88,5 +90,5 @@ const Guard = (() => {
       return true;
     } catch { show(); return false; }
   }
-  return { init, get roles() { return current; } };
+  return { init, get roles() { return current; }, get pages() { return PAGES.filter(p => can(p, current)); } };
 })();
