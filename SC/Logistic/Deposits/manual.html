@@ -161,7 +161,16 @@ code{background:#eef1f5;padding:1px 6px;border-radius:6px;font-size:13px}
     <div class="note">ทุกการเพิ่ม/แก้/ปิดใช้งานถูกบันทึกประวัติไว้ (ใครทำ เมื่อไร)</div>
   </div></details>
 
-  <details class="sec" data-for="all"><summary>10. คำถามที่พบบ่อย <span class="mine" hidden>สำหรับคุณ</span></summary><div class="sbody">
+  <details class="sec" data-for="staff"><summary>10. ติดตามและค้นหางาน (พนักงานทุกคน) <span class="mine" hidden>สำหรับคุณ</span></summary><div class="sbody">
+    <p>เมนู <b>ติดตาม/ค้นหา</b> ใช้ดูว่างานใดอยู่ขั้นไหน ดูอย่างเดียว แก้ไขอะไรไม่ได้</p>
+    <ol>
+      <li>พิมพ์คำค้นได้จาก เลขงาน, เลข HR, เลขใบนำของออก, ชื่อลูกค้า, ชื่อสินค้า, ผู้รับของ, แผนก หรือประเภท Case</li>
+      <li>กรองด้วยสถานะ (ยังไม่จบ / จบแล้ว / ขั้นใดขั้นหนึ่ง) และช่วงวันที่ที่รับของ</li>
+      <li>กดที่งานเพื่อดูความคืบหน้าตั้งแต่รับของจนลูกค้ารับของ มีชื่อผู้ทำ เวลา หมายเหตุ และรูปของแต่ละขั้น</li>
+    </ol>
+  </div></details>
+
+  <details class="sec" data-for="all"><summary>11. คำถามที่พบบ่อย <span class="mine" hidden>สำหรับคุณ</span></summary><div class="sbody">
     <h4>เปิดหน้าแล้วถูกพากลับไปหน้ารับของฝาก</h4>
     <p>บัญชีของคุณยังไม่ได้รับสิทธิ์หน้านั้น แจ้งผู้ดูแลระบบพร้อมรหัสพนักงาน</p>
     <h4>เมนูไม่ครบ</h4>
@@ -203,6 +212,7 @@ Guard.init('manual').then(ok => {
     out: c.some(x => x.startsWith('out_')),
     'out-guard': !!(R.guard || R.inspector),
     admin: !!R.admin,
+    staff: !R.guard,
   };
   all().forEach(d => {
     const k = d.dataset.for, on = !!mine[k];
