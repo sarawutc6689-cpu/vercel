@@ -33,6 +33,7 @@ table.info th{text-align:left;color:var(--muted);font-weight:500;padding:4px 10p
 .gallery .x{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line)}
 .gallery .x img{aspect-ratio:auto;height:100%;border-radius:0}
 .gallery .x button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:#000a;color:#fff;cursor:pointer}
+.phead{margin-top:12px;font-size:13px;font-weight:600;color:var(--muted)}
 .lock,.hist{background:#f6f7f9;border-radius:12px;padding:12px 14px;color:var(--muted);line-height:1.7;font-size:14px}
 .hist{margin-top:12px}.hist b{color:#222}
 .okbox{background:var(--ok-soft);color:var(--ok);padding:14px;border-radius:12px;font-weight:600;line-height:1.7}
@@ -77,7 +78,7 @@ const STAGE = {
 };
 const STEPS = ['ออกใบ', 'รปภ. ตรวจ', 'พขร. นำส่ง', 'ลูกค้ารับ'];
 const ERR = { WRONG_STAGE: 'งานนี้ถูกดำเนินการไปแล้ว (รีเฟรชรายการให้)', FORBIDDEN: 'คุณไม่มีสิทธิ์ทำรายการนี้',
-              DEST_REQUIRED: 'กรอกปลายทาง', PHOTO_REQUIRED: 'ต้องแนบรูปหลักฐานอย่างน้อย 1 รูป', APPROVER_NOT_FOUND: 'ไม่พบชื่อ รปภ. นี้ในระบบ' };
+              DEST_REQUIRED: 'กรอกปลายทาง', PHOTO_REQUIRED: 'ต้องแนบรูปอย่างน้อย 1 รูป', PHOTO_TOO_MANY: 'แนบรูปได้สูงสุด 2 รูป', APPROVER_NOT_FOUND: 'ไม่พบชื่อ รปภ. นี้ในระบบ' };
 const errMsg = e => { const t = String(e?.message || ''); for (const k in ERR) if (t.includes(k)) return ERR[k]; return 'ทำรายการไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่'; };
 const itemsHtml = j => j.items.map(i => esc(i.product_name) + ' ×' + esc(i.qty) + (i.unit ? ' ' + esc(i.unit) : '')).join('<br>');
 const itemsLine = j => j.items.map(i => esc(i.product_name) + ' ×' + i.qty).join(', ');
@@ -142,9 +143,45 @@ function stepper(n) {   // n = จำนวนขั้นที่ทำแล�
   $('stepper').innerHTML = STEPS.map((t, i) => `<div class="step ${i < n ? 'done' : i === n ? 'now' : ''}"><div class="stamp">${i < n ? '✓' : i + 1}</div><div>${t}</div></div>${i < 3 ? `<div class="conn ${i < n - 1 ? 'done' : ''}"></div>` : ''}`).join('');
 }
 
+// ---------- แนบรูปทุกขั้น (ขั้นละ 1-2 รูป) ----------
+const PHOTO_MAX = 2;
+const STEP_LABEL = { create: 'ออกใบ (ฝ่ายขาย)', guard: 'รปภ. ตรวจขาออก', driver: 'พขร. นำส่ง', customer: 'ลูกค้ารับของ' };
+function pickerHtml(hint) {
+  return `<label>รูปถ่าย <span class="req">*</span> <span class="mute">(1-${PHOTO_MAX} รูป)</span></label>
+    <div class="mute" style="margin-bottom:8px">${hint}</div>
+    <input id="file" type="file" accept="image/*" multiple style="display:none">
+    <button class="btn ghost sm" id="pick" type="button">ถ่ายรูป / เลือกรูป</button>
+    <div class="gallery" id="proof"></div>`;
+}
+function bindPicker() {
+  $('pick').onclick = () => $('file').click();
+  $('file').onchange = async e => {
+    for (const f of [...e.target.files]) {
+      if (proof.length >= PHOTO_MAX) { toast(`แนบรูปได้สูงสุด ${PHOTO_MAX} รูป`, 'error'); break; }
+      try { const blob = await resizeImage(f); proof.push({ blob, url: URL.createObjectURL(blob) }); } catch { toast('เปิดรูปบางรูปไม่ได้', 'error'); }
+    }
+    e.target.value = ''; drawProof();
+  };
+  $('proof').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) { proof.splice(+b.dataset.i, 1); drawProof(); } };
+  drawProof();
+}
+function drawProof() {
+  $('proof').innerHTML = proof.map((p, i) => `<div class="x"><img src="${p.url}" alt="รูปที่ ${i + 1}"><button type="button" data-i="${i}" aria-label="ลบรูป">×</button></div>`).join('');
+  $('pick').hidden = proof.length >= PHOTO_MAX;
+}
+async function uploadProof(btn, tag) {
+  const paths = [], batch = crypto.randomUUID();
+  for (let i = 0; i < proof.length; i++) {
+    btn.textContent = `กำลังอัปโหลดรูป ${i + 1}/${proof.length}...`;
+    paths.push(await uploadFile(`outbound/${tag}/${batch}/${i + 1}.jpg`, proof[i].blob, 'image/jpeg'));
+  }
+  return paths;
+}
+const photosByStep = s => { const m = {}; (s.out_photos || []).forEach(h => (m[h.step] ??= []).push(h.path)); return m; };
+
 // ---------- ฝ่ายขาย: ออกใบนำของออก ----------
 function openReady(j) {
-  cur = { kind: 'ready', id: j.id }; show(`ออกใบนำของออก · ${j.job_no}`); stepper(0);
+  cur = { kind: 'ready', id: j.id }; proof = []; show(`ออกใบนำของออก · ${j.job_no}`); stepper(0);
   $('dInfo').innerHTML = `<table class="info">
       <tr><th>ลูกค้า</th><td>${esc(j.customer_name)}</td></tr>
       <tr><th>สินค้า</th><td>${itemsHtml(j)}</td></tr>
@@ -158,15 +195,19 @@ function openReady(j) {
     <input id="oDest" autocomplete="off" value="${esc(j.customer_name)}">
     <label for="oRemark">หมายเหตุ</label>
     <textarea id="oRemark" rows="2" placeholder="ถ้ามี"></textarea>
+    ${pickerHtml('ถ่ายรูปสินค้าที่เตรียมส่งออก ก่อนส่งให้ รปภ.')}
     <button class="btn" id="ok" style="margin-top:14px">ออกใบนำของออก</button>`;
+  bindPicker();
   $('ok').onclick = async () => {
     const dest = $('oDest').value.trim();
     if (!dest) return toast('กรอกปลายทาง', 'error');
+    if (!proof.length) return toast('แนบรูปสินค้าอย่างน้อย 1 รูป', 'error');
     if (!await confirmBox({ title: 'ออกใบนำของออก?', message: 'ระบบจะส่งงานต่อให้ รปภ. ตรวจขาออก',
           rows: [['อ้างอิงงาน', j.job_no], ['ลูกค้า', j.customer_name], ['ปลายทาง', dest]], okText: 'ออกใบ' })) return;
     $('ok').disabled = true; $('ok').textContent = 'กำลังบันทึก...';
     try {
-      const r = await rpc('outbound_create', { p_job_id: j.id, p_dest: dest, p_remark: $('oRemark').value });
+      const paths = await uploadProof($('ok'), 'create');
+      const r = await rpc('outbound_create', { p_job_id: j.id, p_dest: dest, p_remark: $('oRemark').value, p_photos: paths });
       if (!r.ok) { toast(ERR[r.error] || 'ไม่สำเร็จ', 'error'); return loadAll(); }
       toast('ออกใบแล้ว เลขที่ ' + r.out_no);
       tab = 'track'; await loadAll(); const s = slips.find(x => x.out_no === r.out_no); if (s) openSlip(s);
@@ -175,6 +216,11 @@ function openReady(j) {
 }
 
 // ---------- รายละเอียดใบนำของออก + ขั้นตอนถัดไป ----------
+function stepPhotosHtml(s) {
+  const m = photosByStep(s);
+  return ['create', 'guard', 'driver', 'customer'].filter(k => m[k]).map(k =>
+    `<div class="phead">รูป · ${STEP_LABEL[k]}</div><div class="gallery">${m[k].map(p => `<a href="${fileUrl(p)}" target="_blank" rel="noopener"><img src="${fileUrl(p)}" alt="รูป ${STEP_LABEL[k]}"></a>`).join('')}</div>`).join('');
+}
 function openSlip(s) {
   cur = { kind: 'slip', id: s.id }; proof = [];
   const st = STAGE[s.status]; show(s.out_no); stepper(st.n);
@@ -185,8 +231,8 @@ function openSlip(s) {
       <tr><th>สินค้า</th><td>${itemsHtml(s)}</td></tr>
       ${s.remark ? `<tr><th>หมายเหตุ</th><td>${esc(s.remark)}</td></tr>` : ''}
       <tr><th>ออกใบโดย</th><td>${esc(s.created_name || s.created_by)} · ${fmtDate(s.created_at)}</td></tr></table>
-    ${s.steps.length ? `<div class="hist">${s.steps.map(x => `<div><b>${{ guard: 'รปภ. ตรวจขาออก', driver: 'พขร. นำส่ง', customer: 'ลูกค้ารับของ' }[x.step]}</b> · ${esc(x.name)} · ${fmtDate(x.at)}</div>`).join('')}</div>` : ''}
-    ${s.proof.length ? `<div class="gallery">${s.proof.map(p => `<a href="${fileUrl(p)}" target="_blank" rel="noopener"><img src="${fileUrl(p)}" alt="รูปหลักฐานลูกค้ารับของ"></a>`).join('')}</div>` : ''}
+    ${stepPhotosHtml(s)}
+    ${s.steps.length ? `<div class="hist">${s.steps.map(x => `<div><b>${STEP_LABEL[x.step]}</b> · ${esc(x.name)} · ${fmtDate(x.at)}</div>`).join('')}</div>` : ''}
     <button class="btn ghost sm" id="print" type="button" style="margin-top:12px">พิมพ์ใบนำของออก</button>`;
   $('print').onclick = () => printSlip(s);
   renderAction(s);
@@ -206,7 +252,8 @@ async function renderAction(s) {
     $('action').innerHTML = (R.guard
       ? `<div class="mute" style="margin-bottom:12px">ผู้ตรวจ: <b>${esc(Auth.get()?.name || '')}</b> (จากบัญชีที่ล็อกอิน)</div>`
       : `<label for="aName">ชื่อ รปภ. <span class="req">*</span></label><select id="aName"><option value="">กำลังโหลด...</option></select>`)
-      + `<div class="mute" style="margin-bottom:10px">ตรวจสินค้าที่นำออกให้ตรงกับใบนำของออก</div><button class="btn" id="ok">ยืนยันตรวจขาออก</button>`;
+      + `<div class="mute" style="margin-bottom:10px">ตรวจสินค้าที่นำออกให้ตรงกับใบนำของออก</div>${pickerHtml('ถ่ายรูปสินค้าที่ตรวจตอนนำออกจากโรงงาน')}<button class="btn" id="ok" style="margin-top:14px">ยืนยันตรวจขาออก</button>`;
+    bindPicker();
     if (!R.guard) {
       try {
         const names = await rpc('approver_names', { p_role: 'security' });
@@ -216,47 +263,27 @@ async function renderAction(s) {
     $('ok').onclick = () => submit(s, 'guard');
   } else if (nx === 'driver') {
     $('action').innerHTML = `<div class="mute" style="margin-bottom:12px">ผู้ยืนยัน: <b>${esc(Auth.get()?.name || '')}</b> (จากบัญชีที่ล็อกอิน)</div>
-      <button class="btn" id="ok">ยืนยันรับของไปนำส่ง</button>`;
+      ${pickerHtml('ถ่ายรูปสินค้าที่ขึ้นรถ ก่อนออกไปส่ง')}
+      <button class="btn" id="ok" style="margin-top:14px">ยืนยันรับของไปนำส่ง</button>`;
+    bindPicker();
     $('ok').onclick = () => submit(s, 'driver');
   } else {
-    $('action').innerHTML = `<div class="mute" style="margin-bottom:10px">ถ่ายรูปใบนำของออกที่ลูกค้าเซ็นรับ หรือรูปของที่ส่งมอบ (อย่างน้อย 1 รูป)</div>
-      <input id="file" type="file" accept="image/*" multiple style="display:none">
-      <button class="btn ghost sm" id="pick" type="button">ถ่ายรูป / เลือกรูป</button>
-      <div class="gallery" id="proof"></div>
+    $('action').innerHTML = `${pickerHtml('ถ่ายรูปใบนำของออกที่ลูกค้าเซ็นรับ หรือรูปของที่ส่งมอบ')}
       <button class="btn" id="ok" style="margin-top:14px">ยืนยันลูกค้ารับของ จบงาน</button>`;
-    $('pick').onclick = () => $('file').click();
-    $('file').onchange = async e => {
-      for (const f of [...e.target.files]) {
-        if (proof.length >= 4) { toast('แนบรูปได้สูงสุด 4 รูป', 'error'); break; }
-        try { const blob = await resizeImage(f); proof.push({ blob, url: URL.createObjectURL(blob) }); } catch { toast('เปิดรูปบางรูปไม่ได้', 'error'); }
-      }
-      e.target.value = ''; drawProof();
-    };
-    $('proof').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) { proof.splice(+b.dataset.i, 1); drawProof(); } };
+    bindPicker();
     $('ok').onclick = () => submit(s, 'customer');
   }
 }
-function drawProof() {
-  $('proof').innerHTML = proof.map((p, i) => `<div class="x"><img src="${p.url}" alt="รูปที่ ${i + 1}"><button type="button" data-i="${i}" aria-label="ลบรูป">×</button></div>`).join('');
-}
-
 async function submit(s, step) {
   const name = step === 'guard' ? (R.guard ? Auth.get()?.name : $('aName')?.value) : Auth.get()?.name;
   if (step === 'guard' && !name) return toast('เลือกชื่อ รปภ.', 'error');
-  if (step === 'customer' && !proof.length) return toast('แนบรูปหลักฐานอย่างน้อย 1 รูป', 'error');
+  if (!proof.length) return toast('แนบรูปอย่างน้อย 1 รูป', 'error');
   const lbl = { guard: 'ยืนยันตรวจขาออก?', driver: 'ยืนยันรับของไปนำส่ง?', customer: 'ยืนยันลูกค้ารับของ และจบงาน?' }[step];
   if (!await confirmBox({ title: lbl, message: 'เมื่อยืนยันแล้วจะแก้ไขไม่ได้',
-        rows: [['ใบนำของออก', s.out_no], ['ลูกค้า', s.customer_name], ['ผู้ยืนยัน', name || '-']], okText: 'ยืนยัน' })) return;
+        rows: [['ใบนำของออก', s.out_no], ['ลูกค้า', s.customer_name], ['ผู้ยืนยัน', name || '-'], ['รูปแนบ', proof.length + ' รูป']], okText: 'ยืนยัน' })) return;
   const btn = $('ok'), label = btn.textContent; btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
   try {
-    let paths = [];
-    if (step === 'customer') {
-      const batch = crypto.randomUUID();
-      for (let i = 0; i < proof.length; i++) {
-        btn.textContent = `กำลังอัปโหลดรูป ${i + 1}/${proof.length}...`;
-        paths.push(await uploadFile(`outbound/${batch}/${i + 1}.jpg`, proof[i].blob, 'image/jpeg'));
-      }
-    }
+    const paths = await uploadProof(btn, step);
     const r = await rpc('outbound_step', { p_slip_id: s.id, p_step: step, p_name: step === 'guard' && !R.guard ? name : null, p_photos: paths });
     if (!r.ok) { toast(ERR[r.error] || 'ไม่สำเร็จ', 'error'); return loadAll(); }
     toast(step === 'customer' ? 'จบงานเรียบร้อย' : 'บันทึกแล้ว');
