@@ -13,9 +13,7 @@
 .hello .mute{font-size:14px}
 .role{display:inline-block;margin:6px 6px 0 0;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:#f6f1f1;color:#5c4a4a}
 .grp{margin:20px 0 8px;font-size:13.5px;font-weight:700;color:var(--muted);letter-spacing:.2px}
-.grid{display:grid;grid-template-columns:1fr;gap:10px}
-@media(min-width:560px){.grid{grid-template-columns:repeat(2,1fr)}}
-@media(min-width:900px){.grid{grid-template-columns:repeat(3,1fr)}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
 a.tile{display:flex;gap:12px;align-items:flex-start;padding:14px;background:#fff;border:1px solid var(--line);border-radius:14px;text-decoration:none;color:inherit;transition:border-color .15s,box-shadow .15s}
 a.tile:hover,a.tile:focus-visible{border-color:var(--red);box-shadow:0 2px 10px rgba(200,16,46,.12);outline:none}
 .ico{flex:none;width:42px;height:42px;border-radius:12px;background:#fdecee;display:flex;align-items:center;justify-content:center;font-size:21px}
