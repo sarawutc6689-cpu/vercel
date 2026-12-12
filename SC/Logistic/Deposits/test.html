@@ -3,177 +3,251 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ตรวจรับ / อนุมัติ | AMS-CS</title>
+<title>จัดการผู้ตรวจ | AMS-CS</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link rel="stylesheet" href="common.css">
 <style>
-.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
-.steps div{text-align:center;font-size:12.5px;padding:7px 2px;border-radius:8px;background:#e9ecf1;color:var(--muted);font-weight:500}
-.steps .done{background:var(--ok-soft);color:var(--ok)}
-.steps .now{background:var(--red);color:#fff;font-weight:700}
-.q{padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:12px;align-items:center}
-.q:last-child{border:0}.q:hover{background:#fafafa}
-.q .no{font-weight:700}
-.q .badge{background:#fff3cd;color:#8a6500}
-table.info{width:100%;border-collapse:collapse;font-size:14px}
-table.info th{text-align:left;color:var(--muted);font-weight:500;padding:4px 10px 4px 0;white-space:nowrap;vertical-align:top;width:92px}
-.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-.gallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--line)}
-.cases button{display:block;width:100%;text-align:left;margin-bottom:8px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-weight:600;cursor:pointer}
-.cases button:hover{border-color:var(--red)}
-.cases button.hint{border-color:var(--red);background:#fff5f5}
-.cases small{display:block;font-weight:400;color:var(--muted)}
-.refbox{background:var(--ok-soft);color:var(--ok);padding:10px 14px;border-radius:10px;font-weight:600;margin-top:10px}
+.grp{font-size:13px;font-weight:600;color:var(--muted);margin:16px 0 6px}
+.ap{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.ap:last-child{border:0}
+.ap .n{flex:1;font-weight:500}
+.ap.off .n{color:var(--muted);text-decoration:line-through}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:#eceff3;color:var(--muted)}
+.tag.warn{background:#fff3cd;color:#8a6500}
+.ap button{font:inherit;font-size:13px;padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+.ap button:hover{border-color:var(--red);color:var(--red)}
+.pw{display:flex;gap:8px}.pw button{width:auto;white-space:nowrap}
+.acts{display:flex;gap:8px;margin-top:14px}
+code{background:#eef1f5;padding:2px 6px;border-radius:6px;font-size:13px;word-break:break-all}
+
+/* จัดเลย์เอาต์ 3 คอลัมน์ */
+.wrap{max-width:1400px}
+#main:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+#main .col{display:flex;flex-direction:column;gap:16px;min-width:0}
+#main .col .card{margin:0}
+@media (max-width:1000px){#main:not([hidden]){grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div id="hdr"></div>
 <div class="wrap">
-  <div id="listView">
-    <div class="card"><h2>งานที่รอดำเนินการ</h2><div class="body" id="queue"><span class="mute">กำลังโหลด...</span></div></div>
-  </div>
+  <div class="card" id="deny" hidden><h2>ไม่มีสิทธิ์เข้าหน้านี้</h2><div class="body" id="denyMsg"></div></div>
 
-  <div id="detailView" hidden>
-    <button class="btn ghost sm" id="back" style="margin-bottom:12px">← กลับรายการ</button>
-    <div class="steps" id="steps"></div>
-    <div class="card"><h2 id="dTitle"></h2><div class="body" id="dInfo"></div></div>
-    <div class="card"><h2 id="aTitle"></h2><div class="body" id="action"></div></div>
+  <div id="main" hidden>
+
+    <!-- คอลัมน์ 1: ฟอร์ม + รายชื่อผู้ตรวจ -->
+    <div class="col">
+      <div class="card"><h2 id="fTitle">เพิ่มผู้ตรวจ</h2><div class="body">
+        <label for="role">บทบาท</label>
+        <select id="role"></select>
+        <label for="name">ชื่อที่แสดงตอนเซ็น <span class="req">*</span></label>
+        <input id="name" autocomplete="off">
+        <label for="pass" id="passLbl">รหัสผ่าน</label>
+        <div class="pw"><input id="pass" type="password" autocomplete="new-password"><button class="btn ghost sm" id="eye" type="button">แสดง</button></div>
+        <div class="mute" id="passHint" style="margin-top:4px"></div>
+        <div class="acts"><button class="btn" id="save">เพิ่มผู้ตรวจ</button><button class="btn ghost" id="cancel" hidden>ยกเลิก</button></div>
+      </div></div>
+
+      <div class="card"><h2>รายชื่อผู้ตรวจ</h2><div class="body" id="list"><span class="mute">กำลังโหลด...</span></div></div>
+    </div>
+
+    <!-- คอลัมน์ 2: สิทธิ์ตรวจรับ / อนุมัติ -->
+    <div class="col">
+      <div class="card"><h2>ผู้มีสิทธิ์เข้าหน้าตรวจรับ / อนุมัติ</h2><div class="body">
+        <label for="inspCode">รหัสพนักงาน</label>
+        <div class="pw"><input id="inspCode" autocomplete="off" placeholder="กรอกรหัสพนักงาน"><button class="btn" id="inspAdd" type="button">เพิ่ม</button></div>
+        <div class="mute" style="margin:4px 0 8px">คนที่อยู่ในรายการนี้จะเห็นเมนู "ตรวจรับ / อนุมัติ" และกดยืนยันงานได้ (แอดมินเข้าได้อยู่แล้ว)</div>
+        <div id="inspList"><span class="mute">กำลังโหลด...</span></div>
+      </div></div>
+    </div>
+
+    <!-- คอลัมน์ 3: สิทธิ์ Case และขาออก -->
+    <div class="col">
+      <div class="card"><h2>สิทธิ์เข้าหน้า Case และขาออก</h2><div class="body">
+        <label for="crRole">หน้า / ขั้นตอน</label>
+        <select id="crRole"></select>
+        <label for="crCode">รหัสพนักงาน</label>
+        <div class="pw"><input id="crCode" autocomplete="off" placeholder="รหัสพนักงาน"><button class="btn" id="crAdd" type="button">เพิ่ม</button></div>
+        <div class="mute" style="margin:4px 0 8px">คนที่ได้สิทธิ์จะเห็นเมนูหน้านั้น และกดยืนยันขั้นตอนของตัวเองได้ (แอดมินเข้าได้ทุกหน้าอยู่แล้ว)</div>
+        <div id="crList"><span class="mute">กำลังโหลด...</span></div>
+      </div></div>
+    </div>
+
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="common.js"></script>
+<script src="guard.js"></script>
+<script src="ui.js"></script>
 <script>
 if (!requireLogin()) throw new Error('not logged in');
-renderHeader('ตรวจรับ / อนุมัติ');
+renderHeader('จัดการผู้ตรวจ');
 
-// status ปัจจุบันของงาน -> ขั้นที่ต้องทำต่อไป
-const STAGES = [
-  { status: 'received',      label: 'รปภ.',        step: 'security' },
-  { status: 'security_done', label: 'ฝ่ายบุคคล',   step: 'hr' },
-  { status: 'hr_done',       label: 'ผู้จัดการ',    step: 'mng' },
-  { status: 'mng_done',      label: 'เลือกประเภท', step: 'case' },
-];
-const CASES = [
-  { name: 'Case A : โครงยางเก่า / ฝากทิ้ง', match: 'โครงยางเก่า' },
-  { name: 'Case B : ฝากวัด/แกะแบบ',        match: 'ฝากวัด' },
-  { name: 'Case C : ฝากอัดกระทะ',           match: 'ฝากอัดกะทะ' },
+const ROLES = [
+  { key: 'security', label: 'รปภ.',            pass: true },
+  { key: 'hr',       label: 'ฝ่ายบุคคล',        pass: true },
+  { key: 'mng',      label: 'ผู้จัดการ',         pass: false },
+  { key: 'rm',       label: 'คลังวัตถุดิบ',               pass: true },
+  { key: 'qc',       label: 'ควบคุมคุณภาพ',               pass: true },
+  { key: 'acc',      label: 'บัญชี',      pass: true },
+  { key: 'dd',       label: 'พัฒนาผลิตภัณฑ์',               pass: true },
 ];
 const ERR = {
-  BAD_PASSWORD: 'รหัสผ่านไม่ถูกต้อง',
-  LOCKED: 'ใส่รหัสผิดหลายครั้ง กรุณารอ 10 นาที',
-  WRONG_STAGE: 'งานนี้ถูกดำเนินการไปแล้ว (รีเฟรชรายการให้)',
+  DUPLICATE: 'มีชื่อนี้ในบทบาทนี้อยู่แล้ว',
+  PASS_SHORT: 'รหัสผ่านต้องยาวอย่างน้อย 6 ตัวอักษร (บทบาทนี้บังคับต้องมีรหัสผ่าน)',
 };
-const stageOf = j => STAGES.findIndex(s => s.status === j.status);
+const roleOf = k => ROLES.find(r => r.key === k);
+let list = [], editId = null;
 
-let queue = [], job = null;
-const names = {};   // cache รายชื่อผู้ตรวจ
+$('role').innerHTML = ROLES.map(r => `<option value="${r.key}">${r.label}</option>`).join('');
 
-async function loadQueue(openId) {
+function hint() {
+  const r = roleOf($('role').value);
+  $('passLbl').innerHTML = 'รหัสผ่าน' + (r.pass && !editId ? ' <span class="req">*</span>' : '');
+  $('passHint').textContent = editId ? 'เว้นว่าง = ไม่เปลี่ยนรหัสผ่านเดิม'
+    : r.key === 'security' ? 'รหัสผ่านนี้คือ PIN ที่ รปภ. ใช้ล็อกอินเอง (อย่างน้อย 6 ตัว) ชื่อที่ตั้งคือรหัสผู้ใช้ ถ้าไม่ตั้งจะล็อกอินไม่ได้'
+    : r.pass ? 'บทบาทนี้ต้องใช้รหัสผ่านตอนเซ็น (อย่างน้อย 6 ตัว)' : 'บทบาทนี้ไม่บังคับรหัสผ่าน (ใส่หรือไม่ใส่ก็ได้)';
+}
+$('role').onchange = hint;
+$('eye').onclick = () => { const p = $('pass'); p.type = p.type === 'password' ? 'text' : 'password'; $('eye').textContent = p.type === 'password' ? 'แสดง' : 'ซ่อน'; };
+
+async function init() {
+  const s = Auth.get();
   try {
-    queue = await rpc('approval_queue');
-    const cur = openId && queue.find(j => j.id === openId);
-    if (cur) return openJob(cur);
-    showList();
-  } catch { $('queue').innerHTML = '<span class="mute">โหลดรายการไม่สำเร็จ ลองใหม่อีกครั้ง</span>'; }
-}
-
-function showList() {
-  job = null; $('detailView').hidden = true; $('listView').hidden = false;
-  $('queue').innerHTML = queue.length ? queue.map(j => `<div class="q" data-id="${j.id}">
-      <div style="flex:1"><div><span class="no">${esc(j.job_no)}</span> · ${esc(j.type)}</div>
-      <div>${esc(j.customer_name)} · ${j.items.map(i => esc(i.product_name) + ' ×' + i.qty).join(', ')}</div>
-      <div class="mute">${fmtDate(j.created_at)}${j.department ? ' · ส่งแผนก ' + esc(j.department) : ''}</div></div>
-      <span class="badge">รอ${esc(STAGES[stageOf(j)]?.label || '')}</span></div>`).join('')
-    : '<span class="mute">ไม่มีงานค้าง</span>';
-}
-$('queue').onclick = e => { const q = e.target.closest('.q'); if (q) openJob(queue.find(j => j.id == q.dataset.id)); };
-$('back').onclick = () => loadQueue();
-
-function openJob(j) {
-  job = j; const si = stageOf(j), st = STAGES[si];
-  $('listView').hidden = true; $('detailView').hidden = false; window.scrollTo(0, 0);
-  $('steps').innerHTML = STAGES.map((s, i) => `<div class="${i < si ? 'done' : i === si ? 'now' : ''}">${i < si ? '✓ ' : ''}${i + 1}. ${s.label}</div>`).join('');
-  $('dTitle').textContent = j.job_no;
-  $('dInfo').innerHTML = `<table class="info">
-    <tr><th>ลูกค้า</th><td>${esc(j.customer_name)}</td></tr>
-    <tr><th>ประเภท</th><td>${esc(j.type)}</td></tr>
-    <tr><th>สินค้า</th><td>${j.items.map(i => esc(i.product_name) + ' ×' + esc(i.qty) + ' ' + esc(i.unit || '')).join('<br>')}</td></tr>
-    <tr><th>ส่งแผนก</th><td>${esc(j.department || '-')}</td></tr>
-    <tr><th>ผู้รับของ</th><td>${esc(j.emp_code)} ${esc(j.emp_name)} · ${fmtDate(j.created_at)}</td></tr>
-    ${j.remark ? `<tr><th>หมายเหตุ</th><td>${esc(j.remark)}</td></tr>` : ''}
-    ${j.approvals.map(a => `<tr><th>${{security:'รปภ.',hr:'ฝ่ายบุคคล',mng:'ผู้จัดการ'}[a.step]}</th><td>${esc(a.name)} · ${fmtDate(a.at)}</td></tr>`).join('')}
-  </table>
-  ${j.hr_job_no ? `<div class="refbox">เลขงาน HR: ${esc(j.hr_job_no)}</div>` : ''}
-  ${j.photos.length ? `<div class="gallery">${j.photos.map(p => `<a href="${fileUrl(p)}" target="_blank" rel="noopener"><img src="${fileUrl(p)}" alt="รูปสินค้า"></a>`).join('')}</div>` : ''}`;
-  renderAction(st);
-}
-
-async function renderAction(st) {
-  if (st.step === 'case') {
-    $('aTitle').textContent = 'เลือกประเภท Case';
-    $('action').innerHTML = `<div class="cases">${CASES.map(c => `<button data-case="${esc(c.name)}" class="${job.type.includes(c.match) ? 'hint' : ''}">${esc(c.name)}
-      ${job.type.includes(c.match) ? '<small>ตรงกับประเภทที่ระบุตอนรับของ</small>' : ''}</button>`).join('')}</div>
-      <div class="mute">ประเภทตอนรับของ: ${esc(job.type)}</div>`;
-    $('action').onclick = async e => {
-      const b = e.target.closest('button[data-case]'); if (!b) return;
-      if (!confirm(`ยืนยันเลือก “${b.dataset.case}” ?`)) return;
-      document.querySelectorAll('.cases button').forEach(x => x.disabled = true);
-      try {
-        const r = await rpc('set_case', { p_job_id: job.id, p_case: b.dataset.case });
-        if (!r.ok) toast(ERR[r.error] || 'ไม่สำเร็จ', 'error'); else toast('บันทึกแล้ว: ' + b.dataset.case);
-        loadQueue();
-      } catch { toast('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง', 'error'); document.querySelectorAll('.cases button').forEach(x => x.disabled = false); }
-    };
-    return;
-  }
-
-  const title = { security: 'รปภ. ตรวจและยืนยันรับ', hr: 'ฝ่ายบุคคลยืนยันรับ', mng: 'ผู้จัดการยืนยันอนุมัติ' }[st.step];
-  $('aTitle').textContent = title;
-  $('action').onclick = null;
-  $('action').innerHTML = `
-    ${st.step !== 'mng' ? `<label for="aName">ชื่อ${st.step === 'hr' ? 'ฝ่ายบุคคล' : ' รปภ.'} <span class="req">*</span></label>
-      <select id="aName"><option value="">กำลังโหลด...</option></select>` : ''}
-    ${st.step === 'mng' ? '<div class="mute">กดยืนยันเพื่ออนุมัติงานนี้</div>' : ''}
-    ${st.step === 'hr' ? `<label for="aPass">รหัสผ่านฝ่ายบุคคล <span class="req">*</span></label>
-      <input id="aPass" type="password" autocomplete="off">` : ''}
-    <button class="btn" id="ok" style="margin-top:14px">ยืนยัน</button>`;
-  $('ok').onclick = () => submit(st.step);
-
-  if (st.step !== 'mng') {
-    try {
-      names[st.step] ??= await rpc('approver_names', { p_role: st.step });
-      $('aName').innerHTML = '<option value="">-- เลือกชื่อ --</option>' + names[st.step].map(n => `<option>${esc(n)}</option>`).join('');
-      if (!names[st.step].length) toast('ยังไม่มีรายชื่อผู้ตรวจในระบบ (ให้ผู้ดูแลเพิ่มด้วย add_approver)', 'error');
-    } catch { toast('โหลดรายชื่อไม่สำเร็จ', 'error'); }
-  }
-}
-
-async function submit(step) {
-  const name = $('aName')?.value || null, pass = $('aPass')?.value || null;
-  if (step !== 'mng' && !name) return toast('เลือกชื่อ', 'error');
-  if (step === 'hr' && !pass) return toast('กรอกรหัสผ่าน', 'error');
-  const who = { security: 'รปภ.', hr: 'ฝ่ายบุคคล', mng: 'ผู้จัดการ' }[step];
-  if (!confirm(`ยืนยันการดำเนินการของ${who}${name ? ' (' + name + ')' : ''} ?`)) return;
-
-  $('ok').disabled = true; $('ok').textContent = 'กำลังบันทึก...';
-  try {
-    const r = await rpc('sign_step', { p_job_id: job.id, p_step: step, p_name: name, p_signature: null, p_password: pass });
-    if (!r.ok) {
-      toast(ERR[r.error] || 'ไม่สำเร็จ', 'error');
-      if (r.error === 'WRONG_STAGE') return loadQueue();
-      $('ok').disabled = false; $('ok').textContent = 'ยืนยัน'; return;
+    if (!(await rpc('am_i_admin'))) {
+      $('deny').hidden = false;
+      $('denyMsg').innerHTML = `หน้านี้สำหรับผู้ดูแลระบบเท่านั้น ให้ผู้ดูแลเพิ่มรหัสพนักงานของคุณ (<code>${esc(s.emp_code)}</code>) ในตาราง <code>app_admins</code>`;
+      return;
     }
-    toast(step === 'mng' ? `บันทึกแล้ว เลขงาน HR: ${r.ref_no}` : 'บันทึกแล้ว');
-    loadQueue(job.id);          // เปิดงานเดิมต่อที่ขั้นถัดไป
-  } catch {
-    toast('บันทึกไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่', 'error');
-    $('ok').disabled = false; $('ok').textContent = 'ยืนยัน';
-  }
+    $('main').hidden = false; hint(); load();
+  } catch { $('deny').hidden = false; $('denyMsg').textContent = 'ตรวจสอบสิทธิ์ไม่สำเร็จ ตรวจว่ารัน module_admin.sql แล้ว'; }
 }
 
-loadQueue();
+// ---------- สิทธิ์เข้าหน้า Case ----------
+const CASE_ROLES = [
+  { key: 'a_rm',  label: 'Case A · RM' },  { key: 'a_qc', label: 'Case A · QC' }, { key: 'a_acc', label: 'Case A · ACC (บัญชี)' },
+  { key: 'b', label: 'Case B · แผนกออกแบบ' }, { key: 'c', label: 'Case C · แผนกเซอร์วิส' },
+  { key: 'd', label: 'Case D · พัสดุ' }, { key: 'e', label: 'Case E · อุปกรณ์' }, { key: 'f', label: 'Case F · เอกสาร' },
+  { key: 'out_sales', label: 'ขาออก · ฝ่ายขาย (ออกใบนำของออก)' }, { key: 'out_driver', label: 'ขาออก · พขร. (นำส่ง / ลูกค้ารับ)' },
+];
+$('crRole').innerHTML = CASE_ROLES.map(r => `<option value="${r.key}">${esc(r.label)}</option>`).join('');
+async function loadCaseRoles() {
+  try {
+    const rows = await rpc('admin_list_case_roles');
+    $('crList').innerHTML = CASE_ROLES.map(r => {
+      const mem = rows.filter(x => x.role === r.key);
+      return `<div class="grp">${esc(r.label)} (${mem.length})</div>` + (mem.length
+        ? mem.map(m => `<div class="ap"><span class="n">${esc(m.emp_code)} ${esc(m.name || '(ไม่พบในข้อมูลพนักงาน)')}</span>
+            <button data-crm="${esc(m.emp_code)}" data-crr="${r.key}">ลบสิทธิ์</button></div>`).join('')
+        : '<div class="mute">ยังไม่มี</div>');
+    }).join('');
+  } catch { $('crList').innerHTML = '<span class="mute">โหลดไม่สำเร็จ (รัน case_pages.sql แล้วหรือยัง?)</span>'; }
+}
+$('crAdd').onclick = async () => {
+  const code = $('crCode').value.trim();
+  if (!code) return toast('กรอกรหัสพนักงาน', 'error');
+  $('crAdd').disabled = true;
+  try {
+    const r = await rpc('admin_add_case_role', { p_emp: code, p_role: $('crRole').value });
+    if (!r.ok) return toast(r.error === 'NOT_FOUND' ? 'ไม่พบรหัสพนักงานนี้' : 'ไม่สำเร็จ', 'error');
+    $('crCode').value = ''; toast('เพิ่มสิทธิ์แล้ว'); loadCaseRoles();
+  } catch { toast('ไม่สำเร็จ ตรวจสอบสิทธิ์หรืออินเทอร์เน็ตแล้วลองใหม่', 'error'); }
+  finally { $('crAdd').disabled = false; }
+};
+$('crCode').onkeydown = e => { if (e.key === 'Enter') $('crAdd').click(); };
+$('crList').onclick = async e => {
+  const b = e.target.closest('[data-crm]'); if (!b) return;
+  const lbl = CASE_ROLES.find(r => r.key === b.dataset.crr)?.label || '';
+  if (!await confirmBox({ title: 'ลบสิทธิ์?', icon: '!', warn: true, rows: [['รหัสพนักงาน', b.dataset.crm], ['สิทธิ์', lbl]], okText: 'ลบสิทธิ์' })) return;
+  try { await rpc('admin_remove_case_role', { p_emp: b.dataset.crm, p_role: b.dataset.crr }); toast('ลบแล้ว'); loadCaseRoles(); }
+  catch { toast('ไม่สำเร็จ ลองใหม่อีกครั้ง', 'error'); }
+};
+
+// ---------- สิทธิ์ผู้ตรวจ (ผูกกับรหัสพนักงานที่ล็อกอิน) ----------
+let insp = [];
+async function loadInsp() {
+  try {
+    insp = await rpc('admin_list_inspectors');
+    $('inspList').innerHTML = insp.length ? insp.map(a => `<div class="ap">
+        <span class="n">${esc(a.emp_code)} ${esc(a.name || '(ไม่พบในข้อมูลพนักงาน)')}</span>
+        <button data-rm="${esc(a.emp_code)}">ลบสิทธิ์</button></div>`).join('')
+      : '<span class="mute">ยังไม่มีผู้ตรวจ</span>';
+  } catch { $('inspList').innerHTML = '<span class="mute">โหลดไม่สำเร็จ (รัน permissions.sql แล้วหรือยัง?)</span>'; }
+}
+$('inspAdd').onclick = async () => {
+  const code = $('inspCode').value.trim();
+  if (!code) return toast('กรอกรหัสพนักงาน', 'error');
+  $('inspAdd').disabled = true;
+  try {
+    const r = await rpc('admin_add_inspector', { p_emp: code });
+    if (!r.ok) return toast(r.error === 'NOT_FOUND' ? 'ไม่พบรหัสพนักงานนี้' : 'ไม่สำเร็จ', 'error');
+    $('inspCode').value = ''; toast('เพิ่มแล้ว'); loadInsp();
+  } catch { toast('ไม่สำเร็จ ตรวจสอบสิทธิ์หรืออินเทอร์เน็ตแล้วลองใหม่', 'error'); }
+  finally { $('inspAdd').disabled = false; }
+};
+$('inspCode').onkeydown = e => { if (e.key === 'Enter') $('inspAdd').click(); };
+$('inspList').onclick = async e => {
+  const b = e.target.closest('[data-rm]'); if (!b) return;
+  if (!confirm(`ลบสิทธิ์ผู้ตรวจของ ${b.dataset.rm} ?`)) return;
+  try { await rpc('admin_remove_inspector', { p_emp: b.dataset.rm }); toast('ลบแล้ว'); loadInsp(); }
+  catch { toast('ไม่สำเร็จ ลองใหม่อีกครั้ง', 'error'); }
+};
+
+async function load() {
+  try { list = await rpc('admin_list_approvers'); render(); }
+  catch { $('list').innerHTML = '<span class="mute">โหลดรายชื่อไม่สำเร็จ</span>'; }
+}
+
+function render() {
+  $('list').innerHTML = ROLES.map(r => {
+    const rows = list.filter(a => a.role === r.key);
+    return `<div class="grp">${r.label} (${rows.filter(a => a.active).length})</div>` + (rows.length
+      ? rows.map(a => `<div class="ap ${a.active ? '' : 'off'}">
+          <span class="n">${esc(a.name)}</span>
+          ${!a.active ? '<span class="tag">ปิดใช้งาน</span>' : r.pass && !a.has_pass ? '<span class="tag warn">ยังไม่มีรหัสผ่าน</span>' : ''}
+          <button data-edit="${a.id}">แก้ไข</button>
+          <button data-toggle="${a.id}">${a.active ? 'ปิดใช้งาน' : 'เปิดใช้งาน'}</button></div>`).join('')
+      : '<div class="mute">ยังไม่มีรายชื่อ</div>');
+  }).join('');
+}
+
+$('list').onclick = async e => {
+  const ed = e.target.closest('[data-edit]'), tg = e.target.closest('[data-toggle]');
+  if (ed) {
+    const a = list.find(x => x.id == ed.dataset.edit); editId = a.id;
+    $('role').value = a.role; $('role').disabled = true; $('name').value = a.name; $('pass').value = '';
+    $('fTitle').textContent = 'แก้ไขผู้ตรวจ'; $('save').textContent = 'บันทึกการแก้ไข'; $('cancel').hidden = false;
+    hint(); window.scrollTo(0, 0); $('name').focus();
+  }
+  if (tg) {
+    const a = list.find(x => x.id == tg.dataset.toggle);
+    if (a.active && !confirm(`ปิดใช้งาน “${a.name}” ? (จะไม่อยู่ในรายชื่อตอนเซ็น ประวัติเดิมยังอยู่)`)) return;
+    try { await rpc('admin_set_approver_active', { p_id: a.id, p_active: !a.active }); toast('บันทึกแล้ว'); load(); }
+    catch { toast('ไม่สำเร็จ ลองใหม่อีกครั้ง', 'error'); }
+  }
+};
+
+function resetForm() {
+  editId = null; $('role').disabled = false; $('name').value = ''; $('pass').value = ''; $('pass').type = 'password'; $('eye').textContent = 'แสดง';
+  $('fTitle').textContent = 'เพิ่มผู้ตรวจ'; $('save').textContent = 'เพิ่มผู้ตรวจ'; $('cancel').hidden = true; hint();
+}
+$('cancel').onclick = resetForm;
+
+$('save').onclick = async () => {
+  const name = $('name').value.trim(), pass = $('pass').value;
+  if (!name) return toast('กรอกชื่อ', 'error');
+  $('save').disabled = true;
+  try {
+    const r = await rpc('admin_save_approver', { p_id: editId, p_role: $('role').value, p_name: name, p_pass: pass || null });
+    if (!r.ok) return toast(ERR[r.error] || 'ไม่สำเร็จ', 'error');
+    toast(editId ? 'แก้ไขแล้ว' : 'เพิ่มแล้ว'); resetForm(); load();
+  } catch { toast('ไม่สำเร็จ ตรวจสอบสิทธิ์หรืออินเทอร์เน็ตแล้วลองใหม่', 'error'); }
+  finally { $('save').disabled = false; }
+};
+
+Guard.init('admin').then(ok => { if (ok) { init(); loadInsp(); loadCaseRoles(); } });
 </script>
 </body>
 </html>
