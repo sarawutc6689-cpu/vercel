@@ -187,8 +187,8 @@ $('tgSave').onclick = () => {
 $('tgChat').onkeydown = e => { if (e.key === 'Enter') $('tgSave').click(); };
 $('tgOff').onclick = () => { if (confirm('ปิดการแจ้งเตือน Telegram ทั้งหมด?')) setTg(null); };
 $('tgTest').onclick = async () => {
-  try { const r = await rpc('admin_test_tg'); toast(r.ok ? 'ส่งข้อความทดสอบแล้ว ตรวจใน Telegram' : 'ส่งไม่สำเร็จ', r.ok ? undefined : 'error'); }
-  catch { toast('ส่งไม่สำเร็จ', 'error'); }
+  try { const r = await rpc('admin_test_tg'); toast(r.ok ? 'ส่งข้อความทดสอบแล้ว ตรวจใน Telegram' : 'ยังไม่ได้บันทึก Chat ID', r.ok ? undefined : 'error'); }
+  catch (e) { console.error('admin_test_tg', e); toast('เรียกฟังก์ชันไม่สำเร็จ: ' + (e?.message || e?.error?.message || e?.details || 'ไม่ทราบสาเหตุ'), 'error'); }
 };
 
 // ---------- สิทธิ์ผู้ตรวจ (ผูกกับรหัสพนักงานที่ล็อกอิน) ----------
