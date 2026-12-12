@@ -8,9 +8,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link rel="stylesheet" href="common.css">
 <style>
-.wrap{max-width:1180px !important;margin:0 auto}
+.wrap{max-width:1320px !important;margin:0 auto}
 /* ui.js/common ของระบบจัด #main เป็น grid หลายคอลัมน์ ต้องเขียนทับให้เป็นแนวตั้ง */
-.wrap #main:not([hidden]){display:flex !important;flex-direction:column;gap:16px;columns:auto !important}
+.wrap #main:not([hidden]){display:grid !important;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start;columns:auto !important}
+.side,.mainc{display:flex;flex-direction:column;gap:16px;min-width:0}
 .wrap #main .card{margin:0;min-width:0}
 .card>h2.hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .card>h2.hd .sp{flex:1}
@@ -25,15 +26,14 @@
 .chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 14px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
 .chip:hover{border-color:var(--red);color:var(--red)}
 
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-.kpi{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px 14px 20px;overflow:hidden;display:flex;align-items:center;gap:12px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 12px 12px 18px;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
 .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--k,#2563eb)}
-.kpi .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:color-mix(in srgb,var(--k,#2563eb) 12%,#fff);flex:none}
+.kpi .ic{display:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:color-mix(in srgb,var(--k,#2563eb) 12%,#fff);flex:none}
 .kpi b{display:block;font-size:28px;line-height:1.1;color:var(--k,#2563eb)}
 .kpi span{font-size:13px;color:var(--muted)}
 .kpi.all{--k:#2563eb}.kpi.pend{--k:#d97706}.kpi.done{--k:var(--ok)}.kpi.avg{--k:#7c3aed}
 
-.two{display:grid;grid-template-columns:3fr 2fr;gap:16px}
 .tw{overflow-x:auto}
 .tw.sc{max-height:520px;overflow:auto}
 table.t{width:100%;border-collapse:collapse;font-size:14px}
@@ -55,7 +55,7 @@ td.nw{white-space:nowrap}
 .age.m{background:#fff3cd;color:#8a6500}.age.h{background:var(--err-soft);color:var(--err)}
 .empty{padding:28px 8px;text-align:center;color:var(--muted)}
 .note{font-size:12.5px;color:var(--muted);margin-top:10px}
-@media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+@media (max-width:960px){.wrap #main:not([hidden]){grid-template-columns:minmax(0,1fr)}}
 @media (max-width:480px){.kpi b{font-size:24px}.toolbar .f{min-width:130px;flex:1}}
 </style>
 </head>
@@ -65,6 +65,7 @@ td.nw{white-space:nowrap}
   <div class="card" id="deny" hidden><h2>ไม่มีสิทธิ์เข้าหน้านี้</h2><div class="body" id="denyMsg"></div></div>
 
   <div id="main">
+   <div class="side">
     <div class="card"><h2>ช่วงวันที่</h2><div class="body">
       <div class="toolbar">
         <div class="f"><label for="dFrom">ตั้งแต่</label><input type="date" id="dFrom"></div>
@@ -87,11 +88,10 @@ td.nw{white-space:nowrap}
       <div class="kpi avg"><div class="ic">🕒</div><div><b id="kAvg">-</b><span>อายุงานค้างเฉลี่ย (วัน)</span></div></div>
     </div>
 
-    <div class="two">
       <div class="card"><h2>สรุปตามขั้นตอน</h2><div class="body" id="byStage"></div></div>
       <div class="card"><h2>สรุปตาม Case</h2><div class="body tw" id="byCase"></div></div>
-    </div>
-
+   </div>
+   <div class="mainc">
     <div class="card"><h2>งานค้าง รอใคร อยู่นานกี่วัน</h2><div class="body"><div class="tw sc" id="stuck"></div><div class="note" id="stuckNote"></div></div></div>
 
     <div class="card"><h2 class="hd"><span>รายการงานทั้งหมด</span><span class="sp"></span><button class="btn ghost sm" id="csv" type="button">⬇ ดาวน์โหลด CSV</button></h2><div class="body">
@@ -104,6 +104,7 @@ td.nw{white-space:nowrap}
       <div class="mute" id="cnt" style="margin-bottom:8px"></div>
       <div class="tw sc" id="all"></div>
     </div></div>
+   </div>
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
