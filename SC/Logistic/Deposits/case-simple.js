@@ -28,10 +28,10 @@ const CaseSimple = {
       $('tPend').classList.toggle('on', tab === 'pend'); $('tDone').classList.toggle('on', tab === 'done');
       const rows = tab === 'pend' ? pend : done;
       $('list').innerHTML = rows.length ? rows.map(j => `<div class="q" data-id="${j.id}" tabindex="0">
-          <div><span class="no">${esc(j.job_no)}</span> <span class="pill ${j.receipt ? 'ok' : ''}">${j.receipt ? 'รับยอดแล้ว' : 'รอรับยอด'}</span></div>
+          <div><span class="no">${esc(j.job_no)}</span> <span class="pill ${j.receipt ? 'ok' : ''}">${j.receipt ? 'เสร็จแล้ว' : 'รอดำเนินการ'}</span></div>
           <div>${esc(j.customer_name)} · ${j.items.map(i => esc(i.product_name) + ' ×' + i.qty).join(', ')}</div>
           <div class="mute">${j.department ? 'ส่งแผนก ' + esc(j.department) + ' · ' : ''}${fmtDate(j.created_at)}</div></div>`).join('')
-        : `<span class="mute">${tab === 'pend' ? `ไม่มีงานรอรับยอด (งานจะเข้าที่นี่เมื่อเลือก ${esc(cfg.title.split(' : ')[0])} ในขั้นตอนตรวจรับ / อนุมัติ)` : 'ยังไม่มีงานที่รับยอดแล้ว'}</span>`;
+        : `<span class="mute">${tab === 'pend' ? `ไม่มีงานรอดำเนินการ (งานจะเข้าที่นี่เมื่อเลือก ${esc(cfg.title.split(' : ')[0])} ในขั้นตอนตรวจรับ / อนุมัติ)` : 'ยังไม่มีงานที่เสร็จแล้ว'}</span>`;
     }
     $('filter').oninput = renderList;
     $('tPend').onclick = () => { tab = 'pend'; renderList(); };
