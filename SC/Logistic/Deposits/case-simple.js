@@ -7,7 +7,7 @@ const CaseSimple = {
     $('lTitle').textContent = `รายการงาน ${cfg.title}`;
 
     let jobs = [], job = null, tab = 'pend';
-    const ERR = { WRONG_STAGE: 'งานนี้ถูกรับยอดไปแล้ว (รีเฟรชรายการให้)', FORBIDDEN: 'คุณไม่มีสิทธิ์ทำรายการนี้' };
+    const ERR = { WRONG_STAGE: 'งานนี้ถูกดำเนินการไปแล้ว (รีเฟรชรายการให้)', FORBIDDEN: 'คุณไม่มีสิทธิ์ทำรายการนี้' };
     const errMsg = e => /FORBIDDEN/.test(e?.message || '') ? ERR.FORBIDDEN : 'บันทึกไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่';
     const items = j => j.items.map(i => esc(i.product_name) + ' ×' + esc(i.qty) + (i.unit ? ' ' + esc(i.unit) : '')).join('<br>');
 
@@ -60,27 +60,27 @@ const CaseSimple = {
 
     function renderAction() {
       if (job.receipt) {
-        $('aTitle').textContent = 'รับยอดเรียบร้อย';
-        $('action').innerHTML = `<div class="okbox">✓ ${esc(cfg.dept)}รับยอดแล้ว<br><span class="mute">โดย ${esc(job.receipt.name)} · ${fmtDate(job.receipt.at)}</span></div>`;
+        $('aTitle').textContent = 'เสร็จเรียบร้อย';
+        $('action').innerHTML = `<div class="okbox">✓ ${esc(cfg.dept)}เสร็จแล้ว<br><span class="mute">โดย ${esc(job.receipt.name)} · ${fmtDate(job.receipt.at)}</span></div>`;
         return;
       }
-      $('aTitle').textContent = `${cfg.dept}รับยอด`;
+      $('aTitle').textContent = `${cfg.dept}เสร็จแล้ว`;
       $('action').innerHTML = `<div class="mute" style="margin-bottom:12px">ผู้ยืนยัน: <b>${esc(Auth.get()?.name || '')}</b></div>
-        <button class="btn" id="ok">ยืนยันรับยอด</button>`;
+        <button class="btn" id="ok">ยืนยันเรียบร้อย</button>`;
       $('ok').onclick = submit;
     }
 
     async function submit() {
       const who = Auth.get()?.name || '';
-      if (!await confirmBox({ title: 'ยืนยันรับยอด?', message: 'เมื่อยืนยันแล้วจะแก้ไขไม่ได้',
-            rows: [['งาน', job.job_no], ['ลูกค้า', job.customer_name], ['ผู้ยืนยัน', who]], okText: 'ยืนยันรับยอด' })) return;
+      if (!await confirmBox({ title: 'ยืนยัน?', message: 'เมื่อยืนยันแล้วจะแก้ไขไม่ได้',
+            rows: [['งาน', job.job_no], ['ลูกค้า', job.customer_name], ['ผู้ยืนยัน', who]], okText: 'ยืนยัน' })) return;
       $('ok').disabled = true; $('ok').textContent = 'กำลังบันทึก...';
       try {
         const r = await rpc('case_simple_receive', { p_job_id: job.id, p_key: cfg.key });
         if (!r.ok) { toast(ERR[r.error] || 'ไม่สำเร็จ', 'error'); return load(); }
-        toast('บันทึกการรับยอดแล้ว'); load(job.id);
+        toast('บันทึกการแล้ว'); load(job.id);
       } catch (e) {
-        toast(errMsg(e), 'error'); $('ok').disabled = false; $('ok').textContent = 'ยืนยันรับยอด';
+        toast(errMsg(e), 'error'); $('ok').disabled = false; $('ok').textContent = 'ยืนยัน';
       }
     }
 
