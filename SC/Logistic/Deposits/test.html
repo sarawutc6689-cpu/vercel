@@ -21,12 +21,12 @@
 .acts{display:flex;gap:8px;margin-top:14px}
 code{background:#eef1f5;padding:2px 6px;border-radius:6px;font-size:13px;word-break:break-all}
 
-/* จัดเลย์เอาต์ 3 คอลัมน์ */
-.wrap{max-width:1400px}
-#main:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+/* จัดเลย์เอาต์ 2 คอลัมน์ */
+.wrap{max-width:1000px}
+#main:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
 #main .col{display:flex;flex-direction:column;gap:16px;min-width:0}
 #main .col .card{margin:0}
-@media (max-width:1000px){#main:not([hidden]){grid-template-columns:1fr}}
+@media (max-width:760px){#main:not([hidden]){grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -52,7 +52,7 @@ code{background:#eef1f5;padding:2px 6px;border-radius:6px;font-size:13px;word-br
       <div class="card"><h2>รายชื่อผู้ตรวจ</h2><div class="body" id="list"><span class="mute">กำลังโหลด...</span></div></div>
     </div>
 
-    <!-- คอลัมน์ 2: สิทธิ์ตรวจรับ / อนุมัติ -->
+    <!-- คอลัมน์ 2: สิทธิ์ตรวจรับ / อนุมัติ + สิทธิ์ Case และขาออก -->
     <div class="col">
       <div class="card"><h2>ผู้มีสิทธิ์เข้าหน้าตรวจรับ / อนุมัติ</h2><div class="body">
         <label for="inspCode">รหัสพนักงาน</label>
@@ -60,10 +60,7 @@ code{background:#eef1f5;padding:2px 6px;border-radius:6px;font-size:13px;word-br
         <div class="mute" style="margin:4px 0 8px">คนที่อยู่ในรายการนี้จะเห็นเมนู "ตรวจรับ / อนุมัติ" และกดยืนยันงานได้ (แอดมินเข้าได้อยู่แล้ว)</div>
         <div id="inspList"><span class="mute">กำลังโหลด...</span></div>
       </div></div>
-    </div>
 
-    <!-- คอลัมน์ 3: สิทธิ์ Case และขาออก -->
-    <div class="col">
       <div class="card"><h2>สิทธิ์เข้าหน้า Case และขาออก</h2><div class="body">
         <label for="crRole">หน้า / ขั้นตอน</label>
         <select id="crRole"></select>
