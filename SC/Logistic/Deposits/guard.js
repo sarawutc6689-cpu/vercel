@@ -3,6 +3,7 @@
      deposit  : พนักงานทุกคนที่ล็อกอิน
      approve  : ผู้ตรวจ (app_inspectors) และแอดมิน; รปภ. (ล็อกอินด้วย PIN) เข้าได้หน้านี้หน้าเดียว
      admin    : แอดมินเท่านั้น
+     track    : ติดตามและค้นหางาน (ดูอย่างเดียว) พนักงานที่ล็อกอินทุกคน ยกเว้น รปภ. (PIN)
      manual   : คู่มือการใช้งาน ทุกคนที่ล็อกอิน (รวม รปภ.)
      case-a   : ผู้มีสิทธิ์ a_rm / a_qc / a_acc   |  case-b..case-f : ผู้มีสิทธิ์ b..f  (ตาราง app_case_roles)
      outbound : ฝ่ายขาย (out_sales) / พขร. (out_driver) / ผู้ตรวจ / รปภ. (PIN)
@@ -21,6 +22,7 @@ const Guard = (() => {
     { key: 'case-e',  href: 'case-e.html',  label: 'อุปกรณ์',     cases: ['e'] },
     { key: 'case-f',  href: 'case-f.html',  label: 'เอกสาร',      cases: ['f'] },
     { key: 'outbound', href: 'outbound.html', label: 'ฝากขาออก',        cases: ['out_sales', 'out_driver'], inspectorOk: true, guard: true },
+    { key: 'track',   href: 'track.html',   label: 'ติดตาม/ค้นหา',        need: null },
     { key: 'admin',   href: 'admin.html',   label: 'จัดการระบบ',          need: 'admin' },
     { key: 'manual',  href: 'manual.html',  label: 'คู่มือ',               need: null, guard: true },
   ];
