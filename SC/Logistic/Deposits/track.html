@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ติดตามและค้นหา | AMS-CS</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="stylesheet" href="common.css">
+<style>
+.bar{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:12px}
+@media(min-width:640px){.bar{grid-template-columns:2fr 1fr 1fr 1fr}}
+.bar input,.bar select{width:100%;box-sizing:border-box}
+.meta{display:flex;justify-content:space-between;align-items:center;margin:2px 0 10px;font-size:13px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chips button{padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:#fff;font:inherit;font-size:13.5px;color:var(--muted);cursor:pointer}
+.chips button.on{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.q{padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.q:last-child{border:0}.q:hover{background:#fafafa}
+.q .no{font-weight:700}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:#fff3cd;color:#8a6500;white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.prog{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;margin-top:8px}
+.prog i{height:5px;border-radius:3px;background:var(--line)}
+.prog i.d{background:var(--ok)}.prog i.n{background:var(--red)}
+table.info{width:100%;border-collapse:collapse;font-size:14px}
+table.info th{text-align:left;color:var(--muted);font-weight:500;padding:4px 10px 4px 0;white-space:nowrap;vertical-align:top;width:96px}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{position:relative;padding:0 0 18px 34px}
+.tl li::before{content:"";position:absolute;left:11px;top:24px;bottom:0;width:2px;background:var(--line)}
+.tl li:last-child::before{display:none}
+.tl .dot{position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.tl li.d .dot{background:var(--ok);border-color:var(--ok);color:#fff}
+.tl li.d::before{background:var(--ok)}
+.tl li.n .dot{border-color:var(--red);color:var(--red);box-shadow:0 0 0 4px rgba(211,32,48,.15)}
+.tl .t{font-weight:600}.tl li:not(.d):not(.n) .t{color:var(--muted);font-weight:500}
+.tl .w{font-size:13.5px;color:var(--muted);line-height:1.6}
+.tl .rk{margin-top:4px;padding:6px 9px;border-radius:8px;background:#f6f1f1;color:#5c4a4a;font-size:13px;white-space:pre-wrap;word-break:break-word}
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;max-width:420px}
+.gallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--line)}
+@media print{#hdr,#gnav,#back,#gfoot{display:none!important}}
+</style>
+</head>
+<body>
+<div id="hdr"></div>
+<div class="wrap">
+  <div id="listView">
+    <div class="bar">
+      <input id="q" placeholder="ค้นหา เลขงาน / เลข HR / เลขใบนำของออก / ลูกค้า / สินค้า / ผู้รับของ" autocomplete="off" enterkeyhint="search">
+      <select id="state" aria-label="สถานะ"></select>
+      <input id="from" type="date" aria-label="ตั้งแต่วันที่">
+      <input id="to" type="date" aria-label="ถึงวันที่">
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="card"><h2>ติดตามงาน</h2><div class="body">
+      <div class="meta"><span class="mute" id="count">กำลังโหลด...</span><button class="btn ghost sm" id="clear" type="button">ล้างตัวกรอง</button></div>
+      <div id="list"></div></div></div>
+  </div>
+
+  <div id="detailView" hidden>
+    <button class="btn ghost sm" id="back" type="button" style="margin-bottom:12px">← กลับรายการ</button>
+    <div class="card"><h2 id="dTitle"></h2><div class="body" id="dInfo"></div></div>
+    <div class="card"><h2>ความคืบหน้า</h2><div class="body" id="dTl"></div></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="common.js"></script>
+<script src="guard.js"></script>
+<script>
+if (!requireLogin()) throw new Error('not logged in');
+renderHeader('ติดตามและค้นหา');
+
+// ลำดับ stage ต้องตรงกับ _track_stage ใน track.sql
+const STAGES = [
+  ['security',     'รอ รปภ. ตรวจรับ'],
+  ['hr',           'รอฝ่ายบุคคล'],
+  ['mng',          'รอผู้จัดการอนุมัติ'],
+  ['case_select',  'รอเลือกประเภท Case'],
+  ['case',         'รอขั้นตอน Case'],
+  ['out_create',   'รอฝ่ายขายออกใบนำของออก'],
+  ['out_guard',    'รอ รปภ. ตรวจขาออก'],
+  ['out_driver',   'รอ พขร. นำส่ง'],
+  ['out_customer', 'รอลูกค้ารับของ'],
+  ['done',         'จบงานแล้ว'],
+];
+const LABEL = Object.fromEntries(STAGES), IDX = Object.fromEntries(STAGES.map((s, i) => [s[0], i]));
+const CHIPS = [['', 'ทั้งหมด'], ['open', 'ยังไม่จบ'], ['done', 'จบแล้ว']];
+const STEP_LABEL = { create: 'ออกใบ (ฝ่ายขาย)', guard: 'รปภ. ตรวจขาออก', driver: 'พขร. นำส่ง', customer: 'ลูกค้ารับของ' };
+const STEP_NAME = { security: 'รปภ. ตรวจรับ', hr: 'ฝ่ายบุคคลยืนยัน', mng: 'ผู้จัดการอนุมัติ' };
+const CASE_A = { rm: 'RM', qc: 'QC', acc: 'ACC' };
+const CASE_KEY = { b: 'ฝากวัด/แกะแบบ', c: 'ฝากอัดกะทะ', d: 'พัสดุ', e: 'อุปกรณ์', f: 'เอกสาร' };
+const fdt = x => x ? fmtDate(x) : '';
+
+let rows = [], state = '', seq = 0, timer = null;
+
+$('state').innerHTML = '<option value="">ทุกสถานะ</option><option value="open">ยังไม่จบ (ทั้งหมด)</option>' +
+  STAGES.map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
+$('chips').innerHTML = CHIPS.map(([k, l]) => `<button type="button" data-k="${k}">${l}</button>`).join('');
+
+function syncChips() {
+  document.querySelectorAll('#chips button').forEach(b => b.classList.toggle('on', b.dataset.k === state));
+  $('state').value = state;
+}
+function load() {
+  const my = ++seq;
+  $('count').textContent = 'กำลังค้นหา...';
+  return rpc('track_search', { p_q: $('q').value.trim() || null, p_state: state || null,
+                               p_from: $('from').value || null, p_to: $('to').value || null })
+    .then(r => { if (my !== seq) return; rows = r; renderList(); })
+    .catch(e => {
+      if (my !== seq) return;
+      $('count').textContent = '';
+      $('list').innerHTML = `<span class="mute">${/FORBIDDEN/.test(e?.message || '') ? 'คุณไม่มีสิทธิ์ใช้หน้านี้' : 'ค้นหาไม่สำเร็จ ลองใหม่อีกครั้ง'}</span>`;
+    });
+}
+const later = () => { clearTimeout(timer); timer = setTimeout(load, 350); };
+
+function renderList() {
+  $('count').textContent = rows.length >= 200 ? 'แสดง 200 รายการล่าสุด (ระบุคำค้นให้แคบลงเพื่อดูรายการอื่น)' : `พบ ${rows.length} รายการ`;
+  $('list').innerHTML = rows.length ? rows.map(j => {
+    const i = IDX[j.stage], done = j.stage === 'done';
+    const items = (j.items || []).map(x => esc(x.name) + ' ×' + esc(x.qty)).join(', ');
+    return `<div class="q" data-id="${j.id}" tabindex="0">
+      <div><span class="no">${esc(j.job_no)}</span> <span class="pill${done ? ' ok' : ''}">${LABEL[j.stage]}</span></div>
+      <div>${esc(j.customer_name)}${items ? ' · ' + items : ''}</div>
+      <div class="mute">${esc(j.case_type || j.type || '')} · ${fmtDate(j.created_at)}${j.out_no ? ' · ใบนำของออก ' + esc(j.out_no) : ''}</div>
+      <div class="prog" aria-hidden="true">${STAGES.slice(0, 9).map((_, n) => `<i class="${done || n < i ? 'd' : n === i ? 'n' : ''}"></i>`).join('')}</div></div>`;
+  }).join('') : '<span class="mute">ไม่พบงานตามเงื่อนไขที่ค้นหา</span>';
+}
+
+$('q').oninput = later;
+$('q').onkeydown = e => { if (e.key === 'Enter') { clearTimeout(timer); load(); } };
+$('from').onchange = $('to').onchange = load;
+$('state').onchange = () => { state = $('state').value; syncChips(); load(); };
+$('chips').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { state = b.dataset.k; syncChips(); load(); } };
+$('clear').onclick = () => { $('q').value = $('from').value = $('to').value = ''; state = ''; syncChips(); load(); };
+const open = e => { const q = e.target.closest('.q'); if (q) openJob(+q.dataset.id); };
+$('list').onclick = open;
+$('list').onkeydown = e => { if (e.key === 'Enter') open(e); };
+$('back').onclick = () => { $('detailView').hidden = true; $('listView').hidden = false; };
+
+// ---------- รายละเอียด + ไทม์ไลน์ ----------
+const gal = (arr, alt) => arr && arr.length ? `<div class="gallery">${arr.map(p => `<a href="${fileUrl(p)}" target="_blank" rel="noopener"><img src="${fileUrl(p)}" alt="${alt}"></a>`).join('')}</div>` : '';
+
+async function openJob(id) {
+  try {
+    const j = await rpc('track_detail', { p_job_id: id });
+    $('listView').hidden = true; $('detailView').hidden = false; window.scrollTo(0, 0);
+    const done = j.stage === 'done';
+    $('dTitle').innerHTML = `${esc(j.job_no)} <span class="pill${done ? ' ok' : ''}">${LABEL[j.stage]}</span>`;
+    $('dInfo').innerHTML = `<table class="info">
+      <tr><th>ลูกค้า</th><td>${esc(j.customer_name)}</td></tr>
+      <tr><th>สินค้า</th><td>${(j.items || []).map(i => esc(i.product_name) + ' ×' + esc(i.qty) + (i.unit ? ' ' + esc(i.unit) : '')).join('<br>')}</td></tr>
+      <tr><th>ประเภท</th><td>${esc(j.type || '-')}${j.case_type ? ' · ' + esc(j.case_type) : ''}</td></tr>
+      <tr><th>แผนกที่จัดส่ง</th><td>${esc(j.department || '-')}</td></tr>
+      ${j.hr_job_no ? `<tr><th>เลขงาน HR</th><td>${esc(j.hr_job_no)}</td></tr>` : ''}
+      ${j.outbound ? `<tr><th>ใบนำของออก</th><td>${esc(j.outbound.out_no)} · ปลายทาง ${esc(j.outbound.destination || '-')}</td></tr>` : ''}
+      ${j.remark ? `<tr><th>หมายเหตุ</th><td>${esc(j.remark)}</td></tr>` : ''}</table>`;
+    $('dTl').innerHTML = timeline(j);
+  } catch { toast('โหลดรายละเอียดไม่สำเร็จ', 'error'); }
+}
+
+function timeline(j) {
+  const cur = IDX[j.stage], ev = [];
+  const ap = Object.fromEntries((j.approvals || []).map(a => [a.step, a]));
+  const add = (title, o = {}) => ev.push({ title, ...o });
+
+  add('รับของฝาก', { done: true, who: `${esc(j.emp_name || '')} (${esc(j.emp_code)})`, at: j.created_at,
+                     extra: `<div class="w">รูปตอนนำเข้า</div>${gal(j.photos, 'รูปตอนนำเข้า')}` });
+  for (const k of ['security', 'hr', 'mng']) {
+    const a = ap[k];
+    add(STEP_NAME[k], a ? { done: true, who: esc(a.name), at: a.at,
+          extra: (a.ref_no ? `<div class="w">เลขงาน HR: ${esc(a.ref_no)}</div>` : '') + (a.remark ? `<div class="rk">หมายเหตุ: ${esc(a.remark)}</div>` : '') } : {});
+  }
+  add('เลือกประเภท Case', j.case_type ? { done: true, who: esc(j.case_type) } : {});
+
+  if (!j.case_type) add('ขั้นตอนของ Case', {});
+  else if (/^Case A/.test(j.case_type)) {
+    const m = Object.fromEntries((j.case_a || []).map(c => [c.step, c]));
+    for (const k of ['rm', 'qc', 'acc']) {
+      const c = m[k];
+      add('Case A · ' + CASE_A[k] + ' ยืนยัน', c ? { done: true, who: esc(c.name), at: c.at, extra: c.ref_no ? `<div class="w">เลขอ้างอิง: ${esc(c.ref_no)}</div>` : '' } : {});
+    }
+  } else {
+    const r = j.receipt;
+    add('รับยอด · ' + (CASE_KEY[r?.case_key] || j.case_type), r ? { done: true, who: `${esc(r.emp_name || '')} (${esc(r.emp_code)})`, at: r.signed_at } : {});
+  }
+
+  const o = j.outbound, st = Object.fromEntries((o?.steps || []).map(s => [s.step, s]));
+  const ph = {}; (o?.photos || []).forEach(h => (ph[h.step] ??= []).push(h.path));
+  add('ออกใบนำของออก', o ? { done: true, who: esc(o.created_name || o.created_by), at: o.created_at,
+        extra: (o.remark ? `<div class="rk">หมายเหตุ: ${esc(o.remark)}</div>` : '') + gal(ph.create, 'รูปตอนออกใบ') } : {});
+  for (const k of ['guard', 'driver', 'customer']) {
+    const s = st[k];
+    add(STEP_LABEL[k], s ? { done: true, who: esc(s.name), at: s.at, extra: gal(ph[k], 'รูป ' + STEP_LABEL[k]) } : {});
+  }
+
+  // รายการแรกที่ยังไม่เสร็จ = ขั้นปัจจุบัน
+  const nowAt = j.stage === 'done' ? -1 : ev.findIndex(e => !e.done);
+  return `<ol class="tl">${ev.map((e, i) => `<li class="${e.done ? 'd' : i === nowAt ? 'n' : ''}">
+      <div class="dot">${e.done ? '✓' : i + 1}</div>
+      <div class="t">${e.title}</div>
+      ${e.done ? `<div class="w">${e.who || ''}${e.at ? ' · ' + fdt(e.at) : ''}</div>${e.extra || ''}` : i === nowAt ? '<div class="w">อยู่ในขั้นตอนนี้</div>' : ''}</li>`).join('')}</ol>`;
+}
+
+Guard.init('track').then(ok => {
+  if (!ok) return;
+  const p = new URLSearchParams(location.search);
+  if (p.get('q')) $('q').value = p.get('q').slice(0, 100);
+  syncChips(); load();
+});
+</script>
+</body>
+</html>
