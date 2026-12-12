@@ -25,6 +25,8 @@ code{background:#eef1f5;padding:2px 6px;border-radius:6px;font-size:13px;word-br
 .wrap{max-width:1000px}
 #main:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
 #main .card{margin:0;min-width:0}
+#main .wide{grid-column:1/-1}
+.tgf{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-width:760px){#main:not([hidden]){grid-template-columns:1fr}}
 </style>
 </head>
@@ -61,6 +63,17 @@ code{background:#eef1f5;padding:2px 6px;border-radius:6px;font-size:13px;word-br
       <div class="pw"><input id="crCode" autocomplete="off" placeholder="รหัสพนักงาน"><button class="btn" id="crAdd" type="button">เพิ่ม</button></div>
       <div class="mute" style="margin:4px 0 8px">คนที่ได้สิทธิ์จะเห็นเมนูหน้านั้น และกดยืนยันขั้นตอนของตัวเองได้ (แอดมินเข้าได้ทุกหน้าอยู่แล้ว)</div>
       <div id="crList"><span class="mute">กำลังโหลด...</span></div>
+    </div></div>
+
+    <div class="card wide"><h2>แจ้งเตือน Telegram</h2><div class="body">
+      <div class="tgf">
+        <div><label for="tgEvent">เหตุการณ์</label><select id="tgEvent"></select></div>
+        <div><label for="tgScope">ส่งเมื่องานของหน้า / ขั้นตอน</label><select id="tgScope"></select></div>
+        <div><label for="tgChat">Chat ID (กลุ่มหรือบุคคล)</label><input id="tgChat" autocomplete="off" placeholder="เช่น -1001234567890"></div>
+        <div><label for="tgLabel">ชื่อเรียก (ไม่บังคับ)</label><div class="pw"><input id="tgLabel" autocomplete="off" placeholder="เช่น กลุ่ม QC"><button class="btn" id="tgAdd" type="button">เพิ่ม</button></div></div>
+      </div>
+      <div class="mute" style="margin:6px 0 8px">แยกกลุ่มได้ตามเหตุการณ์และตามหน้า ถ้าหน้านั้นไม่มีกลุ่มของตัวเอง ระบบจะส่งไปกลุ่ม "ทุกหน้า" แทน</div>
+      <div id="tgList"><span class="mute">กำลังโหลด...</span></div>
     </div></div>
 
   </div>
@@ -154,6 +167,50 @@ $('crList').onclick = async e => {
   catch { toast('ไม่สำเร็จ ลองใหม่อีกครั้ง', 'error'); }
 };
 
+// ---------- แจ้งเตือน Telegram ----------
+const TG_EVENTS = { pending: 'งานรอตรวจรับ / อนุมัติ', done: 'ยืนยัน / อนุมัติแล้ว' };
+const TG_SCOPES = [{ key: '*', label: 'ทุกหน้า (ค่าเริ่มต้น)' }, { key: 'insp', label: 'ตรวจรับ / อนุมัติ' }, ...CASE_ROLES];
+const tgScopeLbl = k => TG_SCOPES.find(x => x.key === k)?.label || k;
+$('tgEvent').innerHTML = Object.entries(TG_EVENTS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+$('tgScope').innerHTML = TG_SCOPES.map(r => `<option value="${esc(r.key)}">${esc(r.label)}</option>`).join('');
+let tgRoutes = [];
+async function loadTg() {
+  try {
+    tgRoutes = await rpc('admin_list_tg_routes');
+    $('tgList').innerHTML = Object.entries(TG_EVENTS).map(([ev, evLbl]) => {
+      const rows = tgRoutes.filter(x => x.event === ev);
+      return `<div class="grp">${esc(evLbl)} (${rows.length})</div>` + (rows.length
+        ? rows.map(x => `<div class="ap"><span class="n">${esc(tgScopeLbl(x.scope))} → <code>${esc(x.chat_id)}</code> ${x.label ? esc(x.label) : ''}</span>
+            <button data-tgtest="${x.id}">ทดสอบ</button><button data-tgdel="${x.id}">ลบ</button></div>`).join('')
+        : '<div class="mute">ยังไม่มี</div>');
+    }).join('');
+  } catch { $('tgList').innerHTML = '<span class="mute">โหลดไม่สำเร็จ (รัน telegram_notify.sql แล้วหรือยัง?)</span>'; }
+}
+$('tgAdd').onclick = async () => {
+  const chat = $('tgChat').value.trim();
+  if (!/^-?\d+$/.test(chat)) return toast('Chat ID ต้องเป็นตัวเลข (กลุ่มจะขึ้นต้นด้วย -)', 'error');
+  $('tgAdd').disabled = true;
+  try {
+    const r = await rpc('admin_save_tg_route', { p_event: $('tgEvent').value, p_scope: $('tgScope').value, p_chat: chat, p_label: $('tgLabel').value.trim() || null });
+    if (!r.ok) return toast(r.error === 'DUPLICATE' ? 'มีรายการนี้อยู่แล้ว' : 'ไม่สำเร็จ', 'error');
+    $('tgChat').value = ''; $('tgLabel').value = ''; toast('เพิ่มแล้ว'); loadTg();
+  } catch { toast('ไม่สำเร็จ ตรวจสอบสิทธิ์หรืออินเทอร์เน็ตแล้วลองใหม่', 'error'); }
+  finally { $('tgAdd').disabled = false; }
+};
+$('tgChat').onkeydown = e => { if (e.key === 'Enter') $('tgAdd').click(); };
+$('tgList').onclick = async e => {
+  const t = e.target.closest('[data-tgtest]'), d = e.target.closest('[data-tgdel]');
+  if (t) {
+    try { const r = await rpc('admin_test_tg_route', { p_id: +t.dataset.tgtest }); toast(r.ok ? 'ส่งข้อความทดสอบแล้ว ตรวจใน Telegram' : 'ส่งไม่สำเร็จ', r.ok ? undefined : 'error'); }
+    catch { toast('ส่งไม่สำเร็จ', 'error'); }
+  }
+  if (d) {
+    if (!confirm('ลบการแจ้งเตือนนี้?')) return;
+    try { await rpc('admin_delete_tg_route', { p_id: +d.dataset.tgdel }); toast('ลบแล้ว'); loadTg(); }
+    catch { toast('ไม่สำเร็จ ลองใหม่อีกครั้ง', 'error'); }
+  }
+};
+
 // ---------- สิทธิ์ผู้ตรวจ (ผูกกับรหัสพนักงานที่ล็อกอิน) ----------
 let insp = [];
 async function loadInsp() {
@@ -236,7 +293,7 @@ $('save').onclick = async () => {
   finally { $('save').disabled = false; }
 };
 
-Guard.init('admin').then(ok => { if (ok) { init(); loadInsp(); loadCaseRoles(); } });
+Guard.init('admin').then(ok => { if (ok) { init(); loadInsp(); loadCaseRoles(); loadTg(); } });
 </script>
 </body>
 </html>
