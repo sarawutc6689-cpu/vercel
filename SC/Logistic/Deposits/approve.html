@@ -8,6 +8,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link rel="stylesheet" href="common.css">
 <style>
+.rk{margin-top:4px;padding:6px 9px;border-radius:8px;background:#f6f1f1;color:#5c4a4a;font-size:13px;white-space:pre-wrap;word-break:break-word}
+textarea#aRemark{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font:inherit;resize:vertical}
 .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
 .steps div{text-align:center;font-size:12.5px;padding:7px 2px;border-radius:8px;background:#e9ecf1;color:var(--muted);font-weight:500}
 .steps .done{background:var(--ok-soft);color:var(--ok)}
@@ -88,6 +90,7 @@ const ERR = {
   BAD_PASSWORD: 'รหัสผ่านไม่ถูกต้อง',
   LOCKED: 'ใส่รหัสผิดหลายครั้ง กรุณารอ 10 นาที',
   WRONG_STAGE: 'งานนี้ถูกดำเนินการไปแล้ว (รีเฟรชรายการให้)',
+  REMARK_TOO_LONG: 'หมายเหตุยาวเกิน 500 ตัวอักษร',
 };
 const stageOf = j => STAGES.findIndex(s => s.status === j.status);
 
@@ -163,7 +166,7 @@ function openJob(j) {
     <tr><th>ส่งแผนก</th><td>${esc(j.department || '-')}</td></tr>
     <tr><th>ผู้รับของ</th><td>${esc(j.emp_code)} ${esc(j.emp_name)} · ${fmtDate(j.created_at)}</td></tr>
     ${j.remark ? `<tr><th>หมายเหตุ</th><td>${esc(j.remark)}</td></tr>` : ''}
-    ${j.approvals.map(a => `<tr><th>${{security:'รปภ.',hr:'ฝ่ายบุคคล',mng:'ผู้จัดการ'}[a.step]}</th><td>${esc(a.name)} · ${fmtDate(a.at)}</td></tr>`).join('')}
+    ${j.approvals.map(a => `<tr><th>${{security:'รปภ.',hr:'ฝ่ายบุคคล',mng:'ผู้จัดการ'}[a.step]}</th><td>${esc(a.name)} · ${fmtDate(a.at)}${a.remark ? `<div class="rk">หมายเหตุ: ${esc(a.remark)}</div>` : ''}</td></tr>`).join('')}
   </table>
   ${j.hr_job_no ? `<div class="refbox">เลขงาน HR: ${esc(j.hr_job_no)}</div>` : ''}
   ${j.photos.length ? `<div class="gallery">${j.photos.map(p => `<a href="${fileUrl(p)}" target="_blank" rel="noopener"><img src="${fileUrl(p)}" alt="รูปสินค้า"></a>`).join('')}</div>` : ''}`;
@@ -205,7 +208,11 @@ async function renderAction(st) {
     ${st.step === 'mng' ? '<div class="mute">กดยืนยันเพื่ออนุมัติงานนี้</div>' : ''}
     ${st.step === 'hr' ? `<label for="aPass">รหัสผ่านฝ่ายบุคคล <span class="req">*</span></label>
       <input id="aPass" type="password" autocomplete="off">` : ''}
-    <button class="btn" id="ok" style="margin-top:14px">ยืนยัน</button>`;
+    <label for="aRemark" style="margin-top:12px">หมายเหตุ <span class="mute">(ไม่บังคับ)</span></label>
+    <textarea id="aRemark" rows="2" maxlength="500" placeholder="เช่น สภาพของ จำนวนที่ตรวจพบ สิ่งที่ผิดปกติ"></textarea>
+    <div class="mute" id="aRemarkN" style="text-align:right;font-size:12px">0/500</div>
+    <button class="btn" id="ok" style="margin-top:10px">ยืนยัน</button>`;
+  $('aRemark').oninput = () => { $('aRemarkN').textContent = $('aRemark').value.length + '/500'; };
   $('ok').onclick = () => submit(st.step);
 
   if (st.step !== 'mng') {
@@ -227,12 +234,14 @@ async function submit(step) {
   const who = { security: 'รปภ.', hr: 'ฝ่ายบุคคล', mng: 'ผู้จัดการ' }[step];
   const rows = [['งาน', job.job_no], ['ลูกค้า', job.customer_name], ['ขั้นตอน', who]];
   if (name) rows.push(['ชื่อ', name]);
+  const remark = ($('aRemark')?.value || '').trim();
+  if (remark) rows.push(['หมายเหตุ', remark.length > 80 ? remark.slice(0, 80) + '…' : remark]);
   if (!await confirmBox({ title: step === 'mng' ? 'ยืนยันอนุมัติงานนี้?' : 'ยืนยันการตรวจรับ?',
         message: 'เมื่อยืนยันแล้วจะแก้ไขไม่ได้', rows, okText: 'ยืนยัน', icon: '✓' })) return;
 
   $('ok').disabled = true; $('ok').textContent = 'กำลังบันทึก...';
   try {
-    const r = await rpc('sign_step', { p_job_id: job.id, p_step: step, p_name: name, p_signature: null, p_password: pass });
+    const r = await rpc('sign_step', { p_job_id: job.id, p_step: step, p_name: name, p_signature: null, p_password: pass, p_remark: remark || null });
     if (!r.ok) {
       toast(ERR[r.error] || 'ไม่สำเร็จ', 'error');
       if (r.error === 'WRONG_STAGE') return loadQueue();
