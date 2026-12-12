@@ -3,6 +3,7 @@
      deposit  : พนักงานทุกคนที่ล็อกอิน
      approve  : ผู้ตรวจ (app_inspectors) และแอดมิน; รปภ. (ล็อกอินด้วย PIN) เข้าได้หน้านี้หน้าเดียว
      admin    : แอดมินเท่านั้น
+     manual   : คู่มือการใช้งาน ทุกคนที่ล็อกอิน (รวม รปภ.)
      case-a   : ผู้มีสิทธิ์ a_rm / a_qc / a_acc   |  case-b..case-f : ผู้มีสิทธิ์ b..f  (ตาราง app_case_roles)
      outbound : ฝ่ายขาย (out_sales) / พขร. (out_driver) / ผู้ตรวจ / รปภ. (PIN)
    Guard.roles = ผลจาก my_roles หลัง init เสร็จ
@@ -21,13 +22,17 @@ const Guard = (() => {
     { key: 'case-f',  href: 'case-f.html',  label: 'เอกสาร',      cases: ['f'] },
     { key: 'outbound', href: 'outbound.html', label: 'ฝากขาออก',        cases: ['out_sales', 'out_driver'], inspectorOk: true, guard: true },
     { key: 'admin',   href: 'admin.html',   label: 'จัดการระบบ',          need: 'admin' },
+    { key: 'manual',  href: 'manual.html',  label: 'คู่มือ',               need: null, guard: true },
   ];
   const CSS = `#hdr select{display:none!important}
 #gnav{display:flex;gap:6px;flex-wrap:wrap;padding:8px 16px;background:#fff;border-bottom:1px solid var(--line)}
 #gnav a{padding:6px 12px;border-radius:99px;font-size:14px;font-weight:500;color:var(--muted);text-decoration:none}
 #gnav a:hover{color:var(--red)}
-#gnav a.on{background:var(--red);color:#fff;font-weight:700}`;
+#gnav a.on{background:var(--red);color:#fff;font-weight:700}
+#gfoot{margin:30px 0 22px;padding:0 16px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.7}
+@media print{#gnav,#gfoot{display:none!important}}`;
 
+  const FOOTER = 'รับของฝากกลับโรงงาน | ใช้ภายในบริษัทเท่านั้น | พัฒนาโดย Sarawut.C';
   let current = { admin: false, inspector: false, guard: false, cases: [] };
   const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), ms))]);
   const show = () => { document.documentElement.style.visibility = ''; };
@@ -70,6 +75,12 @@ const Guard = (() => {
             toast('คุณไม่มีสิทธิ์เข้าหน้านั้น', 'error');
           }
         } catch {}
+      }
+      if (!document.getElementById('gfoot')) {
+        const f = document.createElement('footer');
+        f.id = 'gfoot';
+        f.textContent = FOOTER;
+        document.body.appendChild(f);
       }
       show();
       return true;
