@@ -11,7 +11,8 @@
 .wrap{display:block !important;max-width:none !important;width:100% !important;margin:0;padding-left:24px;padding-right:24px}
 .wrap>#main,.wrap>#deny{width:100% !important;max-width:none !important;flex:1 1 100%}
 /* ui.js/common ของระบบจัด #main เป็น grid หลายคอลัมน์ ต้องเขียนทับให้เป็นแนวตั้ง */
-.wrap #main:not([hidden]){display:flex !important;flex-direction:column;gap:16px;columns:auto !important}
+.wrap #main:not([hidden]){display:flex !important;flex-direction:column;align-items:stretch !important;gap:16px;columns:auto !important}
+.wrap #main>*{min-width:0}
 .wrap #main .card{margin:0;min-width:0}
 .card>h2.hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .card>h2.hd .sp{flex:1}
