@@ -264,8 +264,8 @@ $('csv').onclick = () => {
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 
-// หน้าอื่นเรียก Guard.init(...) ก่อนแสดงผล (guard.js น่าจะซ่อนหน้าไว้จนกว่าจะเรียก) ตอนนี้ใช้ 'admin' ไปก่อน
-Guard.init('admin').then(ok => { if (ok) loadReport(); });
+// สิทธิ์: ผู้ตรวจและแอดมิน (ตาม guard.js key 'report')
+Guard.init('report').then(ok => { if (ok) loadReport(); });
 </script>
 </body>
 </html>
