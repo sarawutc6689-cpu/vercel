@@ -291,12 +291,23 @@ document.getElementById("zone-select").addEventListener("change", async () => {
 async function loadReport(zoneId) {
   const zone = state.subAreas.find(z => z.id === zoneId);
 
-  const { data: audits, error } = await supabaseClient
+  // เรียงตามวันที่ แล้วตามเวลาที่บันทึก (created_at) เพื่อให้การตรวจหลายรอบในวันเดียวกันเรียงถูกต้อง
+  // ถ้าตาราง audits ไม่มีคอลัมน์ created_at จะ fallback ไปเรียงตามวันที่อย่างเดียว
+  let { data: audits, error } = await supabaseClient
     .from("audits")
     .select("id, audit_date, total_score, max_score, percentage")
     .eq("sub_area_id", zoneId)
     .order("audit_date", { ascending: false })
+    .order("created_at", { ascending: false })
     .limit(20);
+  if (error) {
+    ({ data: audits, error } = await supabaseClient
+      .from("audits")
+      .select("id, audit_date, total_score, max_score, percentage")
+      .eq("sub_area_id", zoneId)
+      .order("audit_date", { ascending: false })
+      .limit(20));
+  }
 
   if (error) { alert("โหลดประวัติไม่สำเร็จ: " + error.message); return; }
 
