@@ -20,7 +20,7 @@
 .q .no{font-weight:700}
 .pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:#fff3cd;color:#8a6500;white-space:nowrap}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}
-.prog{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;margin-top:8px}
+.prog{display:grid;gap:3px;margin-top:8px}
 .prog i{height:5px;border-radius:3px;background:var(--line)}
 .prog i.d{background:var(--ok)}.prog i.n{background:var(--red)}
 table.info{width:100%;border-collapse:collapse;font-size:14px}
@@ -78,6 +78,7 @@ const STAGES = [
   ['mng',          'รอผู้จัดการอนุมัติ'],
   ['case_select',  'รอเลือกประเภท Case'],
   ['case',         'รอขั้นตอน Case'],
+  ['case_work',    'กำลังดำเนินการตามประเภท'],
   ['out_create',   'รอฝ่ายขายออกใบนำของออก'],
   ['out_guard',    'รอ รปภ. ตรวจขาออก'],
   ['out_driver',   'รอ พขร. นำส่ง'],
@@ -125,7 +126,7 @@ function renderList() {
       <div><span class="no">${esc(j.job_no)}</span> <span class="pill${done ? ' ok' : ''}">${LABEL[j.stage]}</span></div>
       <div>${esc(j.customer_name)}${items ? ' · ' + items : ''}</div>
       <div class="mute">${esc(j.case_type || j.type || '')} · ${fmtDate(j.created_at)}${j.out_no ? ' · ใบนำของออก ' + esc(j.out_no) : ''}</div>
-      <div class="prog" aria-hidden="true">${STAGES.slice(0, 9).map((_, n) => `<i class="${done || n < i ? 'd' : n === i ? 'n' : ''}"></i>`).join('')}</div></div>`;
+      <div class="prog" style="grid-template-columns:repeat(${STAGES.length - 1},1fr)" aria-hidden="true">${STAGES.slice(0, -1).map((_, n) => `<i class="${done || n < i ? 'd' : n === i ? 'n' : ''}"></i>`).join('')}</div></div>`;
   }).join('') : '<span class="mute">ไม่พบงานตามเงื่อนไขที่ค้นหา</span>';
 }
 
@@ -184,7 +185,8 @@ function timeline(j) {
     }
   } else {
     const r = j.receipt;
-    add('รับยอด · ' + (CASE_KEY[r?.case_key] || j.case_type), r ? { done: true, who: `${esc(r.emp_name || '')} (${esc(r.emp_code)})`, at: r.signed_at } : {});
+    if (/^Case [BC]/.test(j.case_type)) add('เริ่มดำเนินการ', j.work ? { done: true, who: `${esc(j.work.name || '')} (${esc(j.work.emp_code)})`, at: j.work.at } : {});
+    add((/^Case [BC]/.test(j.case_type) ? 'เสร็จสิ้น · รับยอด · ' : 'รับยอด · ') + (CASE_KEY[r?.case_key] || j.case_type), r ? { done: true, who: `${esc(r.emp_name || '')} (${esc(r.emp_code)})`, at: r.signed_at } : {});
   }
 
   const o = j.outbound, st = Object.fromEntries((o?.steps || []).map(s => [s.step, s]));
