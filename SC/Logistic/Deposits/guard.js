@@ -26,6 +26,7 @@ const Guard = (() => {
     { key: 'case-f',  href: 'case-f.html',  label: 'เอกสาร',      cases: ['f'], group: 'ขั้นตอนของแต่ละ Case', icon: '📄', desc: 'Case F · รับยอดเอกสาร' },
     { key: 'outbound', href: 'outbound.html', label: 'ฝากขาออก',        cases: ['out_sales', 'out_driver'], inspectorOk: true, guard: true, group: 'ขาออก', icon: '🚚', desc: 'ใบนำของออก → รปภ. ตรวจขาออก → พขร. นำส่ง → ลูกค้ารับ' },
     { key: 'admin',   href: 'admin.html',   label: 'จัดการระบบ',          need: 'admin', group: 'ผู้ดูแลระบบ', icon: '⚙️', desc: 'ผู้ตรวจ สิทธิ์ผู้ใช้ และรายชื่อ รปภ./ผู้อนุมัติ' },
+    { key: 'report',  href: 'report.html',  label: 'รายงาน',               need: null, guard: true, group: 'ช่วยเหลือ', icon: '📖', desc: 'รายงาน' },
     { key: 'manual',  href: 'manual.html',  label: 'คู่มือ',               need: null, guard: true, group: 'ช่วยเหลือ', icon: '📖', desc: 'วิธีใช้งานแต่ละขั้นตอน' },
   ];
   const CSS = `#hdr select{display:none!important}
