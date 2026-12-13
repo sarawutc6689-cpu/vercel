@@ -34,7 +34,7 @@
   }
   header h1 { font-size: 18px; margin: 0 0 2px; font-weight: 600; }
   header p { margin: 0; font-size: 13px; color: var(--muted); }
-  main { max-width: 640px; margin: 0 auto; padding: 16px; }
+  main { max-width: none; width: 100%; margin: 0; padding: 16px 24px; }
   .card {
     background: var(--card);
     border: 1px solid var(--line);
@@ -170,8 +170,8 @@
   .summary-box .pct { font-size: 32px; font-weight: 700; color: var(--accent); }
   .summary-box .label { font-size: 13px; color: var(--muted); margin-top: 4px; }
   footer {
-    max-width: 640px;
-    margin: 24px auto 0;
+    max-width: none;
+    margin: 24px 0 0;
     padding: 16px;
     text-align: center;
     font-size: 12px;
@@ -253,15 +253,15 @@
 // หาได้จาก Supabase Dashboard > Project Settings > API
 // ============================================================
 const SUPABASE_URL = "https://zsdcjutavrodcvkoolge.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzZGNqdXRhdnJvZGN2a29vbGdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODczNTUxOTksImV4cCI6MjEwMjkzMTE5OX0.zdgDFGwXZmUbfx7kYawi1fhm-vdCg_bILO9yFLED-eY";
+const SUPABASE_ANON_KEY = "key-anon";
 
 // ============================================================
 // ตั้งค่าอัปโหลดรูปเข้า Google Drive (ผ่าน Apps Script)
 // นำ URL จากขั้นตอน Deploy Web App มาใส่ตรงนี้ (ลงท้ายด้วย /exec)
 // SECRET ต้องตรงกับค่าที่ตั้งไว้ในโค้ด Apps Script
 // ============================================================
-const DRIVE_UPLOAD_URL = "https://script.google.com/macros/s/AKfycbyiFHEr_ATuSDd9CAeQnj77jyw9TZp7pcocOU1cZOzF8QYxQ2_hj7D3tnGLIQXwJHUYJw/exec";
-const DRIVE_UPLOAD_SECRET = "mm169Moo4";
+const DRIVE_UPLOAD_URL = "url share folder";
+const DRIVE_UPLOAD_SECRET = "key master";
 
 const CONFIGURED = !SUPABASE_URL.startsWith("YOUR_") && !SUPABASE_ANON_KEY.startsWith("YOUR_");
 const DRIVE_CONFIGURED = !DRIVE_UPLOAD_URL.startsWith("YOUR_") && !DRIVE_UPLOAD_SECRET.startsWith("YOUR_");
