@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>รายงาน | Unsafe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>📄 รายงาน Unsafe</h1>
+  <nav id="nav"></nav>
+</header>
+<main>
+  <div class="card">
+    <div class="filters">
+      <div><label>ตั้งแต่วันที่แจ้ง</label><input type="date" id="from"></div>
+      <div><label>ถึงวันที่</label><input type="date" id="to"></div>
+      <div><label>ฝ่าย</label><select id="grp"></select></div>
+      <div><label>ประเภท</label><select id="typ"><option value="">ทั้งหมด</option><option>UC</option><option>UA</option></select></div>
+      <div><label>ลำดับความสำคัญ</label><select id="pri"></select></div>
+      <div><label>สถานะ</label><select id="sts"></select></div>
+      <div><label>ค้นหา</label><input id="q" placeholder="เลขที่งาน / พื้นที่ / ผู้แจ้ง / รายละเอียด"></div>
+    </div>
+    <div class="btns">
+      <button class="btn" id="csv">⬇ ดาวน์โหลด CSV (เปิดใน Excel)</button>
+      <button class="btn ghost" onclick="window.print()">🖨 พิมพ์</button>
+    </div>
+    <div id="count" class="hint"></div>
+    <div id="msg" class="msg" hidden></div>
+  </div>
+  <div class="tbl-wrap"><table class="t"><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script src="reports.js"></script>
+</body>
+</html>

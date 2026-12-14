@@ -1,5 +1,5 @@
 // หน้าผู้ตรวจสอบ (inspector.html)
-const actor = initActor($('#actorInput'), $('#actorList'), $('#actorInfo'));
+const actor = initActor($('#actorInput'), $('#actorList'), $('#actorInfo'), { key: 'unsafe_actor_inspector' });
 const FILTERS = {
   new: ['new'],
   fixed: ['fixed'],
@@ -10,18 +10,9 @@ const FILTERS = {
 let selected = null;
 
 // รายชื่อแผนกสำหรับ "ส่งต่อ" — ดึงจากตาราง departments (ตัดแผนก placeholder "ว่าง"/code Free ออก)
-let deptCache = null;
 async function loadDepts() {
-  if (deptCache) return deptCache;
-  try {
-    const { data, error } = await sb.from(CFG.DEPT_TABLE).select('*').order(CFG.DEPT_NAME_COL);
-    if (error) throw error;
-    deptCache = (data || [])
-      .filter(d => d.code !== 'Free' && d[CFG.DEPT_NAME_COL])
-      .map(d => String(d[CFG.DEPT_NAME_COL]));
-  } catch (e) { deptCache = []; }
-  if (!deptCache.length) deptCache = [...CFG.FORWARD_UC];   // อ่านตารางไม่ได้ → ใช้รายการสำรองใน config.js
-  return deptCache;
+  const rows = (await getDepts()).filter(d => d.code !== 'Free' && d[CFG.DEPT_NAME_COL]);
+  return rows.map(d => ({ name: String(d[CFG.DEPT_NAME_COL]), group: groupOfDept(d) }));
 }
 
 const refreshList = () => loadList($('#list'), FILTERS[$('#filter').value], openReport, selected);
@@ -67,9 +58,9 @@ async function openReport(id) {
       }
       fwd.disabled = true;
       fwd.innerHTML = '<option value="">กำลังโหลดแผนก...</option>';
-      const opts = (await loadDepts()).map(d => `<option>${esc(d)}</option>`).join('');
+      const opts = (await loadDepts()).map(d => `<option value="${esc(d.name)}" data-group="${d.group}">${esc(d.name)} · ${GROUP_LABEL[d.group]}</option>`).join('');
       // UA: ค่าเริ่มต้นคือ "ทุกฝ่าย" (ตามผังงาน) แต่เลือกแผนกเฉพาะได้ / UC: ต้องเลือกแผนก
-      fwd.innerHTML = (t === 'UA' ? `<option>${esc(CFG.FORWARD_UA)}</option>` : '<option value="">— เลือกแผนก —</option>') + opts;
+      fwd.innerHTML = (t === 'UA' ? `<option value="${esc(CFG.FORWARD_UA)}" data-group="all">${esc(CFG.FORWARD_UA)}</option>` : '<option value="">— เลือกแผนก —</option>') + opts;
       fwd.disabled = false;
     };
     setForward(null);
@@ -90,6 +81,7 @@ async function openReport(id) {
         const { error } = await sb.rpc('unsafe_classify', {
           p_report_id: id, p_type: type, p_priority: priority,
           p_forward_to: fwd.value,
+          p_forward_group: fwd.selectedOptions[0].dataset.group,
           p_actor_id: a.id, p_actor_name: a.name, p_note: $('#note').value || null
         });
         if (error) throw error;
