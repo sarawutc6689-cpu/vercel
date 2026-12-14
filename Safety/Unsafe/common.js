@@ -34,7 +34,8 @@ function normalizeEmp(row) {
   return {
     id: String(row[E.id] ?? ''),
     name: String(row[E.name] ?? ''),
-    department: dept && dept[CFG.DEPT_NAME_COL] != null ? String(dept[CFG.DEPT_NAME_COL]) : ''
+    department: dept && dept[CFG.DEPT_NAME_COL] != null ? String(dept[CFG.DEPT_NAME_COL]) : '',
+    position: row.position != null ? String(row.position) : ''
   };
 }
 
@@ -68,8 +69,8 @@ function createEmployeePicker(input, listEl, onSelect) {
     listEl.innerHTML = '';
     data.map(normalizeEmp).forEach(emp => {
       const d = document.createElement('div');
-      d.textContent = `${emp.id} — ${emp.name}${emp.department ? ' (' + emp.department + ')' : ''}`;
-      d.onclick = () => { input.value = `${emp.id} — ${emp.name}`; hide(); onSelect(emp); };
+      d.textContent = `${emp.id} - ${emp.name}${emp.department ? ' (' + emp.department + ')' : ''}`;
+      d.onclick = () => { input.value = `${emp.id} - ${emp.name}`; hide(); onSelect(emp); };
       listEl.appendChild(d);
     });
   }
@@ -83,7 +84,7 @@ function initActor(input, listEl, infoEl) {
     infoEl.textContent = actor ? `✔ ผู้ปฏิบัติงาน: ${actor.name} (${actor.id})` : 'กรุณาค้นหาและเลือกชื่อของคุณก่อนทำรายการ';
     infoEl.className = 'hint';
   };
-  if (actor) input.value = `${actor.id} — ${actor.name}`;
+  if (actor) input.value = `${actor.id} - ${actor.name}`;
   paint();
   createEmployeePicker(input, listEl, emp => {
     if (emp) { actor = emp; try { localStorage.setItem('unsafe_actor', JSON.stringify(emp)); } catch (e) {} }
