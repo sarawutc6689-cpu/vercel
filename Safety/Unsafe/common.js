@@ -39,7 +39,7 @@ function normalizeEmp(row) {
   };
 }
 
-function createEmployeePicker(input, listEl, onSelect) {
+function createEmployeePicker(input, listEl, onSelect, opts = {}) {
   let timer;
   const hide = () => { listEl.hidden = true; listEl.innerHTML = ''; };
   input.addEventListener('input', () => {
@@ -54,10 +54,16 @@ function createEmployeePicker(input, listEl, onSelect) {
   async function search(q) {
     const E = CFG.EMP;
     const safe = q.replace(/[%,()*]/g, ' ');
+    let deptIds = null;
+    if (opts.getDeptIds) {
+      deptIds = await opts.getDeptIds();
+      if (!deptIds.length) { listEl.hidden = false; listEl.innerHTML = '<div class="none">ไม่พบแผนกของฝ่ายนี้ในตาราง departments (ตรวจ TEAMS ใน config.js)</div>'; return; }
+    }
     const run = async cols => {
       let qb = sb.from('employees').select(cols)
         .or(`${E.id}.ilike.%${safe}%,${E.name}.ilike.%${safe}%`);
       if (E.active) qb = qb.eq(E.active, true);
+      if (deptIds) qb = qb.in('department_id', deptIds);   // จำกัดเฉพาะพนักงานในแผนกของฝ่ายนี้
       return qb.limit(15);
     };
     // ดึงชื่อแผนกพร้อมกัน ถ้า embed ไม่ได้ (ไม่มีสิทธิ์อ่าน departments ฯลฯ) ให้ดึงเฉพาะพนักงาน
@@ -65,7 +71,7 @@ function createEmployeePicker(input, listEl, onSelect) {
     if (error) ({ data, error } = await run('*'));
     listEl.hidden = false;
     if (error) { listEl.innerHTML = `<div class="none">ค้นหาไม่ได้: ${esc(error.message)}</div>`; return; }
-    if (!data.length) { listEl.innerHTML = '<div class="none">ไม่พบพนักงาน</div>'; return; }
+    if (!data.length) { listEl.innerHTML = `<div class="none">${opts.getDeptIds ? 'ไม่พบพนักงานในแผนกของฝ่ายนี้' : 'ไม่พบพนักงาน'}</div>`; return; }
     listEl.innerHTML = '';
     data.map(normalizeEmp).forEach(emp => {
       const d = document.createElement('div');
@@ -77,9 +83,10 @@ function createEmployeePicker(input, listEl, onSelect) {
 }
 
 // ผู้ปฏิบัติ (ช่าง/ผู้ตรวจสอบ) — เลือกพนักงานครั้งเดียว จำไว้ในเครื่อง
-function initActor(input, listEl, infoEl) {
+function initActor(input, listEl, infoEl, opts = {}) {
+  const KEY = opts.key || 'unsafe_actor';
   let actor = null;
-  try { actor = JSON.parse(localStorage.getItem('unsafe_actor') || 'null'); } catch (e) {}
+  try { actor = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   const paint = () => {
     infoEl.textContent = actor ? `✔ ผู้ปฏิบัติงาน: ${actor.name} (${actor.id})` : 'กรุณาค้นหาและเลือกชื่อของคุณก่อนทำรายการ';
     infoEl.className = 'hint';
@@ -87,10 +94,10 @@ function initActor(input, listEl, infoEl) {
   if (actor) input.value = `${actor.id} - ${actor.name}`;
   paint();
   createEmployeePicker(input, listEl, emp => {
-    if (emp) { actor = emp; try { localStorage.setItem('unsafe_actor', JSON.stringify(emp)); } catch (e) {} }
+    if (emp) { actor = emp; try { localStorage.setItem(KEY, JSON.stringify(emp)); } catch (e) {} }
     else actor = null;
     paint();
-  });
+  }, opts);
   return { get: () => actor };
 }
 
@@ -189,11 +196,12 @@ async function uploadPhotos(blobs, report, stage, round, actor, done = new Set()
 }
 
 // ---------- รายการงาน ----------
-async function loadList(el, statuses, onPick, selectedId) {
+async function loadList(el, statuses, onPick, selectedId, filterFn) {
   el.innerHTML = '<div class="hint">กำลังโหลด...</div>';
   const { data, error } = await sb.from('unsafe_reports').select('*').in('status', statuses)
     .order('due_date').order('created_at', { ascending: false }).limit(200);
   if (error) { el.innerHTML = `<div class="msg err">${esc(error.message)}</div>`; return; }
+  if (filterFn) { const keep = await filterFn(data); data.length = 0; data.push(...keep); }
   if (!data.length) { el.innerHTML = '<div class="hint">ไม่มีงานในหมวดนี้</div>'; return; }
   const today = todayBKK();
   el.innerHTML = '';
@@ -206,6 +214,7 @@ async function loadList(el, statuses, onPick, selectedId) {
         ${r.type ? `<span class="badge">${r.type}</span>` : ''}
         ${r.priority ? `<span class="badge p-${r.priority}">${PRIORITY[r.priority].label}</span>` : ''}
         <span class="badge s-${r.status}">${STATUS[r.status]}</span>
+        ${r.forward_to ? `<span class="badge">→ ${esc(r.forward_to)}</span>` : ''}
         ${r.rework_count ? `<span class="badge s-rework">แก้ไขซ้ำ ${r.rework_count} ครั้ง</span>` : ''}
         ${late ? '<span class="badge late">เลยกำหนด</span>' : ''}</div>
       <div class="sub">${esc(r.area)} · ${esc(r.detail.slice(0, 80))}${r.detail.length > 80 ? '…' : ''}</div>
@@ -307,3 +316,64 @@ async function transition(reportId, action, actor, note) {
   if (error) throw error;
   return data;
 }
+
+
+// ---------- แผนก / กลุ่มฝ่าย ----------
+let _deptRows = null;
+async function getDepts() {
+  if (_deptRows) return _deptRows;
+  const { data, error } = await sb.from(CFG.DEPT_TABLE).select('*').order(CFG.DEPT_NAME_COL);
+  _deptRows = error ? [] : data;
+  return _deptRows;
+}
+const GROUP_LABEL = { eng: 'ฝ่ายวิศวกรรม', fac: 'ฝ่ายอาคารสถานที่', prod: 'ฝ่ายผลิต', other: 'ฝ่ายอื่น ๆ', all: 'ทุกฝ่าย' };
+
+function groupOfDept(d) {
+  const code = String(d.code || '').toUpperCase();
+  const name = String(d[CFG.DEPT_NAME_COL] || '');
+  for (const key of ['eng', 'prod', 'fac']) {
+    const T = CFG.TEAMS[key];
+    if (T.codes.some(c => c.toUpperCase() === code)) return key;
+    if (T.nameIncludes && name.includes(T.nameIncludes)) return key;
+  }
+  return 'other';
+}
+// กลุ่มฝ่ายของงาน (งานเก่าที่ยังไม่มี forward_group คำนวณจากชื่อแผนก)
+function groupOfReport(r, depts) {
+  if (r.forward_group) return r.forward_group;
+  if (!r.forward_to) return null;
+  if (r.forward_to === CFG.FORWARD_UA) return 'all';
+  const d = depts.find(x => x[CFG.DEPT_NAME_COL] === r.forward_to);
+  return d ? groupOfDept(d) : 'other';
+}
+async function teamDeptIds(team) {
+  return (await getDepts()).filter(d => groupOfDept(d) === team).map(d => d.id);
+}
+
+// ดึงรายงานทั้งหมด (แบ่งหน้าละ 1000)
+async function fetchAllReports() {
+  let out = [], from = 0;
+  for (;;) {
+    const { data, error } = await sb.from('unsafe_reports').select('*')
+      .order('created_at', { ascending: false }).range(from, from + 999);
+    if (error) throw error;
+    out = out.concat(data);
+    if (data.length < 1000) break;
+    from += 1000;
+  }
+  return out;
+}
+const bkkDate = ts => new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
+
+// ---------- เมนู ----------
+(function renderNav() {
+  const el = document.getElementById('nav');
+  if (!el) return;
+  const links = [
+    ['index', 'แจ้งเหตุ'], ['inspector', 'ผู้ตรวจสอบ'],
+    ['engineering', 'วิศวกรรม'], ['facilities', 'อาคารสถานที่'], ['production', 'ผลิต'], ['others', 'ฝ่ายอื่น ๆ'],
+    ['dashboard', 'Dashboard'], ['reports', 'รายงาน']
+  ];
+  const cur = location.pathname.replace(/\.html$/, '').split('/').pop() || 'index';
+  el.innerHTML = links.map(([h, l]) => `<a href="${h}.html"${h === cur ? ' class="active"' : ''}>${l}</a>`).join('');
+})();
