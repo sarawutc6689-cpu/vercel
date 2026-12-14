@@ -5,7 +5,8 @@ const uploaded = new Set();
 
 createEmployeePicker($('#empInput'), $('#empList'), e => {
   emp = e;
-  $('#empInfo').textContent = e ? `✔ ${e.name}${e.department ? ' · แผนก ' + e.department : ''}` : '';
+  $('#empDept').value = e ? e.department : '';
+  $('#empPos').value = e ? e.position : '';
 });
 const photos = createPhotoPicker($('#photos'), { max: 2 });
 
