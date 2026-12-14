@@ -3,6 +3,7 @@ window.APP_CONFIG = {
   SUPABASE_URL: 'https://zsdcjutavrodcvkoolge.supabase.co',
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzZGNqdXRhdnJvZGN2a29vbGdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODczNTUxOTksImV4cCI6MjEwMjkzMTE5OX0.zdgDFGwXZmUbfx7kYawi1fhm-vdCg_bILO9yFLED-eY',
 
+
   // URL ของ Google Apps Script web app (Code.gs) ลงท้ายด้วย /exec
   APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbxZRiHQjT_qkm4PDjdodZeB4e-gdUeshSUfzjzXS4AISSjUstpci0sVKGZdcXe0tFU6/exec',
   UPLOAD_TOKEN: 'mm169Moo4',   // ต้องตรงกับ SECRET ใน Code.gs
@@ -15,7 +16,8 @@ window.APP_CONFIG = {
   DEPT_TABLE: 'departments',
   DEPT_NAME_COL: 'name',
 
-  // ส่งต่อฝ่าย (ตามผังงาน): UC เลือก 1 ฝ่ายจากรายการนี้, UA ส่งต่อ "ทุกฝ่าย" อัตโนมัติ
+  // ส่งต่อ: ดึงรายชื่อแผนกจากตาราง departments (UA มีตัวเลือก FORWARD_UA เป็นค่าเริ่มต้น)
+  // FORWARD_UC = รายการสำรอง ใช้เฉพาะกรณีอ่านตาราง departments ไม่ได้
   FORWARD_UC: ['ฝ่ายวิศวกรรม', 'ฝ่ายอาคารสถานที่', 'ฝ่ายผลิต'],
   FORWARD_UA: 'ทุกฝ่าย',
 
