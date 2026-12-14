@@ -1,10 +1,11 @@
 // หน้าผู้ตรวจสอบ (inspector.html)
 const actor = initActor($('#actorInput'), $('#actorList'), $('#actorInfo'));
 const FILTERS = {
+  new: ['new'],
   fixed: ['fixed'],
-  active: ['open', 'in_progress', 'fixed', 'rework'],
+  active: ['new', 'open', 'in_progress', 'fixed', 'rework'],
   closed: ['closed'],
-  all: ['open', 'in_progress', 'fixed', 'rework', 'closed']
+  all: ['new', 'open', 'in_progress', 'fixed', 'rework', 'closed']
 };
 let selected = null;
 
@@ -18,6 +19,73 @@ async function openReport(id) {
   refreshList();
   const { report } = await renderDetail($('#detailBody'), id);
   const act = $('#actions');
+
+  // ---- งานใหม่: ผู้ตรวจสอบจัดประเภท UC/UA + ลำดับความสำคัญ + ส่งต่อฝ่าย ----
+  if (report.status === 'new') {
+    act.innerHTML = `
+      <div class="card">
+        <h3>จัดประเภทและกำหนดลำดับความสำคัญ</h3>
+        <label>ประเภท <span class="req">*</span></label>
+        <div class="radio-row">
+          <label><input type="radio" name="type" value="UC"> <b>UC</b> — สภาพการณ์ไม่ปลอดภัย</label>
+          <label><input type="radio" name="type" value="UA"> <b>UA</b> — การกระทำไม่ปลอดภัย</label>
+        </div>
+        <label>ลำดับความสำคัญ <span class="req">*</span></label>
+        <select id="priority">
+          <option value="">— เลือก —</option>
+          ${Object.entries(PRIORITY).map(([k, v]) => `<option value="${k}">${v.label} — แก้ไขภายใน ${v.days} วัน</option>`).join('')}
+        </select>
+        <label>ส่งต่อ <span class="req">*</span></label>
+        <select id="forward" disabled></select>
+        <label>หมายเหตุ</label>
+        <textarea id="note" placeholder="ข้อสังเกตเพิ่มเติม (ไม่บังคับ)"></textarea>
+        <div id="msg" class="msg" hidden></div>
+        <div class="btns"><button id="btnClassify" class="btn">✔ จัดประเภทและส่งต่อ</button></div>
+        <div class="hint">เมื่อจัดประเภทแล้ว ระบบจะออกเลขที่งาน SF-UC/UA-วันที่แจ้ง-ลำดับ และนับกำหนดแก้ไขจากวันนี้</div>
+      </div>`;
+    const msg = $('#msg'), fwd = $('#forward');
+    const setForward = t => {
+      if (t === 'UC') {
+        fwd.disabled = false;
+        fwd.innerHTML = '<option value="">— เลือกฝ่าย —</option>' + CFG.FORWARD_UC.map(d => `<option>${esc(d)}</option>`).join('');
+      } else if (t === 'UA') {
+        fwd.innerHTML = `<option>${esc(CFG.FORWARD_UA)}</option>`;
+        fwd.disabled = true;
+      } else {
+        fwd.innerHTML = '<option value="">เลือกประเภทก่อน</option>';
+        fwd.disabled = true;
+      }
+    };
+    setForward(null);
+    act.querySelectorAll('input[name=type]').forEach(r => r.onchange = () => setForward(r.value));
+
+    $('#btnClassify').onclick = async () => {
+      showMsg(msg, '');
+      const a = actor.get();
+      if (!a) return showMsg(msg, 'กรุณาเลือกชื่อผู้ตรวจสอบด้านบนก่อน');
+      const type = (act.querySelector('input[name=type]:checked') || {}).value;
+      const priority = $('#priority').value;
+      if (!type) return showMsg(msg, 'กรุณาเลือกประเภท UC หรือ UA');
+      if (!priority) return showMsg(msg, 'กรุณาเลือกลำดับความสำคัญ');
+      if (type === 'UC' && !fwd.value) return showMsg(msg, 'กรุณาเลือกฝ่ายที่ส่งต่อ');
+      const btns = act.querySelectorAll('button');
+      btns.forEach(b => b.disabled = true);
+      try {
+        const { error } = await sb.rpc('unsafe_classify', {
+          p_report_id: id, p_type: type, p_priority: priority,
+          p_forward_to: type === 'UC' ? fwd.value : null,
+          p_actor_id: a.id, p_actor_name: a.name, p_note: $('#note').value || null
+        });
+        if (error) throw error;
+        await refreshList();
+        await openReport(id);
+      } catch (e) {
+        showMsg(msg, 'เกิดข้อผิดพลาด: ' + (e.message || e));
+        btns.forEach(b => b.disabled = false);
+      }
+    };
+    return;
+  }
 
   if (report.status !== 'fixed') {
     act.innerHTML = report.status === 'closed'
