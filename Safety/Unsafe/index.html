@@ -21,6 +21,7 @@
 <main>
   <form id="form" class="card" autocomplete="off">
     <h2>แจ้งเหตุไม่ปลอดภัย</h2>
+    <div class="hint">ผู้ตรวจสอบจะเป็นผู้จัดประเภท (UC/UA) และกำหนดลำดับความสำคัญให้หลังจากรับเรื่อง</div>
 
     <div class="section">
       <div class="section-head">ผู้แจ้ง</div>
@@ -37,12 +38,6 @@
       </div>
     </div>
 
-    <label>ประเภท <span class="req">*</span></label>
-    <div class="radio-row">
-      <label><input type="radio" name="type" value="UC" checked> <b>UC</b> — สภาพการณ์ไม่ปลอดภัย</label>
-      <label><input type="radio" name="type" value="UA"> <b>UA</b> — การกระทำไม่ปลอดภัย</label>
-    </div>
-
     <label for="area">พื้นที่ <span class="req">*</span></label>
     <input id="area" list="areaList" required placeholder="เลือกหรือพิมพ์พื้นที่">
     <datalist id="areaList"></datalist>
@@ -53,14 +48,6 @@
     <label for="detail">รายละเอียด <span class="req">*</span></label>
     <textarea id="detail" required placeholder="อธิบายสิ่งที่พบ"></textarea>
 
-    <label for="priority">ลำดับความสำคัญ <span class="req">*</span></label>
-    <select id="priority">
-      <option value="emergency">ฉุกเฉิน — แก้ไขภายใน 5 วัน</option>
-      <option value="urgent">ด่วน — แก้ไขภายใน 10 วัน</option>
-      <option value="medium" selected>ปานกลาง — แก้ไขภายใน 15 วัน</option>
-      <option value="low">ต่ำ — แก้ไขภายใน 30 วัน</option>
-    </select>
-
     <label>รูปภาพ (บังคับ 1–2 รูป) <span class="req">*</span></label>
     <div id="photos"></div>
 
@@ -70,7 +57,7 @@
 
   <section id="done" class="card" hidden>
     <h2>✅ ส่งรายงานเรียบร้อย</h2>
-    <div>เลขที่งาน</div>
+    <div>เลขอ้างอิง <span class="hint">(เลขที่งานอย่างเป็นทางการ SF-UC/UA-… จะออกเมื่อผู้ตรวจสอบจัดประเภท)</span></div>
     <div id="doneNo" class="big-no"></div>
     <div id="doneInfo" class="hint"></div>
     <div class="btns"><button class="btn" onclick="location.reload()">แจ้งเรื่องใหม่</button></div>
