@@ -9,6 +9,21 @@ const FILTERS = {
 };
 let selected = null;
 
+// รายชื่อแผนกสำหรับ "ส่งต่อ" — ดึงจากตาราง departments (ตัดแผนก placeholder "ว่าง"/code Free ออก)
+let deptCache = null;
+async function loadDepts() {
+  if (deptCache) return deptCache;
+  try {
+    const { data, error } = await sb.from(CFG.DEPT_TABLE).select('*').order(CFG.DEPT_NAME_COL);
+    if (error) throw error;
+    deptCache = (data || [])
+      .filter(d => d.code !== 'Free' && d[CFG.DEPT_NAME_COL])
+      .map(d => String(d[CFG.DEPT_NAME_COL]));
+  } catch (e) { deptCache = []; }
+  if (!deptCache.length) deptCache = [...CFG.FORWARD_UC];   // อ่านตารางไม่ได้ → ใช้รายการสำรองใน config.js
+  return deptCache;
+}
+
 const refreshList = () => loadList($('#list'), FILTERS[$('#filter').value], openReport, selected);
 $('#filter').onchange = refreshList;
 refreshList();
@@ -44,17 +59,18 @@ async function openReport(id) {
         <div class="hint">เมื่อจัดประเภทแล้ว ระบบจะออกเลขที่งาน SF-UC/UA-วันที่แจ้ง-ลำดับ และนับกำหนดแก้ไขจากวันนี้</div>
       </div>`;
     const msg = $('#msg'), fwd = $('#forward');
-    const setForward = t => {
-      if (t === 'UC') {
-        fwd.disabled = false;
-        fwd.innerHTML = '<option value="">— เลือกฝ่าย —</option>' + CFG.FORWARD_UC.map(d => `<option>${esc(d)}</option>`).join('');
-      } else if (t === 'UA') {
-        fwd.innerHTML = `<option>${esc(CFG.FORWARD_UA)}</option>`;
-        fwd.disabled = true;
-      } else {
+    const setForward = async t => {
+      if (!t) {
         fwd.innerHTML = '<option value="">เลือกประเภทก่อน</option>';
         fwd.disabled = true;
+        return;
       }
+      fwd.disabled = true;
+      fwd.innerHTML = '<option value="">กำลังโหลดแผนก...</option>';
+      const opts = (await loadDepts()).map(d => `<option>${esc(d)}</option>`).join('');
+      // UA: ค่าเริ่มต้นคือ "ทุกฝ่าย" (ตามผังงาน) แต่เลือกแผนกเฉพาะได้ / UC: ต้องเลือกแผนก
+      fwd.innerHTML = (t === 'UA' ? `<option>${esc(CFG.FORWARD_UA)}</option>` : '<option value="">— เลือกแผนก —</option>') + opts;
+      fwd.disabled = false;
     };
     setForward(null);
     act.querySelectorAll('input[name=type]').forEach(r => r.onchange = () => setForward(r.value));
@@ -67,13 +83,13 @@ async function openReport(id) {
       const priority = $('#priority').value;
       if (!type) return showMsg(msg, 'กรุณาเลือกประเภท UC หรือ UA');
       if (!priority) return showMsg(msg, 'กรุณาเลือกลำดับความสำคัญ');
-      if (type === 'UC' && !fwd.value) return showMsg(msg, 'กรุณาเลือกฝ่ายที่ส่งต่อ');
+      if (!fwd.value) return showMsg(msg, 'กรุณาเลือกแผนกที่ส่งต่อ');
       const btns = act.querySelectorAll('button');
       btns.forEach(b => b.disabled = true);
       try {
         const { error } = await sb.rpc('unsafe_classify', {
           p_report_id: id, p_type: type, p_priority: priority,
-          p_forward_to: type === 'UC' ? fwd.value : null,
+          p_forward_to: fwd.value,
           p_actor_id: a.id, p_actor_name: a.name, p_note: $('#note').value || null
         });
         if (error) throw error;
