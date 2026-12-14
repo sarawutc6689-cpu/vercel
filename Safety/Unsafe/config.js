@@ -5,7 +5,7 @@ window.APP_CONFIG = {
 
   // URL ของ Google Apps Script web app (Code.gs) ลงท้ายด้วย /exec
    APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbxZRiHQjT_qkm4PDjdodZeB4e-gdUeshSUfzjzXS4AISSjUstpci0sVKGZdcXe0tFU6/exec',
-  UPLOAD_TOKEN: 'mm169Moo4',   // ต้องตรงกับ SECRET ใน Code.gs
+   UPLOAD_TOKEN: 'mm169Moo4',   // ต้องตรงกับ SECRET ใน Code.gs
 
   // ตาราง employees: id = รหัสพนักงาน (text), name = ชื่อ, active = คอลัมน์ true/false (ใส่ null ถ้าไม่ต้องกรอง)
   EMP: { id: 'employee_code', name: 'full_name', active: 'is_active' },
