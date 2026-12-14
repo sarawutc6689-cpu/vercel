@@ -49,12 +49,6 @@ $('#loginBox').addEventListener('submit', async ev => {
   const { error } = await sb.auth.signInWithPassword({ email: $('#email').value.trim(), password: $('#password').value });
   if (error) showMsg(loginMsg, thaiAuthError(error.message));
 });
-$('#btnMagic').onclick = async () => {
-  const email = $('#email').value.trim();
-  if (!email) return showMsg(loginMsg, 'กรุณากรอกอีเมลก่อน');
-  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
-  showMsg(loginMsg, error ? thaiAuthError(error.message) : 'ส่งลิงก์เข้าสู่ระบบไปที่อีเมลแล้ว — เปิดลิงก์ในอีเมลเพื่อเข้าใช้งาน', error ? 'err' : 'ok');
-};
 $('#btnLogout').onclick = () => sb.auth.signOut();
 
 sb.auth.onAuthStateChange((_e, session) => applyUser(session && session.user));
