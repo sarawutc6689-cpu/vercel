@@ -9,7 +9,7 @@ const PRIORITY = {
   low:       { label: 'ต่ำ',     days: 30 }
 };
 const STATUS = {
-  open: 'รอดำเนินการ', in_progress: 'กำลังดำเนินการ', fixed: 'รอตรวจสอบ',
+  new: 'รอจัดประเภท', open: 'รอดำเนินการ', in_progress: 'กำลังดำเนินการ', fixed: 'รอตรวจสอบ',
   rework: 'ส่งกลับแก้ไข', closed: 'เสร็จสิ้น'
 };
 const TYPE_LABEL = { UC: 'UC · สภาพการณ์ไม่ปลอดภัย', UA: 'UA · การกระทำไม่ปลอดภัย' };
@@ -164,14 +164,15 @@ const blobToBase64 = blob => new Promise((res, rej) => {
 async function uploadPhotos(blobs, report, stage, round, actor, done = new Set()) {
   for (let i = 0; i < blobs.length; i++) {
     if (done.has(i)) continue;
+    const key = report.ref_no || report.report_no;   // เลขอ้างอิงตอนแจ้ง (คงที่) ใช้ตั้งชื่อโฟลเดอร์/ไฟล์ใน Drive
     const fileName = stage === 'before'
-      ? `${report.report_no}_before_${i + 1}.jpg`
-      : `${report.report_no}_after_${round + 1}_${i + 1}.jpg`;
+      ? `${key}_before_${i + 1}.jpg`
+      : `${key}_after_${round + 1}_${i + 1}.jpg`;
     const res = await fetch(CFG.APPS_SCRIPT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({
-        token: CFG.UPLOAD_TOKEN, reportNo: report.report_no, fileName,
+        token: CFG.UPLOAD_TOKEN, reportNo: key, fileName,
         mime: 'image/jpeg', data: await blobToBase64(blobs[i])
       })
     });
@@ -197,17 +198,18 @@ async function loadList(el, statuses, onPick, selectedId) {
   const today = todayBKK();
   el.innerHTML = '';
   data.forEach(r => {
-    const late = r.status !== 'closed' && r.due_date < today;
+    const late = r.due_date && r.status !== 'closed' && r.due_date < today;
     const b = document.createElement('button');
     b.className = 'list-item' + (r.id === selectedId ? ' sel' : '');
     b.innerHTML = `
       <div><span class="no">${esc(r.report_no)}</span>
-        <span class="badge p-${r.priority}">${PRIORITY[r.priority].label}</span>
+        ${r.type ? `<span class="badge">${r.type}</span>` : ''}
+        ${r.priority ? `<span class="badge p-${r.priority}">${PRIORITY[r.priority].label}</span>` : ''}
         <span class="badge s-${r.status}">${STATUS[r.status]}</span>
         ${r.rework_count ? `<span class="badge s-rework">แก้ไขซ้ำ ${r.rework_count} ครั้ง</span>` : ''}
         ${late ? '<span class="badge late">เลยกำหนด</span>' : ''}</div>
       <div class="sub">${esc(r.area)} · ${esc(r.detail.slice(0, 80))}${r.detail.length > 80 ? '…' : ''}</div>
-      <div class="sub">กำหนดแก้ไข ${fmtDate(r.due_date)} · แจ้งเมื่อ ${fmtTime(r.created_at)}</div>`;
+      <div class="sub">${r.due_date ? 'กำหนดแก้ไข ' + fmtDate(r.due_date) + ' · ' : ''}แจ้งเมื่อ ${fmtTime(r.created_at)}</div>`;
     b.onclick = () => onPick(r.id);
     el.appendChild(b);
   });
@@ -215,7 +217,7 @@ async function loadList(el, statuses, onPick, selectedId) {
 
 // ---------- รายละเอียดงาน + เปรียบเทียบก่อน/หลัง + ไทม์ไลน์ ----------
 const LOG_LABEL = {
-  created: 'แจ้งเหตุ', start: 'ช่างเริ่มดำเนินการ', finish: 'ช่างแจ้งแก้ไขเสร็จ (รอตรวจสอบ)',
+  created: 'แจ้งเหตุ', classify: 'ผู้ตรวจสอบจัดประเภท / ส่งต่อ', start: 'ช่างเริ่มดำเนินการ', finish: 'ช่างแจ้งแก้ไขเสร็จ (รอตรวจสอบ)',
   send_back: 'ผู้ตรวจสอบส่งกลับแก้ไข', close: 'ผู้ตรวจสอบปิดงาน — เสร็จสิ้น'
 };
 
@@ -242,14 +244,14 @@ async function renderDetail(container, reportId) {
   const latest = rounds[0];
   const latestPhotos = afterAll.filter(x => x.round === latest);
   const olderRounds = rounds.slice(1);
-  const late = report.status !== 'closed' && report.due_date < todayBKK();
+  const late = report.due_date && report.status !== 'closed' && report.due_date < todayBKK();
 
   container.innerHTML = `
     <div class="card">
       <div class="big-no">${esc(report.report_no)}</div>
       <div>
-        <span class="badge">${TYPE_LABEL[report.type]}</span>
-        <span class="badge p-${report.priority}">${PRIORITY[report.priority].label} · ${PRIORITY[report.priority].days} วัน</span>
+        <span class="badge">${report.type ? TYPE_LABEL[report.type] : 'ยังไม่จัดประเภท'}</span>
+        ${report.priority ? `<span class="badge p-${report.priority}">${PRIORITY[report.priority].label} · ${PRIORITY[report.priority].days} วัน</span>` : ''}
         <span class="badge s-${report.status}">${STATUS[report.status]}</span>
         ${late ? '<span class="badge late">เลยกำหนด</span>' : ''}
       </div>
@@ -259,7 +261,10 @@ async function renderDetail(container, reportId) {
         <div><div class="k">พื้นที่</div>${esc(report.area)}</div>
         <div><div class="k">ตำแหน่ง</div>${esc(report.position_detail || '-')}</div>
         <div><div class="k">แจ้งเมื่อ</div>${fmtTime(report.created_at)}</div>
-        <div><div class="k">กำหนดแก้ไขภายใน</div>${fmtDate(report.due_date)}</div>
+        ${report.due_date ? `<div><div class="k">กำหนดแก้ไขภายใน</div>${fmtDate(report.due_date)}</div>` : ''}
+        ${report.forward_to ? `<div><div class="k">ส่งต่อ</div>${esc(report.forward_to)}</div>` : ''}
+        ${report.classified_at ? `<div><div class="k">จัดประเภทโดย</div>${esc(report.classified_by || '-')} · ${fmtTime(report.classified_at)}</div>` : ''}
+        ${report.ref_no && report.ref_no !== report.report_no ? `<div><div class="k">เลขอ้างอิงตอนแจ้ง</div>${esc(report.ref_no)}</div>` : ''}
         ${report.closed_at ? `<div><div class="k">ปิดงานเมื่อ</div>${fmtTime(report.closed_at)}</div>` : ''}
       </div>
       <div class="k" style="color:var(--mut);font-size:12px">รายละเอียด</div>
