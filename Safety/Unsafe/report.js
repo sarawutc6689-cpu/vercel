@@ -32,10 +32,9 @@ $('#form').addEventListener('submit', async ev => {
   try {
     if (!report) {
       const { data, error } = await sb.rpc('create_unsafe_report', {
-        p_type: document.querySelector('input[name=type]:checked').value,
         p_reporter_id: emp.id, p_reporter_name: emp.name, p_department: emp.department,
         p_area: $('#area').value, p_position: $('#pos').value,
-        p_detail: $('#detail').value, p_priority: $('#priority').value
+        p_detail: $('#detail').value
       });
       if (error) throw error;
       report = data;
@@ -45,7 +44,7 @@ $('#form').addEventListener('submit', async ev => {
     $('#form').hidden = true;
     $('#done').hidden = false;
     $('#doneNo').textContent = report.report_no;
-    $('#doneInfo').textContent = `บันทึกเมื่อ ${fmtTime(report.created_at)} · กำหนดแก้ไขภายใน ${fmtDate(report.due_date)}`;
+    $('#doneInfo').textContent = `บันทึกเมื่อ ${fmtTime(report.created_at)} · รอผู้ตรวจสอบจัดประเภทและกำหนดลำดับความสำคัญ`;
   } catch (err) {
     showMsg(msg, 'เกิดข้อผิดพลาด: ' + (err.message || err) +
       (report ? `\n(สร้างเลขที่งาน ${report.report_no} แล้ว — กด "ส่งรายงาน" อีกครั้งเพื่ออัปโหลดรูปต่อ)` : ''));
