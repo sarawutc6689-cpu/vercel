@@ -1,5 +1,7 @@
 // หน้าผู้ตรวจสอบ (inspector.html)
-const actor = initActor($('#actorInput'), $('#actorList'), $('#actorInfo'), { key: 'unsafe_actor_inspector' });
+// ผู้ปฏิบัติ = ผู้ใช้ที่ล็อกอินด้วย Supabase Auth
+let currentActor = null;
+const actor = { get: () => currentActor };
 const FILTERS = {
   new: ['new'],
   fixed: ['fixed'],
@@ -17,7 +19,46 @@ async function loadDepts() {
 
 const refreshList = () => loadList($('#list'), FILTERS[$('#filter').value], openReport, selected);
 $('#filter').onchange = refreshList;
-refreshList();
+
+// ---------- เข้าสู่ระบบ ----------
+function applyUser(user) {
+  $('#loading').hidden = true;
+  if (user) {
+    const meta = user.user_metadata || {};
+    currentActor = { id: user.email, name: meta.full_name || meta.name || user.email };
+    $('#whoami').textContent = currentActor.name + (currentActor.name !== user.email ? ` (${user.email})` : '');
+    $('#loginBox').hidden = true;
+    $('#appBox').hidden = false;
+    refreshList();
+  } else {
+    currentActor = null; selected = null;
+    $('#appBox').hidden = true;
+    $('#detail').hidden = true;
+    $('#loginBox').hidden = false;
+  }
+}
+const loginMsg = $('#loginMsg');
+const thaiAuthError = m => /invalid login credentials/i.test(m) ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'
+  : /email not confirmed/i.test(m) ? 'อีเมลนี้ยังไม่ได้ยืนยัน — ให้ผู้ดูแลกด Confirm ใน Authentication > Users'
+  : /signups not allowed|not allowed/i.test(m) ? 'อีเมลนี้ยังไม่ได้รับอนุญาตให้ใช้งาน'
+  : m;
+
+$('#loginBox').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  showMsg(loginMsg, '');
+  const { error } = await sb.auth.signInWithPassword({ email: $('#email').value.trim(), password: $('#password').value });
+  if (error) showMsg(loginMsg, thaiAuthError(error.message));
+});
+$('#btnMagic').onclick = async () => {
+  const email = $('#email').value.trim();
+  if (!email) return showMsg(loginMsg, 'กรุณากรอกอีเมลก่อน');
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
+  showMsg(loginMsg, error ? thaiAuthError(error.message) : 'ส่งลิงก์เข้าสู่ระบบไปที่อีเมลแล้ว — เปิดลิงก์ในอีเมลเพื่อเข้าใช้งาน', error ? 'err' : 'ok');
+};
+$('#btnLogout').onclick = () => sb.auth.signOut();
+
+sb.auth.onAuthStateChange((_e, session) => applyUser(session && session.user));
+sb.auth.getSession().then(({ data }) => applyUser(data.session && data.session.user));
 
 async function openReport(id) {
   selected = id;
@@ -72,7 +113,7 @@ async function openReport(id) {
     $('#btnClassify').onclick = async () => {
       showMsg(msg, '');
       const a = actor.get();
-      if (!a) return showMsg(msg, 'กรุณาเลือกชื่อผู้ตรวจสอบด้านบนก่อน');
+      if (!a) return showMsg(msg, 'กรุณาเข้าสู่ระบบก่อน');
       const type = (act.querySelector('input[name=type]:checked') || {}).value;
       const priority = $('#priority').value;
       if (!type) return showMsg(msg, 'กรุณาเลือกประเภท UC หรือ UA');
@@ -123,7 +164,7 @@ async function openReport(id) {
   const run = (action, needNote) => async () => {
     showMsg(msg, '');
     const a = actor.get();
-    if (!a) return showMsg(msg, 'กรุณาเลือกชื่อผู้ตรวจสอบด้านบนก่อน');
+    if (!a) return showMsg(msg, 'กรุณาเข้าสู่ระบบก่อน');
     const note = $('#note').value.trim();
     if (needNote && !note) return showMsg(msg, 'กรุณาระบุหมายเหตุเมื่อส่งกลับแก้ไข');
     const btns = act.querySelectorAll('button');

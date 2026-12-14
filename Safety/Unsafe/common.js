@@ -377,3 +377,12 @@ const bkkDate = ts => new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Asia
   const cur = location.pathname.replace(/\.html$/, '').split('/').pop() || 'index';
   el.innerHTML = links.map(([h, l]) => `<a href="${h}.html"${h === cur ? ' class="active"' : ''}>${l}</a>`).join('');
 })();
+
+// ---------- footer ทุกหน้า ----------
+(function renderFooter() {
+  if (document.querySelector('.foot')) return;
+  const f = document.createElement('footer');
+  f.className = 'foot';
+  f.innerHTML = 'รายงาน Unsafe<span class="sep">|</span>ใช้ภายในบริษัทเท่านั้น<span class="sep">|</span>พัฒนาโดย <b>Sarawut.C</b>';
+  document.body.appendChild(f);
+})();
