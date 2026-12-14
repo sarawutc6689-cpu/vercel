@@ -22,12 +22,20 @@
   <form id="form" class="card" autocomplete="off">
     <h2>แจ้งเหตุไม่ปลอดภัย</h2>
 
-    <label>พนักงานที่แจ้ง <span class="req">*</span></label>
-    <div class="picker">
-      <input id="empInput" placeholder="พิมพ์รหัสหรือชื่อพนักงาน (อย่างน้อย 2 ตัวอักษร)">
-      <div id="empList" class="emp-list" hidden></div>
+    <div class="section">
+      <div class="section-head">ผู้แจ้ง</div>
+      <div class="section-body">
+        <label style="margin-top:0">พนักงาน <span class="req">*</span></label>
+        <div class="picker">
+          <input id="empInput" placeholder="พิมพ์รหัสหรือชื่อพนักงาน (อย่างน้อย 2 ตัวอักษร)">
+          <div id="empList" class="emp-list" hidden></div>
+        </div>
+        <div class="two">
+          <div><label>แผนก</label><input id="empDept" class="ro" readonly tabindex="-1"></div>
+          <div><label>ตำแหน่ง</label><input id="empPos" class="ro" readonly tabindex="-1"></div>
+        </div>
+      </div>
     </div>
-    <div id="empInfo" class="hint"></div>
 
     <label>ประเภท <span class="req">*</span></label>
     <div class="radio-row">
