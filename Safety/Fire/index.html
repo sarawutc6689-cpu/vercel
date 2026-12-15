@@ -151,8 +151,13 @@
 /* ===================== CONFIG ===================== */
 const SUPABASE_URL      = "https://zsdcjutavrodcvkoolge.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzZGNqdXRhdnJvZGN2a29vbGdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODczNTUxOTksImV4cCI6MjEwMjkzMTE5OX0.zdgDFGwXZmUbfx7kYawi1fhm-vdCg_bILO9yFLED-eY";   // Supabase > Project Settings > API > anon public
-const BUCKET            = "fireext-photos";
+const BUCKET            = "fireext-photos";              // ใช้สำรอง เมื่อไม่ได้ตั้ง APPS_SCRIPT_URL
 const MAX_IMG_SIDE      = 1280;                          // px
+
+// รูปถ่ายเก็บใน Google Drive ผ่าน Apps Script (ดู Code.gs + README)
+// ถ้าเว้นว่างไว้ ระบบจะอัปโหลดรูปไป Supabase Storage แทน
+const APPS_SCRIPT_URL   = "";                            // เช่น https://script.google.com/macros/s/xxxx/exec
+const UPLOAD_TOKEN      = "CHANGE_ME_TO_A_RANDOM_STRING"; // ต้องตรงกับ TOKEN ใน Code.gs
 /* ================================================== */
 
 const $ = (id) => document.getElementById(id);
@@ -270,6 +275,53 @@ $("photo").addEventListener("change", async (e) => {
   }
 });
 
+/* ---------- upload photo (Google Drive via Apps Script, or Supabase Storage) ---------- */
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(",")[1]);
+    r.onerror = () => reject(new Error("อ่านไฟล์รูปไม่สำเร็จ"));
+    r.readAsDataURL(blob);
+  });
+}
+
+async function uploadPhoto(blob, label) {
+  const d = new Date();
+  const stamp = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}` +
+                `-${String(d.getHours()).padStart(2,"0")}${String(d.getMinutes()).padStart(2,"0")}${String(d.getSeconds()).padStart(2,"0")}`;
+  const rand = Math.random().toString(36).slice(2, 6);
+
+  if (APPS_SCRIPT_URL) {
+    const safeLabel = String(label).replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 30);
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      // text/plain เพื่อเลี่ยง CORS preflight ที่ Apps Script ไม่รองรับ
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        token: UPLOAD_TOKEN,
+        filename: `fireext-${stamp}-${safeLabel || "unit"}-${rand}.jpg`,
+        mimeType: "image/jpeg",
+        data: await blobToBase64(blob)
+      })
+    });
+    let out;
+    try { out = await res.json(); } catch (_) { throw new Error("อัปโหลดรูปไป Google Drive ไม่สำเร็จ (ตอบกลับไม่ถูกต้อง)"); }
+    if (!out.ok) throw new Error("อัปโหลดรูปไป Google Drive ไม่สำเร็จ: " + (out.error || "unknown"));
+    return out.url;
+  }
+
+  const path = `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,"0")}/${stamp}-${rand}.jpg`;
+  const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg" });
+  if (up.error) throw new Error("อัปโหลดรูปไม่สำเร็จ: " + up.error.message);
+  return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+// รูปจาก Drive แสดงด้วย thumbnail เพื่อให้โหลดไว/เสถียร ส่วนรูปจาก Supabase ใช้ URL ตรง ๆ
+function thumbUrl(url) {
+  const m = /drive\.google\.com\/file\/d\/([^/]+)/.exec(url || "");
+  return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w400` : url;
+}
+
 /* ---------- submit ---------- */
 $("f").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -292,14 +344,7 @@ $("f").addEventListener("submit", async (e) => {
     if (!nameText) throw new Error("กรุณาระบุชื่อ/รหัสถัง");
 
     let imageUrl = null;
-    if (photoBlob) {
-      const d = new Date();
-      const path = `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,"0")}/` +
-                   `${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
-      const up = await sb.storage.from(BUCKET).upload(path, photoBlob, { contentType: "image/jpeg" });
-      if (up.error) throw new Error("อัปโหลดรูปไม่สำเร็จ: " + up.error.message);
-      imageUrl = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
-    }
+    if (photoBlob) imageUrl = await uploadPhoto(photoBlob, nameText);
 
     const { error } = await sb.from("fireext_inspections").insert({
       inspector: $("user").value.trim(),
@@ -346,7 +391,7 @@ async function loadHistory() {
       </div>
       <div class="m">📍 ${esc(r.location)} · 👤 ${esc(r.inspector)} · 🕒 ${fmtDate(r.inspected_at)}</div>
       ${r.remark ? `<div class="r">${esc(r.remark)}</div>` : ""}
-      ${r.image_url ? `<a href="${esc(r.image_url)}" target="_blank" rel="noopener"><img src="${esc(r.image_url)}" loading="lazy" alt="รูปถ่าย"></a>` : ""}
+      ${r.image_url ? `<a href="${esc(r.image_url)}" target="_blank" rel="noopener"><img src="${esc(thumbUrl(r.image_url))}" loading="lazy" referrerpolicy="no-referrer" alt="รูปถ่าย"></a>` : ""}
     </div>`).join("");
 }
 $("filter").addEventListener("change", loadHistory);
