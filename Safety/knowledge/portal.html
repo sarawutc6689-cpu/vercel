@@ -1,2 +1,565 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Safety Knowledge Portal | ความรู้ความปลอดภัย</title>
+    <!-- Google Fonts: Prompt & Sarabun สำหรับภาษาไทย -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --soft-green: #e8f5e9;
+            --light-green: #c8e6c9;
+            --medium-green: #81c784;
+            --deep-green: #2e7d32;
+            --accent-green: #4caf50;
+            --white: #ffffff;
+            --soft-gray: #f8f9fa;
+            --text-dark: #2c3e50;
+            --text-muted: #6c757d;
+        }
 
+        body {
+            font-family: 'Prompt', 'Sarabun', sans-serif;
+            background-color: var(--soft-gray);
+            color: var(--text-dark);
+            line-height: 1.7;
+        }
+
+        /* Header / Navbar */
+        .navbar {
+            background-color: var(--white);
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.04);
+            padding: 1rem 0;
+            border-bottom: 3px solid var(--light-green);
+        }
+
+        .navbar-brand {
+            font-weight: 600;
+            font-size: 1.5rem;
+            color: var(--deep-green) !important;
+            letter-spacing: 0.5px;
+        }
+
+        .navbar-brand i {
+            color: var(--accent-green);
+            margin-right: 8px;
+        }
+
+        .nav-link {
+            color: var(--text-dark) !important;
+            font-weight: 400;
+            margin: 0 0.5rem;
+            transition: color 0.3s ease;
+        }
+
+        .nav-link:hover {
+            color: var(--deep-green) !important;
+        }
+
+        /* Hero Section */
+        .hero {
+            background: linear-gradient(135deg, var(--soft-green) 0%, var(--white) 100%);
+            padding: 4rem 0 3rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -10%;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(129, 199, 132, 0.15) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+
+        .hero h1 {
+            font-weight: 600;
+            font-size: 2.8rem;
+            color: var(--deep-green);
+            margin-bottom: 1rem;
+        }
+
+        .hero p {
+            font-size: 1.15rem;
+            color: var(--text-muted);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .hero .badge-soft {
+            background-color: var(--light-green);
+            color: var(--deep-green);
+            padding: 0.5rem 1.2rem;
+            border-radius: 50px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            display: inline-block;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Section Title */
+        .section-title {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .section-title h2 {
+            font-weight: 600;
+            color: var(--deep-green);
+            font-size: 2rem;
+            position: relative;
+            display: inline-block;
+            padding-bottom: 1rem;
+        }
+
+        .section-title h2::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 3px;
+            background: linear-gradient(90deg, var(--medium-green), var(--light-green));
+            border-radius: 2px;
+        }
+
+        .section-title p {
+            color: var(--text-muted);
+            margin-top: 1rem;
+        }
+
+        /* Knowledge Cards */
+        .knowledge-card {
+            background: var(--white);
+            border-radius: 20px;
+            padding: 2rem;
+            height: 100%;
+            box-shadow: 0 4px 25px rgba(0, 0, 0, 0.04);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 1px solid rgba(200, 230, 201, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .knowledge-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--medium-green), var(--light-green));
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.4s ease;
+        }
+
+        .knowledge-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 35px rgba(46, 125, 50, 0.12);
+        }
+
+        .knowledge-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .card-icon {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, var(--soft-green), var(--light-green));
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            font-size: 1.8rem;
+            color: var(--deep-green);
+            transition: all 0.3s ease;
+        }
+
+        .knowledge-card:hover .card-icon {
+            background: linear-gradient(135deg, var(--light-green), var(--medium-green));
+            color: var(--white);
+            transform: scale(1.05);
+        }
+
+        .knowledge-card h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--deep-green);
+            margin-bottom: 1rem;
+            line-height: 1.4;
+        }
+
+        .knowledge-card p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .btn-read-more {
+            background: transparent;
+            color: var(--deep-green);
+            border: 2px solid var(--light-green);
+            padding: 0.6rem 1.5rem;
+            border-radius: 50px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-read-more:hover {
+            background: var(--deep-green);
+            color: var(--white);
+            border-color: var(--deep-green);
+            gap: 12px;
+        }
+
+        .btn-read-more i {
+            transition: transform 0.3s ease;
+        }
+
+        .btn-read-more:hover i {
+            transform: translateX(4px);
+        }
+
+        /* Quick Stats */
+        .stats-section {
+            background: var(--white);
+            padding: 3rem 0;
+            border-top: 1px solid var(--soft-green);
+            border-bottom: 1px solid var(--soft-green);
+            margin: 3rem 0;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 1rem;
+        }
+
+        .stat-item .stat-icon {
+            font-size: 2.5rem;
+            color: var(--medium-green);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-item .stat-number {
+            font-size: 2rem;
+            font-weight: 600;
+            color: var(--deep-green);
+        }
+
+        .stat-item .stat-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Footer */
+        .footer {
+            background: var(--white);
+            padding: 3rem 0 1.5rem;
+            border-top: 3px solid var(--light-green);
+            margin-top: 4rem;
+        }
+
+        .footer h5 {
+            color: var(--deep-green);
+            font-weight: 600;
+            margin-bottom: 1.2rem;
+        }
+
+        .footer ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .footer ul li {
+            margin-bottom: 0.6rem;
+        }
+
+        .footer ul li a {
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color 0.3s ease;
+            font-size: 0.95rem;
+        }
+
+        .footer ul li a:hover {
+            color: var(--deep-green);
+        }
+
+        .footer .social-icons a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            background: var(--soft-green);
+            border-radius: 50%;
+            margin-right: 0.5rem;
+            color: var(--deep-green);
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+
+        .footer .social-icons a:hover {
+            background: var(--deep-green);
+            color: var(--white);
+            transform: translateY(-3px);
+        }
+
+        .footer-bottom {
+            border-top: 1px solid var(--soft-green);
+            padding-top: 1.5rem;
+            margin-top: 2rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2rem;
+            }
+            .hero {
+                padding: 2.5rem 0;
+            }
+            .knowledge-card {
+                padding: 1.5rem;
+            }
+        }
+
+        /* Smooth scroll */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* Animation for cards on load */
+        .fade-in-up {
+            animation: fadeInUp 0.6s ease forwards;
+            opacity: 0;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .delay-1 { animation-delay: 0.1s; }
+        .delay-2 { animation-delay: 0.2s; }
+        .delay-3 { animation-delay: 0.3s; }
+        .delay-4 { animation-delay: 0.4s; }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="bi bi-shield-check"></i> Safety Portal
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="#home">หน้าแรก</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#knowledge">ความรู้</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#contact">ติดต่อ</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero" id="home">
+        <div class="container text-center">
+            <span class="badge-soft">
+                <i class="bi bi-patch-check-fill me-1"></i> ศูนย์รวมความรู้ความปลอดภัย
+            </span>
+            <h1>ความปลอดภัยคือหัวใจ<br>ของการทำงาน</h1>
+            <p>เรียนรู้และเข้าใจหลักการป้องกันอันตรายจากสารเคมีและอัคคีภัย เพื่อสร้างสภาพแวดล้อมการทำงานที่ปลอดภัยสำหรับทุกคน</p>
+        </div>
+    </section>
+
+    <!-- Knowledge Cards Section -->
+    <section id="knowledge" class="py-5">
+        <div class="container">
+            <div class="section-title">
+                <h2>หัวข้อความรู้</h2>
+                <p>เลือกอ่านคู่มือและแนวทางปฏิบัติที่จำเป็นสำหรับความปลอดภัยในสถานประกอบการ</p>
+            </div>
+
+            <div class="row g-4">
+                <!-- Card 1 -->
+                <div class="col-md-6 col-lg-3 fade-in-up delay-1">
+                    <div class="knowledge-card">
+                        <div class="card-icon">
+                            <i class="bi bi-mask"></i>
+                        </div>
+                        <h3>การสวมใส่และบำรุงรักษาหน้ากากกันสารเคมี</h3>
+                        <p>เรียนรู้วิธีการเลือก การสวมใส่ที่ถูกต้อง และการดูแลรักษาหน้ากากกันสารเคมีเพื่อประสิทธิภาพสูงสุดในการป้องกัน</p>
+                        <a href="#" class="btn-read-more">
+                            อ่านเพิ่มเติม <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="col-md-6 col-lg-3 fade-in-up delay-2">
+                    <div class="knowledge-card">
+                        <div class="card-icon">
+                            <i class="bi bi-hand-thumbs-up"></i>
+                        </div>
+                        <h3>คู่มือการเลือกใช้ถุงมือป้องกันสารเคมี</h3>
+                        <p>ทำความเข้าใจประเภทของถุงมือ วัสดุที่เหมาะสมกับสารเคมีแต่ละชนิด และวิธีตรวจสอบก่อนการใช้งาน</p>
+                        <a href="#" class="btn-read-more">
+                            อ่านเพิ่มเติม <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="col-md-6 col-lg-3 fade-in-up delay-3">
+                    <div class="knowledge-card">
+                        <div class="card-icon">
+                            <i class="bi bi-fire"></i>
+                        </div>
+                        <h3>คู่มือการใช้ถังดับเพลิงประเภทต่างๆ</h3>
+                        <p>รู้จักประเภทของถังดับเพลิง หลักการเลือกใช้ให้เหมาะกับต้นเพลิง และขั้นตอนการใช้งานที่ถูกต้องปลอดภัย</p>
+                        <a href="#" class="btn-read-more">
+                            อ่านเพิ่มเติม <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Card 4 -->
+                <div class="col-md-6 col-lg-3 fade-in-up delay-4">
+                    <div class="knowledge-card">
+                        <div class="card-icon">
+                            <i class="bi bi-door-open"></i>
+                        </div>
+                        <h3>แผนการอพยพหนีไฟในสถานประกอบการ</h3>
+                        <p>แนวทางการจัดทำแผนอพยพ ขั้นตอนการปฏิบัติเมื่อเกิดเพลิงไหม้ และการซ้อมอพยพอย่างมีประสิทธิภาพ</p>
+                        <a href="#" class="btn-read-more">
+                            อ่านเพิ่มเติม <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="stats-section">
+        <div class="container">
+            <div class="row">
+                <div class="col-6 col-md-3">
+                    <div class="stat-item">
+                        <div class="stat-icon"><i class="bi bi-book"></i></div>
+                        <div class="stat-number">4</div>
+                        <div class="stat-label">หัวข้อความรู้</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-item">
+                        <div class="stat-icon"><i class="bi bi-people"></i></div>
+                        <div class="stat-number">100%</div>
+                        <div class="stat-label">ฟรีสำหรับทุกคน</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-item">
+                        <div class="stat-icon"><i class="bi bi-clock-history"></i></div>
+                        <div class="stat-number">24/7</div>
+                        <div class="stat-label">เข้าถึงได้ตลอดเวลา</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-item">
+                        <div class="stat-icon"><i class="bi bi-patch-check"></i></div>
+                        <div class="stat-number">มาตรฐาน</div>
+                        <div class="stat-label">เนื้อหาตรวจสอบแล้ว</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact / CTA Section -->
+    <section id="contact" class="py-5">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-lg-8 text-center">
+                    <div class="section-title">
+                        <h2>ต้องการข้อมูลเพิ่มเติม?</h2>
+                        <p>หากท่านมีข้อสงสัยเกี่ยวกับความปลอดภัยในการทำงาน สามารถติดต่อเจ้าหน้าที่ความปลอดภัยได้ตลอดเวลา</p>
+                    </div>
+                    <a href="mailto:safety@example.com" class="btn-read-more" style="padding: 0.8rem 2rem; font-size: 1rem;">
+                        <i class="bi bi-envelope"></i> ติดต่อเจ้าหน้าที่ความปลอดภัย
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4 mb-4">
+                    <h5><i class="bi bi-shield-check me-2"></i>Safety Portal</h5>
+                    <p class="text-muted" style="font-size: 0.95rem;">
+                        ศูนย์รวมความรู้ด้านความปลอดภัยในการทำงาน เพื่อสร้างวัฒนธรรมความปลอดภัยที่ยั่งยืน
+                    </p>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <h5>ลิงก์ด่วน</h5>
+                    <ul>
+                        <li><a href="#home">หน้าแรก</a></li>
+                        <li><a href="#knowledge">หัวข้อความรู้</a></li>
+                        <li><a href="#contact">ติดต่อเรา</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <h5>ติดตามเรา</h5>
+                    <div class="social-icons">
+                        <a href="#"><i class="bi bi-facebook"></i></a>
+                        <a href="#"><i class="bi bi-line"></i></a>
+                        <a href="#"><i class="bi bi-youtube"></i></a>
+                        <a href="#"><i class="bi bi-envelope"></i></a>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p class="mb-0">&copy; 2024 Safety Knowledge Portal. สงวนลิขสิทธิ์</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
  
