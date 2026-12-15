@@ -22,11 +22,11 @@
             --text-light: #666;
             --white: #ffffff;
             --border-color: #e0e0e0;
-            --class-a: #f44336;     /* ไฟประเภท A */
-            --class-b: #ff9800;     /* ไฟประเภท B */
-            --class-c: #2196f3;     /* ไฟประเภท C */
-            --class-d: #9c27b0;     /* ไฟประเภท D */
-            --class-k: #795548;     /* ไฟประเภท K */
+            --class-a: #f44336;
+            --class-b: #ff9800;
+            --class-c: #2196f3;
+            --class-d: #9c27b0;
+            --class-k: #795548;
         }
         
         body {
@@ -407,6 +407,152 @@
             color: #c8e6c9;
         }
         
+        /* ===== Custom Modal Styles ===== */
+        .custom-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(27, 94, 32, 0.35);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 9999;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.35s ease, visibility 0.35s ease;
+        }
+        
+        .custom-modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .custom-modal {
+            background: var(--white);
+            border-radius: 24px;
+            max-width: 480px;
+            width: 100%;
+            padding: 40px 35px 30px;
+            text-align: center;
+            position: relative;
+            box-shadow: 0 25px 60px rgba(27, 94, 32, 0.25);
+            border-top: 5px solid var(--primary-light);
+            transform: translateY(30px) scale(0.96);
+            opacity: 0;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+                        opacity 0.4s ease;
+        }
+        
+        .custom-modal-overlay.active .custom-modal {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+        }
+        
+        .custom-modal-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 22px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.2rem;
+            color: var(--primary-color);
+            animation: pulseIcon 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulseIcon {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.35); }
+            50% { box-shadow: 0 0 0 14px rgba(76, 175, 80, 0); }
+        }
+        
+        .custom-modal h3 {
+            color: var(--primary-dark);
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 14px;
+        }
+        
+        .custom-modal p {
+            color: var(--text-light);
+            font-size: 1rem;
+            line-height: 1.75;
+            margin-bottom: 26px;
+        }
+        
+        .custom-modal .modal-highlight {
+            background: #f0f7f0;
+            border-left: 4px solid var(--primary-light);
+            border-radius: 10px;
+            padding: 14px 18px;
+            text-align: left;
+            color: var(--text-color);
+            font-size: 0.95rem;
+            margin-bottom: 26px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .custom-modal .modal-highlight i {
+            color: var(--primary-color);
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+        
+        .btn-modal {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-light));
+            color: var(--white);
+            border: none;
+            padding: 13px 38px;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 8px 20px rgba(76, 175, 80, 0.3);
+            font-family: inherit;
+        }
+        
+        .btn-modal:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 28px rgba(76, 175, 80, 0.4);
+        }
+        
+        .btn-modal:active {
+            transform: translateY(-1px);
+        }
+        
+        .custom-modal-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: #f0f7f0;
+            color: var(--primary-dark);
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .custom-modal-close:hover {
+            background: var(--primary-color);
+            color: var(--white);
+            transform: rotate(90deg);
+        }
+        
         /* Responsive */
         @media (max-width: 768px) {
             .header-content {
@@ -438,6 +584,20 @@
             .comparison-table {
                 display: block;
                 overflow-x: auto;
+            }
+            
+            .custom-modal {
+                padding: 32px 24px 24px;
+            }
+            
+            .custom-modal-icon {
+                width: 64px;
+                height: 64px;
+                font-size: 1.8rem;
+            }
+            
+            .custom-modal h3 {
+                font-size: 1.25rem;
             }
         }
     </style>
@@ -799,26 +959,107 @@
         </div>
     </footer>
 
+    <!-- Welcome Modal -->
+    <div class="custom-modal-overlay" id="welcomeModal">
+        <div class="custom-modal" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+            <button class="custom-modal-close" onclick="closeModal('welcomeModal')" aria-label="ปิด">
+                <i class="fas fa-times"></i>
+            </button>
+            <div class="custom-modal-icon">
+                <i class="fas fa-shield-alt"></i>
+            </div>
+            <h3 id="welcomeTitle">ยินดีต้อนรับสู่คู่มือความปลอดภัย</h3>
+            <p>เพื่อความปลอดภัยของท่านและผู้อื่น กรุณาอ่านข้อมูลในคู่มือนี้เพื่อเรียนรู้การใช้ถังดับเพลิงอย่างถูกต้อง</p>
+            <div class="modal-highlight">
+                <i class="fas fa-lightbulb"></i>
+                <span>รู้ก่อนใช้ → ใช้ถูกวิธี → ปลอดภัยแน่นอน</span>
+            </div>
+            <button class="btn-modal" onclick="closeModal('welcomeModal')">
+                <i class="fas fa-check-circle"></i> รับทราบ
+            </button>
+        </div>
+    </div>
+
+    <!-- Card Detail Modal -->
+    <div class="custom-modal-overlay" id="cardModal">
+        <div class="custom-modal" role="dialog" aria-modal="true" aria-labelledby="cardModalTitle">
+            <button class="custom-modal-close" onclick="closeModal('cardModal')" aria-label="ปิด">
+                <i class="fas fa-times"></i>
+            </button>
+            <div class="custom-modal-icon">
+                <i class="fas fa-fire-extinguisher" id="cardModalIcon"></i>
+            </div>
+            <h3 id="cardModalTitle">หัวข้อ</h3>
+            <p id="cardModalDesc">รายละเอียด</p>
+            <button class="btn-modal" onclick="closeModal('cardModal')">
+                <i class="fas fa-thumbs-up"></i> เข้าใจแล้ว
+            </button>
+        </div>
+    </div>
+
     <script>
-        // เพิ่มการตอบสนองเมื่อคลิกที่การ์ดถังดับเพลิง
-        document.querySelectorAll('.extinguisher-card').forEach(card => {
-            card.addEventListener('click', function() {
-                const cardHeader = this.querySelector('.extinguisher-header h3');
-                alert(`คุณกำลังดูข้อมูลเกี่ยวกับ: ${cardHeader.textContent}`);
+        // ===== Modal Helper Functions =====
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            if (modal) {
+                modal.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            }
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            if (modal) {
+                modal.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        }
+
+        // ปิด modal เมื่อคลิกพื้นหลัง (overlay)
+        document.querySelectorAll('.custom-modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.remove('active');
+                    document.body.style.overflow = '';
+                }
             });
         });
-        
-        // เพิ่มการแจ้งเตือนเมื่อเข้าสู่หน้าเว็บ
+
+        // ปิด modal ด้วยปุ่ม ESC
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.custom-modal-overlay.active').forEach(modal => {
+                    modal.classList.remove('active');
+                    document.body.style.overflow = '';
+                });
+            }
+        });
+
+        // ===== ต้อนรับเมื่อโหลดหน้าเว็บ =====
         window.addEventListener('DOMContentLoaded', () => {
             console.log('คู่มือการใช้ถังดับเพลิงประเภทต่างๆ - สำหรับความปลอดภัยจากอัคคีภัย');
-            
-            // แสดงคำแนะนำเมื่อโหลดหน้าเว็บเสร็จ
-            setTimeout(() => {
-                alert('คำแนะนำ: กรุณาอ่านข้อมูลในคู่มือนี้เพื่อเรียนรู้การใช้ถังดับเพลิงอย่างถูกต้องและปลอดภัย');
-            }, 1000);
+            setTimeout(() => openModal('welcomeModal'), 600);
         });
-        
-        // เพิ่มการเน้นสีเมื่อ hover บนประเภทเพลิงไหม้
+
+        // ===== คลิกการ์ดถังดับเพลิง =====
+        document.querySelectorAll('.extinguisher-card').forEach(card => {
+            card.style.cursor = 'pointer';
+            card.addEventListener('click', function() {
+                const title = this.querySelector('.extinguisher-header h3').textContent;
+                const firstDetail = this.querySelector('.extinguisher-details p');
+                const iconEl = this.querySelector('.extinguisher-header i');
+
+                document.getElementById('cardModalTitle').textContent = title;
+                document.getElementById('cardModalDesc').textContent =
+                    firstDetail ? firstDetail.textContent : 'คลิกเพื่อดูรายละเอียดเพิ่มเติม';
+                if (iconEl) {
+                    document.getElementById('cardModalIcon').className = iconEl.className;
+                }
+                openModal('cardModal');
+            });
+        });
+
+        // ===== Hover log (คงไว้) =====
         document.querySelectorAll('.fire-class-item').forEach(item => {
             item.addEventListener('mouseenter', function() {
                 const classType = this.querySelector('.class-label').textContent;
