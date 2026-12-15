@@ -3,13 +3,13 @@ const TEAM = window.TEAM;
 const TEAM_LABEL = CFG.TEAMS[TEAM].label;
 const actor = initActor($('#actorInput'), $('#actorList'), $('#actorInfo'), {
   key: 'unsafe_actor_' + TEAM,
-  getDeptIds: () => teamDeptIds(TEAM)          // กรอกรหัสได้เฉพาะพนักงานในแผนกของฝ่ายนี้
+  getScope: () => teamScope(TEAM)             // กรอกรหัสได้เฉพาะพนักงานของฝ่ายนี้
 });
 (async () => {
-  const names = (await getDepts()).filter(d => groupOfDept(d) === TEAM).map(d => d.code || d[CFG.DEPT_NAME_COL]);
-  $('#scope').textContent = TEAM === 'other'
-    ? 'เฉพาะพนักงานที่ไม่ได้อยู่ในฝ่ายวิศวกรรม / อาคารสถานที่ / ฝ่ายผลิต'
-    : 'เฉพาะพนักงานแผนก: ' + (names.join(' / ') || '(ไม่พบแผนก — ตรวจ TEAMS ใน config.js)');
+  const names = (await getDepts()).filter(d => groupOfDept(d) === TEAM).map(d => d.code || d.name);
+  const { codes } = await teamScope(TEAM);
+  $('#scope').textContent = 'เฉพาะพนักงานแผนก: ' + (names.join(' / ') || '(ยังไม่มีแผนก)') +
+    (codes.length ? ` + สมาชิกเพิ่มเติม ${codes.length} คน` : '') + ' · ตั้งค่าได้ที่หน้า "ตั้งค่า"';
 })();
 
 const WORK_STATUSES = ['open', 'in_progress', 'rework'];

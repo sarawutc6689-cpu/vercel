@@ -13,8 +13,7 @@ let selected = null;
 
 // รายชื่อแผนกสำหรับ "ส่งต่อ" — ดึงจากตาราง departments (ตัดแผนก placeholder "ว่าง"/code Free ออก)
 async function loadDepts() {
-  const rows = (await getDepts()).filter(d => d.code !== 'Free' && d[CFG.DEPT_NAME_COL]);
-  return rows.map(d => ({ name: String(d[CFG.DEPT_NAME_COL]), group: groupOfDept(d) }));
+  return (await getDepts()).filter(d => d.name).map(d => ({ name: String(d.name), group: groupOfDept(d) }));
 }
 
 const refreshList = () => loadList($('#list'), FILTERS[$('#filter').value], openReport, selected);

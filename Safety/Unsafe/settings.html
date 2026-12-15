@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ตั้งค่า | Unsafe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>⚙️ ตั้งค่าระบบ</h1>
+  <nav id="nav"></nav>
+</header>
+
+<main>
+  <div id="loading" class="hint">กำลังตรวจสอบการเข้าสู่ระบบ...</div>
+
+  <form id="loginBox" class="card" hidden autocomplete="on">
+    <h2>เข้าสู่ระบบผู้ตรวจสอบ</h2>
+    <div class="hint">หน้านี้เข้าได้เฉพาะผู้ตรวจสอบที่ล็อกอินเท่านั้น</div>
+    <label for="email">อีเมล</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="password">รหัสผ่าน</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <div id="loginMsg" class="msg" hidden></div>
+    <div class="btns"><button class="btn" type="submit">เข้าสู่ระบบ</button></div>
+  </form>
+
+  <div id="appBox" hidden>
+    <div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <div style="flex:1;min-width:200px">👤 <b id="whoami"></b></div>
+      <button class="btn ghost" id="btnLogout">ออกจากระบบ</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="dept">แผนก / ฝ่าย</button>
+      <button class="tab" data-tab="area">พื้นที่</button>
+      <button class="tab" data-tab="member">สมาชิกฝ่ายเพิ่มเติม</button>
+    </div>
+
+    <section id="tab-dept" class="card">
+      <h3>แผนก (unsafe_departments)</h3>
+      <div class="hint">ใช้เป็นตัวเลือก "ส่งต่อ" ของผู้ตรวจสอบ และกำหนดว่าพนักงานแผนกไหนใช้หน้าของฝ่ายไหนได้ · UC เลือกได้เฉพาะแผนกของ 3 ฝ่าย (วิศวกรรม/อาคารสถานที่/ผลิต) · UA เลือกได้เฉพาะแผนกของ "ฝ่ายอื่น ๆ"</div>
+      <form id="deptAdd" class="filters" style="margin-top:12px">
+        <div><label>รหัสแผนก</label><input id="deptCode" placeholder="เช่น GA (ไม่บังคับ)"></div>
+        <div><label>ชื่อแผนก <span class="req">*</span></label><input id="deptName" required placeholder="เช่น อาคารและสถานที่"></div>
+        <div><label>ฝ่าย <span class="req">*</span></label><select id="deptTeam"></select></div>
+        <div><button class="btn" type="submit">+ เพิ่มแผนก</button></div>
+      </form>
+      <div id="deptMsg" class="msg" hidden></div>
+      <div class="tbl-wrap" style="margin-top:12px"><table class="t"><thead><tr><th>รหัส</th><th>ชื่อแผนก</th><th>ฝ่าย</th><th></th></tr></thead><tbody id="deptBody"></tbody></table></div>
+      <div id="deptCount" class="hint"></div>
+    </section>
+
+    <section id="tab-area" class="card" hidden>
+      <h3>พื้นที่ (unsafe_areas)</h3>
+      <div class="hint">ใช้เป็นตัวเลือกช่อง "พื้นที่" ในหน้าแจ้งเหตุ (ผู้แจ้งยังพิมพ์พื้นที่อื่นเองได้)</div>
+      <form id="areaAdd" class="filters" style="margin-top:12px">
+        <div style="grid-column:span 2"><label>ชื่อพื้นที่ <span class="req">*</span></label><input id="areaName" required placeholder="เช่น คลังวัตถุดิบ"></div>
+        <div><button class="btn" type="submit">+ เพิ่มพื้นที่</button></div>
+      </form>
+      <div id="areaMsg" class="msg" hidden></div>
+      <div class="tbl-wrap" style="margin-top:12px"><table class="t"><thead><tr><th>ชื่อพื้นที่</th><th></th></tr></thead><tbody id="areaBody"></tbody></table></div>
+      <div id="areaCount" class="hint"></div>
+    </section>
+
+    <section id="tab-member" class="card" hidden>
+      <h3>สมาชิกฝ่ายเพิ่มเติม (unsafe_team_members)</h3>
+      <div class="hint">ให้พนักงานคนใดคนหนึ่งใช้หน้าของฝ่ายได้ แม้ไม่ได้อยู่ในแผนกของฝ่ายนั้น (เช่น ช่างฝ่ายอาคารสถานที่ที่ยังไม่มีแผนกในตาราง employees) — ไม่แก้ข้อมูลพนักงานเดิม</div>
+      <form id="memAdd" class="filters" style="margin-top:12px">
+        <div><label>ฝ่าย <span class="req">*</span></label><select id="memTeam"></select></div>
+        <div style="grid-column:span 2"><label>พนักงาน <span class="req">*</span></label>
+          <div class="picker"><input id="memInput" placeholder="ค้นหารหัสหรือชื่อพนักงาน" autocomplete="off"><div id="memList" class="emp-list" hidden></div></div></div>
+        <div><button class="btn" type="submit">+ เพิ่มสมาชิก</button></div>
+      </form>
+      <div id="memMsg" class="msg" hidden></div>
+      <div class="tbl-wrap" style="margin-top:12px"><table class="t"><thead><tr><th>ฝ่าย</th><th>รหัส</th><th>ชื่อ</th><th></th></tr></thead><tbody id="memBody"></tbody></table></div>
+      <div id="memCount" class="hint"></div>
+    </section>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>

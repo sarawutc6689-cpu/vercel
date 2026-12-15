@@ -17,14 +17,14 @@
 <main>
   <form id="form" class="card" autocomplete="off">
     <h2>แจ้งเหตุไม่ปลอดภัย</h2>
-    <div class="hint">ผู้ตรวจสอบจะเป็นผู้จัดประเภทและกำหนดลำดับความสำคัญให้หลังจากรับเรื่อง</div>
+    <div class="hint">ผู้ตรวจสอบจะเป็นผู้จัดประเภท (UC/UA) และกำหนดลำดับความสำคัญให้หลังจากรับเรื่อง</div>
 
     <div class="section">
       <div class="section-head">ผู้แจ้ง</div>
       <div class="section-body">
         <label style="margin-top:0">พนักงาน <span class="req">*</span></label>
         <div class="picker">
-          <input id="empInput" placeholder="พิมพ์รหัสหรือชื่อพนักงาน">
+          <input id="empInput" placeholder="พิมพ์รหัสหรือชื่อพนักงาน (อย่างน้อย 2 ตัวอักษร)">
           <div id="empList" class="emp-list" hidden></div>
         </div>
         <div class="two">
@@ -59,6 +59,25 @@
     <div class="btns"><button class="btn" onclick="location.reload()">แจ้งเรื่องใหม่</button></div>
   </section>
 </main>
+
+<!-- QR popup มุมขวาล่าง -->
+<aside id="qrPop" class="qr-pop" aria-label="QR Code แจ้งเหตุ Unsafe">
+  <button class="qr-close" id="qrClose" type="button" aria-label="ย่อ">✕</button>
+  <div class="qr-title">📱 สแกนเพื่อแจ้ง Unsafe</div>
+  <a href="qrcode-unsafe.png" target="_blank" rel="noopener"><img src="qrcode-unsafe.png" alt="QR Code แจ้ง Unsafe" width="180" height="180"></a>
+  <div class="qr-sub">แตะรูปเพื่อขยาย</div>
+</aside>
+<button id="qrFab" class="qr-fab" type="button" hidden>📱 QR Code</button>
+<script>
+(function () {
+  var pop = document.getElementById('qrPop'), fab = document.getElementById('qrFab');
+  function set(open) { pop.hidden = !open; fab.hidden = open; try { sessionStorage.setItem('qrOpen', open ? '1' : '0'); } catch (e) {} }
+  var saved = null; try { saved = sessionStorage.getItem('qrOpen'); } catch (e) {}
+  set(saved !== '0');
+  document.getElementById('qrClose').onclick = function () { set(false); };
+  fab.onclick = function () { set(true); };
+})();
+</script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>

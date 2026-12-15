@@ -10,13 +10,11 @@ createEmployeePicker($('#empInput'), $('#empList'), e => {
 });
 const photos = createPhotoPicker($('#photos'), { max: 2 });
 
-// ตัวเลือกพื้นที่จากตาราง sub_areas (ถ้าอ่านไม่ได้ก็พิมพ์เองได้)
+// ตัวเลือกพื้นที่จากตาราง unsafe_areas (ถ้าอ่านไม่ได้ก็พิมพ์เองได้)
 (async () => {
   try {
-    const { data } = await sb.from('sub_areas').select('*').limit(500);
-    const col = CFG.SUBAREA_NAME_COL;
-    const names = [...new Set((data || []).map(r => r[col]).filter(Boolean))];
-    $('#areaList').innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
+    const { data } = await sb.from('unsafe_areas').select('name').order('name');
+    $('#areaList').innerHTML = (data || []).map(r => `<option value="${esc(r.name)}">`).join('');
   } catch (e) { /* ไม่เป็นไร */ }
 })();
 

@@ -29,12 +29,12 @@ function showMsg(el, text, kind = 'err') {
 // ---------- พนักงาน (ค้นหาจากตาราง employees) ----------
 function normalizeEmp(row) {
   const E = CFG.EMP;
-  const d = row[CFG.DEPT_TABLE];                       // ได้จาก embed (many-to-one = object)
+  const d = row[CFG.EMP_DEPT_TABLE];                       // ได้จาก embed (many-to-one = object)
   const dept = Array.isArray(d) ? d[0] : d;
   return {
     id: String(row[E.id] ?? ''),
     name: String(row[E.name] ?? ''),
-    department: dept && dept[CFG.DEPT_NAME_COL] != null ? String(dept[CFG.DEPT_NAME_COL]) : '',
+    department: dept && dept[CFG.EMP_DEPT_NAME_COL] != null ? String(dept[CFG.EMP_DEPT_NAME_COL]) : '',
     position: row.position != null ? String(row.position) : ''
   };
 }
@@ -54,24 +54,37 @@ function createEmployeePicker(input, listEl, onSelect, opts = {}) {
   async function search(q) {
     const E = CFG.EMP;
     const safe = q.replace(/[%,()*]/g, ' ');
-    let deptIds = null;
-    if (opts.getDeptIds) {
-      deptIds = await opts.getDeptIds();
-      if (!deptIds.length) { listEl.hidden = false; listEl.innerHTML = '<div class="none">ไม่พบแผนกของฝ่ายนี้ในตาราง departments (ตรวจ TEAMS ใน config.js)</div>'; return; }
+    let scope = null;
+    if (opts.getScope) {
+      scope = await opts.getScope();
+      if (!scope.deptIds.length && !scope.codes.length) {
+        listEl.hidden = false;
+        listEl.innerHTML = '<div class="none">ฝ่ายนี้ยังไม่มีแผนกหรือสมาชิก — เพิ่มได้ที่หน้า "ตั้งค่า"</div>';
+        return;
+      }
     }
-    const run = async cols => {
-      let qb = sb.from('employees').select(cols)
-        .or(`${E.id}.ilike.%${safe}%,${E.name}.ilike.%${safe}%`);
+    const searchCond = `or(${E.id}.ilike.%${safe}%,${E.name}.ilike.%${safe}%)`;
+    const run = async (cols, mode) => {
+      let qb = sb.from('employees').select(cols);
+      if (!scope) qb = qb.or(`${E.id}.ilike.%${safe}%,${E.name}.ilike.%${safe}%`);
+      else if (mode === 'dept') qb = qb.or(`${E.id}.ilike.%${safe}%,${E.name}.ilike.%${safe}%`).in('department_id', scope.deptIds);
+      else {
+        // พนักงานในแผนกของฝ่าย  หรือ  อยู่ในรายชื่อสมาชิกเพิ่มเติม
+        const parts = [];
+        if (scope.deptIds.length) parts.push(`department_id.in.(${scope.deptIds.join(',')})`);
+        if (scope.codes.length) parts.push(`${E.id}.in.(${scope.codes.map(c => '"' + String(c).replace(/"/g, '') + '"').join(',')})`);
+        qb = qb.or(`and(${searchCond},or(${parts.join(',')}))`);
+      }
       if (E.active) qb = qb.eq(E.active, true);
-      if (deptIds) qb = qb.in('department_id', deptIds);   // จำกัดเฉพาะพนักงานในแผนกของฝ่ายนี้
       return qb.limit(15);
     };
-    // ดึงชื่อแผนกพร้อมกัน ถ้า embed ไม่ได้ (ไม่มีสิทธิ์อ่าน departments ฯลฯ) ให้ดึงเฉพาะพนักงาน
-    let { data, error } = await run(`*, ${CFG.DEPT_TABLE}(*)`);
+    // ดึงชื่อแผนกพร้อมกัน ถ้า embed ไม่ได้ให้ดึงเฉพาะพนักงาน
+    let { data, error } = await run(`*, ${CFG.EMP_DEPT_TABLE}(*)`);
     if (error) ({ data, error } = await run('*'));
+    if (error && scope && scope.deptIds.length) ({ data, error } = await run('*', 'dept'));   // สำรอง: เฉพาะตามแผนก
     listEl.hidden = false;
     if (error) { listEl.innerHTML = `<div class="none">ค้นหาไม่ได้: ${esc(error.message)}</div>`; return; }
-    if (!data.length) { listEl.innerHTML = `<div class="none">${opts.getDeptIds ? 'ไม่พบพนักงานในแผนกของฝ่ายนี้' : 'ไม่พบพนักงาน'}</div>`; return; }
+    if (!data.length) { listEl.innerHTML = `<div class="none">${opts.getScope ? 'ไม่พบพนักงานของฝ่ายนี้' : 'ไม่พบพนักงาน'}</div>`; return; }
     listEl.innerHTML = '';
     data.map(normalizeEmp).forEach(emp => {
       const d = document.createElement('div');
@@ -318,36 +331,31 @@ async function transition(reportId, action, actor, note) {
 }
 
 
-// ---------- แผนก / กลุ่มฝ่าย ----------
+// ---------- แผนก / กลุ่มฝ่าย (ตาราง unsafe_departments) ----------
 let _deptRows = null;
 async function getDepts() {
   if (_deptRows) return _deptRows;
-  const { data, error } = await sb.from(CFG.DEPT_TABLE).select('*').order(CFG.DEPT_NAME_COL);
+  const { data, error } = await sb.from('unsafe_departments').select('*').order('name');
   _deptRows = error ? [] : data;
   return _deptRows;
 }
 const GROUP_LABEL = { eng: 'ฝ่ายวิศวกรรม', fac: 'ฝ่ายอาคารสถานที่', prod: 'ฝ่ายผลิต', other: 'ฝ่ายอื่น ๆ', all: 'ทุกฝ่าย' };
 
-function groupOfDept(d) {
-  const code = String(d.code || '').toUpperCase();
-  const name = String(d[CFG.DEPT_NAME_COL] || '');
-  for (const key of ['eng', 'prod', 'fac']) {
-    const T = CFG.TEAMS[key];
-    if (T.codes.some(c => c.toUpperCase() === code)) return key;
-    if (T.nameIncludes && name.includes(T.nameIncludes)) return key;
-  }
-  return 'other';
-}
+const groupOfDept = d => d.team || 'other';
+
 // กลุ่มฝ่ายของงาน (งานเก่าที่ยังไม่มี forward_group คำนวณจากชื่อแผนก)
 function groupOfReport(r, depts) {
   if (r.forward_group) return r.forward_group;
   if (!r.forward_to) return null;
   if (r.forward_to === CFG.FORWARD_UA) return 'all';
-  const d = depts.find(x => x[CFG.DEPT_NAME_COL] === r.forward_to);
+  const d = depts.find(x => x.name === r.forward_to);
   return d ? groupOfDept(d) : 'other';
 }
-async function teamDeptIds(team) {
-  return (await getDepts()).filter(d => groupOfDept(d) === team).map(d => d.id);
+// ขอบเขตพนักงานที่ใช้หน้าฝ่ายได้: พนักงานในแผนกของฝ่าย + สมาชิกเพิ่มเติม (unsafe_team_members)
+async function teamScope(team) {
+  const deptIds = (await getDepts()).filter(d => groupOfDept(d) === team).map(d => d.id);
+  const { data } = await sb.from('unsafe_team_members').select('employee_code').eq('team', team);
+  return { deptIds, codes: (data || []).map(x => x.employee_code) };
 }
 
 // ดึงรายงานทั้งหมด (แบ่งหน้าละ 1000)
@@ -372,7 +380,7 @@ const bkkDate = ts => new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Asia
   const links = [
     ['index', 'แจ้งเหตุ'], ['inspector', 'ผู้ตรวจสอบ'],
     ['engineering', 'วิศวกรรม'], ['facilities', 'อาคารสถานที่'], ['production', 'ผลิต'], ['others', 'ฝ่ายอื่น ๆ'],
-    ['dashboard', 'Dashboard'], ['reports', 'รายงาน']
+    ['dashboard', 'Dashboard'], ['reports', 'รายงาน'], ['settings', 'ตั้งค่า']
   ];
   const cur = location.pathname.replace(/\.html$/, '').split('/').pop() || 'index';
   el.innerHTML = links.map(([h, l]) => `<a href="${h}.html"${h === cur ? ' class="active"' : ''}>${l}</a>`).join('');

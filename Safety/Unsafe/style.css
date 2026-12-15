@@ -101,3 +101,23 @@ table.t td.nw{white-space:nowrap}
 .foot b{color:var(--pd);font-weight:600}
 .foot .sep{margin:0 10px;opacity:.5}
 @media print{.foot{background:none;border:0;margin:0}}
+
+/* ---------- QR popup มุมขวาล่าง ---------- */
+.qr-pop{position:fixed;right:20px;bottom:20px;z-index:50;width:220px;background:#fff;border:1px solid var(--bd);border-radius:16px;padding:14px 14px 10px;text-align:center;box-shadow:0 10px 30px rgba(30,107,78,.22);animation:qrIn .35s ease}
+.qr-pop img{width:100%;height:auto;border-radius:8px;border:1px solid var(--bd);display:block}
+.qr-title{font-weight:700;color:var(--pd);font-size:14px;margin:0 22px 8px 0;text-align:left}
+.qr-sub{font-size:12px;color:var(--mut);margin-top:6px}
+.qr-close{position:absolute;top:8px;right:8px;width:26px;height:26px;border:0;border-radius:50%;background:#e6f5ec;color:var(--pd);cursor:pointer;font-size:13px}
+.qr-close:hover{background:#d3ecde}
+.qr-fab{position:fixed;right:20px;bottom:20px;z-index:50;border:0;border-radius:99px;padding:11px 18px;background:linear-gradient(135deg,#3aa07a,var(--p));color:#fff;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 6px 18px rgba(47,143,107,.35)}
+@keyframes qrIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(max-width:620px){.qr-pop{width:170px;right:12px;bottom:12px}.qr-fab{right:12px;bottom:12px}}
+@media print{.qr-pop,.qr-fab{display:none!important}}
+
+/* ---------- หน้าตั้งค่า ---------- */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab{border:1px solid var(--bd);background:#fff;color:var(--pd);padding:9px 18px;border-radius:99px;font:inherit;font-weight:600;cursor:pointer}
+.tab:hover{background:#e6f5ec}
+.tab.active{background:var(--p);border-color:var(--p);color:#fff;box-shadow:0 2px 8px rgba(47,143,107,.3)}
+.btn.sm{padding:5px 12px;font-size:13px;border-radius:8px}
+table.t td input,table.t td select{padding:6px 8px;min-width:120px}
