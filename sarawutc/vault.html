@@ -206,6 +206,7 @@
     .type-auth { background: #ede9fe; color: #6d28d9; border: 1px solid #ddd6fe; }
     .type-api { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
     .type-other { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .type-tg { background: #e0f7ff; color: #0e7490; border: 1px solid #a5f3fc; }
 
     /* Full-Screen Table Styles */
     .table-container { 
@@ -362,6 +363,7 @@
               <option value="service_key">🛡️ Supabase service key</option>
               <option value="account_vault">👤 บัญชี (User & Pass)</option>
               <option value="api_token">⚡ API Token / Secret</option>
+              <option value="telegram">✈️ Telegram (Token & Chat ID)</option>
             </select>
           </div>
           <div>
@@ -412,6 +414,7 @@
           <button class="cat-btn" onclick="filterCategory('service_key', this)">🛡️ Service Key <span class="cat-badge" id="b-serv">0</span></button>
           <button class="cat-btn" onclick="filterCategory('account_vault', this)">👤 บัญชี/รหัสผ่าน <span class="cat-badge" id="b-acc">0</span></button>
           <button class="cat-btn" onclick="filterCategory('api_token', this)">⚡ Token อื่นๆ <span class="cat-badge" id="b-api">0</span></button>
+          <button class="cat-btn" onclick="filterCategory('telegram', this)">✈️ Telegram <span class="cat-badge" id="b-tg">0</span></button>
         </div>
       </div>
 
@@ -443,7 +446,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-  const SUPABASE_URL = "https://llslskmvrwkavicwuvwt.supabase.co";
+  const SUPABASE_URL = "https://mytnyvcdpuhbhsfpgwea.supabase.co";
   const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxsc2xza212cndrYXZpY3d1dnd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2NzIyMDUsImV4cCI6MjExMTI0ODIwNX0.kLAuI-ZeL6ZpDl9jqiO7r51gchxhnS_As3aik0Fn-TQ";
 
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -493,6 +496,12 @@
         lId.textContent = "Project URL";
         lSec.textContent = "service_role key";
         $("identifier").placeholder = "";
+      } else if (cat === "telegram") {
+        lTitle.textContent = "ชื่อบอท / โปรเจกต์";
+        lId.textContent = "Chat ID";
+        lSec.textContent = "Bot Token";
+        $("identifier").placeholder = "";
+        $("secret").placeholder = "";
       } else if (cat === "account_vault") {
         lTitle.textContent = "ชื่อเว็บไซต์ / บริการ";
         lId.textContent = "Username / อีเมล";
@@ -653,7 +662,7 @@
     $("count").textContent = filtered.length;
     $("empty").classList.toggle("hidden", filtered.length > 0);
 
-    const counts = { all: allDecryptedItems.length, anon_key: 0, service_key: 0, account_vault: 0, api_token: 0 };
+    const counts = { all: allDecryptedItems.length, anon_key: 0, service_key: 0, account_vault: 0, api_token: 0, telegram: 0 };
     allDecryptedItems.forEach(i => {
       const c = i.category || 'anon_key';
       if (counts[c] !== undefined) counts[c]++;
@@ -663,6 +672,7 @@
     $("b-serv").textContent = counts.service_key;
     $("b-acc").textContent = counts.account_vault;
     $("b-api").textContent = counts.api_token;
+    $("b-tg").textContent = counts.telegram;
 
     filtered.forEach(row => {
       const tr = document.createElement("tr");
@@ -675,6 +685,7 @@
       if (cat === "service_key") { bClass = "type-auth"; bText = "🛡️ SERVICE KEY"; }
       else if (cat === "account_vault") { bClass = "type-other"; bText = "👤 ACCOUNT"; }
       else if (cat === "api_token") { bClass = "type-api"; bText = "⚡ API TOKEN"; }
+      else if (cat === "telegram") { bClass = "type-tg"; bText = "✈️ TELEGRAM"; }
       tdType.innerHTML = `<span class="type-badge ${bClass}">${bText}</span>`;
 
       // 2. ชื่อโปรเจกต์
