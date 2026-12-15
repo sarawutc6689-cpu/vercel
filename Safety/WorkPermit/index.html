@@ -1,1 +1,323 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>พอร์ทัลใบขออนุญาต</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="หน้าพอร์ทัลรวมแบบฟอร์มใบขออนุญาตของโรงงาน 8 ฉบับ (FOM 013-019) เช่น ใบอนุญาตงานร้อน งานที่สูง ที่อับอากาศ นั่งร้าน และฟอร์มผู้รับเหมา ค้นหาตามชื่อหรือรหัสฟอร์ม กรองตามหมวด แล้วกดปุ่มเพื่อเปิดแบบฟอร์ม การ์ดสีขาวบนพื้นเขียวอ่อน ปุ่มเขียว รองรับโหมดมืด Work permit portal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<style>
+  /* Layout: ชื่อหน้า + ช่องค้นหา + ตัวกรองหมวด แล้วเป็นตารางการ์ดฟอร์ม การ์ดทุกใบหน้าตาเดียวกัน แยกหมวดด้วยสีไอคอน */
+  :root {
+    --bg: #e4eee5;
+    --surface: #ffffff;
+    --fg: #1b2a21;
+    --muted: #66766b;
+    --line: #e5ece6;
+    --field: #f4f8f4;
+    --accent: #1f9d55;
+    --accent-hover: #17803f;
+    --accent-fg: #ffffff;
+    --warn-bg: #fff1e1;
+    --warn-fg: #c9650f;
+    --info-bg: #e9eefb;
+    --info-fg: #3b57a6;
+    --goods-bg: #efe8f8;
+    --goods-fg: #7a45ad;
+    --c-contractor: #7b3fa8;
+    --c-hot: #d9531e;
+    --c-height: #1f6fb5;
+    --c-confined: #0e8585;
+    --c-scaffold: #a06a12;
+    --c-goods: #4a5aa8;
+    --shadow: 0 1px 2px rgba(20, 50, 30, .06), 0 8px 24px rgba(20, 50, 30, .06);
+    --font: "IBM Plex Sans Thai", "Noto Sans Thai", "Sarabun", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f1913;
+      --surface: #17241b;
+      --fg: #e7f0e9;
+      --muted: #94a69a;
+      --line: #263a2c;
+      --field: #1d2d22;
+      --accent: #38b671;
+      --accent-hover: #4cc983;
+      --accent-fg: #06210f;
+      --warn-bg: #3a2814;
+      --warn-fg: #f0a15a;
+      --info-bg: #1e2a47;
+      --info-fg: #9db4f0;
+      --goods-bg: #2d2140;
+      --goods-fg: #c9a4ee;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .25);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1913;
+    --surface: #17241b;
+    --fg: #e7f0e9;
+    --muted: #94a69a;
+    --line: #263a2c;
+    --field: #1d2d22;
+    --accent: #38b671;
+    --accent-hover: #4cc983;
+    --accent-fg: #06210f;
+    --warn-bg: #3a2814;
+    --warn-fg: #f0a15a;
+    --info-bg: #1e2a47;
+    --info-fg: #9db4f0;
+    --goods-bg: #2d2140;
+    --goods-fg: #c9a4ee;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .25);
+    color-scheme: dark;
+  }
 
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.6;
+    padding-block: 32px 56px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+
+  header { display: flex; flex-direction: column; gap: 6px; margin-bottom: 24px; }
+  .eyebrow {
+    font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--accent);
+  }
+  h1 { margin: 0; font-size: clamp(26px, 4.5vw, 34px); line-height: 1.25; font-weight: 700; text-wrap: balance; }
+  .lead { margin: 0; max-width: 62ch; color: var(--muted); }
+
+  .tools { display: flex; flex-direction: column; gap: 14px; margin-bottom: 22px; }
+  .search { position: relative; }
+  .search svg {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    width: 18px; height: 18px; color: var(--muted); pointer-events: none;
+  }
+  .search input {
+    width: 100%; height: 46px; padding: 0 14px 0 42px;
+    border: 1px solid var(--line); border-radius: 12px;
+    background: var(--surface); color: var(--fg);
+    font: inherit;
+  }
+  .search input::placeholder { color: var(--muted); }
+  .search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+    font: inherit; font-size: 14px; font-weight: 500;
+    padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  }
+  .chip:hover { border-color: var(--accent); }
+  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .count { margin: 0 0 12px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .grid {
+    display: grid; gap: 18px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  }
+  .card {
+    display: flex; flex-direction: column; min-width: 0;
+    background: var(--surface); border-radius: 20px; box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card-head {
+    display: flex; align-items: center; gap: 14px;
+    padding: 20px 22px 16px; border-bottom: 1px solid var(--line);
+  }
+  .icon {
+    flex: none; width: 48px; height: 48px; border-radius: 13px;
+    display: grid; place-items: center; color: #fff; background: var(--ic, var(--c-contractor));
+  }
+  .icon svg { width: 24px; height: 24px; }
+  .titles { min-width: 0; }
+  .code {
+    font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .card h2 { margin: 0; font-size: 16px; line-height: 1.4; font-weight: 600; overflow-wrap: anywhere; }
+  .card-body { display: flex; flex-direction: column; gap: 14px; flex: 1; padding: 16px 22px 22px; }
+  .desc { margin: 0; font-size: 14px; color: var(--muted); }
+  .tag {
+    align-self: flex-start; font-size: 12.5px; font-weight: 600;
+    padding: 3px 12px; border-radius: 999px;
+    background: var(--warn-bg); color: var(--warn-fg);
+  }
+  .tag.info { background: var(--info-bg); color: var(--info-fg); }
+  .tag.goods { background: var(--goods-bg); color: var(--goods-fg); }
+  .go {
+    margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 8px;
+    height: 46px; border-radius: 12px; text-decoration: none;
+    background: var(--accent); color: var(--accent-fg); font-weight: 600;
+  }
+  .go:hover { background: var(--accent-hover); }
+  .go:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  .go svg { width: 18px; height: 18px; }
+  .spacer { flex: 1; min-height: 2px; }
+
+  .empty {
+    padding: 40px 16px; text-align: center; color: var(--muted);
+    background: var(--surface); border-radius: 20px;
+  }
+
+  .toast {
+    position: fixed; left: 50%; transform: translate(-50%, 16px);
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    max-width: min(92vw, 440px);
+    background: var(--fg); color: var(--bg);
+    padding: 10px 16px; border-radius: 12px; font-size: 14px;
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Safety &amp; HR</span>
+    <h1>ใบขออนุญาต</h1>
+    <p class="lead">รวมแบบฟอร์มขออนุญาตสำหรับผู้รับเหมา งานเสี่ยงอันตราย และการนำสิ่งของออกนอกโรงงาน เลือกฟอร์มที่ต้องการแล้วกดปุ่มเพื่อเปิดขอใบอนุญาต</p>
+  </header>
+
+  <div class="tools">
+    <label class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="ค้นหาชื่อฟอร์ม หรือรหัส เช่น FOM 016, นั่งร้าน" autocomplete="off" aria-label="ค้นหาใบขออนุญาต">
+    </label>
+    <div class="chips" id="chips" role="group" aria-label="กรองตามหมวด"></div>
+  </div>
+
+  <p class="count" id="count" aria-live="polite"></p>
+  <div class="grid" id="grid"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+  // ใส่ลิงก์ฟอร์มจริงของแต่ละใบในช่อง url (เช่น ลิงก์ไฟล์ใน Google Drive)
+  const CATS = {
+    all: "ทั้งหมด",
+    contractor: "ผู้รับเหมา",
+    permit: "งานเสี่ยงอันตราย",
+    goods: "นำของออก"
+  };
+  const FORMS = [
+    { code: "FOM 013", dept: "SAF", rev: "01", cat: "contractor", color: "--c-contractor",
+      title: "แบบฟอร์มขออนุญาตเข้ามาทำงานในบริษัท (ของผู้รับเหมา)",
+      desc: "ผู้รับเหมาใช้ขออนุญาตก่อนเข้ามาปฏิบัติงานภายในบริษัท",
+      tag: "ผู้รับเหมา", tagClass: "info", url: "" },
+    { code: "FOM 014", dept: "SAF", rev: "01", cat: "contractor", color: "--c-contractor",
+      title: "ใบอนุญาตนำเครื่องมือ อุปกรณ์ต่างๆ ของผู้รับเหมา-ออกบริษัท",
+      desc: "ขออนุญาตนำเครื่องมือและอุปกรณ์ของผู้รับเหมาออกจากบริษัท",
+      tag: "ผู้รับเหมา", tagClass: "info", url: "" },
+    { code: "FOM 015", dept: "SAF", rev: "00", cat: "contractor", color: "--c-contractor",
+      title: "แบบฟอร์มรายชื่อคนงานผู้รับเหมาทำงานล่วงเวลาในวันหยุด",
+      desc: "แจ้งรายชื่อคนงานผู้รับเหมาที่จะทำงานล่วงเวลาในวันหยุด",
+      tag: "ผู้รับเหมา", tagClass: "info", url: "" },
+    { code: "FOM 016", dept: "SAF", rev: "00", cat: "permit", color: "--c-hot",
+      title: "ใบอนุญาตให้ปฏิบัติงานที่ก่อให้เกิดความร้อนและประกายไฟ",
+      desc: "ขออนุญาตงานร้อน (Hot Work) เช่น งานเชื่อม งานตัด งานเจียร",
+      tag: "ต้องขออนุญาต", tagClass: "", url: "" },
+    { code: "FOM 017", dept: "HR", rev: "01", cat: "goods", color: "--c-goods",
+      title: "ใบขออนุญาตให้นำสิ่งของออกนอกโรงงาน",
+      desc: "ขออนุญาตนำสิ่งของออกจากพื้นที่โรงงาน",
+      tag: "นำของออก", tagClass: "goods", url: "" },
+    { code: "FOM 017", dept: "SAF", rev: "00", cat: "permit", color: "--c-height",
+      title: "ใบอนุญาตให้ปฏิบัติงานที่มีอันตรายจากการตกจากที่สูง",
+      desc: "ขออนุญาตงานที่สูง (Work at Height) ก่อนเริ่มปฏิบัติงาน",
+      tag: "ต้องขออนุญาต", tagClass: "", url: "" },
+    { code: "FOM 018", dept: "SAF", rev: "00", cat: "permit", color: "--c-confined",
+      title: "ใบอนุญาตทำงานในที่อับอากาศ",
+      desc: "ขออนุญาตงานในที่อับอากาศ (Confined Space) ก่อนเข้าปฏิบัติงาน",
+      tag: "ต้องขออนุญาต", tagClass: "", url: "" },
+    { code: "FOM 019", dept: "SAF", rev: "00", cat: "permit", color: "--c-scaffold",
+      title: "ใบอนุญาตการใช้นั่งร้าน",
+      desc: "ขออนุญาตใช้งานนั่งร้านก่อนเริ่มปฏิบัติงาน",
+      tag: "ต้องขออนุญาต", tagClass: "", url: "" }
+  ];
+
+  const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 17l.5-2.5 4-4 2 2-4 4z"/></svg>';
+  const EXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+
+  const grid = document.getElementById("grid");
+  const chips = document.getElementById("chips");
+  const q = document.getElementById("q");
+  const count = document.getElementById("count");
+  const toast = document.getElementById("toast");
+  let cat = "all";
+  let toastTimer;
+
+  Object.entries(CATS).forEach(([key, label]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.textContent = label;
+    b.dataset.cat = key;
+    b.setAttribute("aria-pressed", key === "all" ? "true" : "false");
+    chips.appendChild(b);
+  });
+
+  chips.addEventListener("click", (e) => {
+    const b = e.target.closest(".chip");
+    if (!b) return;
+    cat = b.dataset.cat;
+    chips.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c === b)));
+    render();
+  });
+  q.addEventListener("input", render);
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
+  }
+
+  grid.addEventListener("click", (e) => {
+    const a = e.target.closest(".go");
+    if (!a || a.getAttribute("href") !== "#") return;
+    e.preventDefault();
+    showToast("ยังไม่ได้ใส่ลิงก์ของ " + a.dataset.code + " กรุณาแจ้งผู้ดูแลหน้านี้");
+  });
+
+  function render() {
+    const term = q.value.trim().toLowerCase();
+    const list = FORMS.filter((f) => {
+      if (cat !== "all" && f.cat !== cat) return false;
+      if (!term) return true;
+      return (f.code + " " + f.dept + " " + f.title + " " + f.desc).toLowerCase().includes(term);
+    });
+    count.textContent = "แสดง " + list.length + " จาก " + FORMS.length + " ฉบับ";
+    if (!list.length) {
+      grid.innerHTML = '<div class="empty">ไม่พบใบขออนุญาตที่ตรงกับคำค้นหา ลองใช้คำอื่นหรือเลือกหมวด "ทั้งหมด"</div>';
+      return;
+    }
+    grid.innerHTML = list.map((f) => `
+      <article class="card">
+        <div class="card-head">
+          <div class="icon" style="--ic: var(${f.color})">${ICON}</div>
+          <div class="titles">
+            <div class="code">${f.code} · ${f.dept} · Rev.${f.rev}</div>
+            <h2>${f.title}</h2>
+          </div>
+        </div>
+        <div class="card-body">
+          <p class="desc">${f.desc}</p>
+          <span class="tag ${f.tagClass}">${f.tag}</span>
+          <a class="go" data-code="${f.code} ${f.dept}" href="${f.url || "#"}" target="_blank" rel="noopener">${EXT}<span>ขอใบอนุญาต</span></a>
+        </div>
+      </article>`).join("");
+  }
+  render();
+</script>
+
+</body></html>
