@@ -1,18 +1,19 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>พอร์ทัลใบขออนุญาต</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="claude:search" content="หน้าพอร์ทัลรวมแบบฟอร์มใบขออนุญาตของโรงงาน 8 ฉบับ (FOM 013-019) เช่น ใบอนุญาตงานร้อน งานที่สูง ที่อับอากาศ นั่งร้าน และฟอร์มผู้รับเหมา ค้นหาตามชื่อหรือรหัสฟอร์ม กรองตามหมวด แล้วกดปุ่มเพื่อเปิดแบบฟอร์ม การ์ดสีขาวบนพื้นเขียวอ่อน ปุ่มเขียว รองรับโหมดมืด Work permit portal.">
+<meta name="claude:search" content="หน้าพอร์ทัลรวมแบบฟอร์มใบขออนุญาตของโรงงาน 8 ฉบับ (FOM 013-019) เช่น ใบอนุญาตงานร้อน งานที่สูง ที่อับอากาศ นั่งร้าน และฟอร์มผู้รับเหมา ค้นหาตามชื่อหรือรหัสฟอร์ม กรองตามหมวด แล้วกดปุ่มเพื่อเปิดแบบฟอร์ม ธีมสีเขียวจางและขาว การ์ดสีขาว ปุ่มเขียว มีท้ายหน้าระบุว่าใช้ภายในบริษัทเท่านั้น Work permit portal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
 <style>
   /* Layout: ชื่อหน้า + ช่องค้นหา + ตัวกรองหมวด แล้วเป็นตารางการ์ดฟอร์ม การ์ดทุกใบหน้าตาเดียวกัน แยกหมวดด้วยสีไอคอน */
   :root {
-    --bg: #e4eee5;
+    --bg: #eaf6ec;
+    --top: #ffffff;
     --surface: #ffffff;
     --fg: #1b2a21;
     --muted: #66766b;
-    --line: #e5ece6;
+    --line: #d9ebdb;
     --field: #f4f8f4;
     --accent: #1f9d55;
     --accent-hover: #17803f;
@@ -32,51 +33,10 @@
     --shadow: 0 1px 2px rgba(20, 50, 30, .06), 0 8px 24px rgba(20, 50, 30, .06);
     --font: "IBM Plex Sans Thai", "Noto Sans Thai", "Sarabun", system-ui, sans-serif;
   }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #0f1913;
-      --surface: #17241b;
-      --fg: #e7f0e9;
-      --muted: #94a69a;
-      --line: #263a2c;
-      --field: #1d2d22;
-      --accent: #38b671;
-      --accent-hover: #4cc983;
-      --accent-fg: #06210f;
-      --warn-bg: #3a2814;
-      --warn-fg: #f0a15a;
-      --info-bg: #1e2a47;
-      --info-fg: #9db4f0;
-      --goods-bg: #2d2140;
-      --goods-fg: #c9a4ee;
-      --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .25);
-      color-scheme: dark;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #0f1913;
-    --surface: #17241b;
-    --fg: #e7f0e9;
-    --muted: #94a69a;
-    --line: #263a2c;
-    --field: #1d2d22;
-    --accent: #38b671;
-    --accent-hover: #4cc983;
-    --accent-fg: #06210f;
-    --warn-bg: #3a2814;
-    --warn-fg: #f0a15a;
-    --info-bg: #1e2a47;
-    --info-fg: #9db4f0;
-    --goods-bg: #2d2140;
-    --goods-fg: #c9a4ee;
-    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .25);
-    color-scheme: dark;
-  }
-
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    background: var(--bg);
+    background: var(--bg) linear-gradient(180deg, var(--top) 0, var(--bg) 420px) no-repeat;
     color: var(--fg);
     font-family: var(--font);
     font-size: 15px;
@@ -170,6 +130,11 @@
     background: var(--surface); border-radius: 20px;
   }
 
+  .foot {
+    margin: 44px 0 0; padding-top: 18px; border-top: 1px solid var(--line);
+    text-align: center; font-size: 13px; color: var(--muted);
+  }
+
   .toast {
     position: fixed; left: 50%; transform: translate(-50%, 16px);
     bottom: calc(20px + env(safe-area-inset-bottom, 0px));
@@ -199,6 +164,8 @@
 
   <p class="count" id="count" aria-live="polite"></p>
   <div class="grid" id="grid"></div>
+
+  <footer class="foot">ใบขออนุญาต | ใช้ภายในบริษัทเท่านั้น | พัฒนาโดย Sarawut.C</footer>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -214,7 +181,7 @@
     { code: "FOM 013", dept: "SAF", rev: "01", cat: "contractor", color: "--c-contractor",
       title: "แบบฟอร์มขออนุญาตเข้ามาทำงานในบริษัท (ของผู้รับเหมา)",
       desc: "ผู้รับเหมาใช้ขออนุญาตก่อนเข้ามาปฏิบัติงานภายในบริษัท",
-      tag: "ผู้รับเหมา", tagClass: "info", url: "" },
+      tag: "ผู้รับเหมา", tagClass: "info", url: "https://drive.google.com/file/d/17FdYDstH1mkK7E0h2lxPi8KyuDQ-J7Yw/view?usp=drive_link" },
     { code: "FOM 014", dept: "SAF", rev: "01", cat: "contractor", color: "--c-contractor",
       title: "ใบอนุญาตนำเครื่องมือ อุปกรณ์ต่างๆ ของผู้รับเหมา-ออกบริษัท",
       desc: "ขออนุญาตนำเครื่องมือและอุปกรณ์ของผู้รับเหมาออกจากบริษัท",
