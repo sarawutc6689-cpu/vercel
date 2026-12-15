@@ -1,1 +1,360 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c62828">
+<title>แบบฟอร์มตรวจถังดับเพลิง</title>
+<style>
+  :root{
+    --red:#c62828; --red-d:#8e0000; --green:#2e7d32; --bg:#f4f5f7; --card:#fff;
+    --text:#1d2433; --muted:#6b7385; --line:#e1e4ea; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"Sarabun","Noto Sans Thai",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:16px;line-height:1.5;-webkit-text-size-adjust:100%}
+  header{background:linear-gradient(135deg,var(--red),var(--red-d));color:#fff;
+    padding:calc(env(safe-area-inset-top) + 16px) 16px 20px}
+  header h1{margin:0;font-size:20px}
+  header p{margin:2px 0 0;opacity:.85;font-size:14px}
+  .wrap{max-width:640px;margin:0 auto;padding:0 12px 80px}
+  .tabs{display:flex;gap:8px;margin:14px 0}
+  .tab{flex:1;padding:11px;border:1px solid var(--line);background:#fff;border-radius:12px;
+    font:inherit;font-weight:600;color:var(--muted);cursor:pointer}
+  .tab.active{background:var(--red);border-color:var(--red);color:#fff}
+  .card{background:var(--card);border-radius:var(--radius);padding:16px;
+    box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:12px}
+  label{display:block;font-weight:600;margin:0 0 6px;font-size:15px}
+  .field{margin-bottom:16px}
+  .req{color:var(--red)}
+  input[type=text],select,textarea{width:100%;padding:12px;border:1px solid var(--line);
+    border-radius:10px;font:inherit;background:#fff;color:var(--text)}
+  textarea{min-height:90px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:2px solid #ef9a9a;border-color:var(--red)}
+  .hint{font-size:13px;color:var(--muted);margin-top:4px}
+  .status{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .status input{position:absolute;opacity:0;pointer-events:none}
+  .status label{margin:0;padding:16px 8px;text-align:center;border:2px solid var(--line);
+    border-radius:12px;cursor:pointer;font-size:17px;background:#fff}
+  .status input[value=normal]:checked + label{border-color:var(--green);background:#e8f5e9;color:var(--green)}
+  .status input[value=abnormal]:checked + label{border-color:var(--red);background:#ffebee;color:var(--red)}
+  .photo-box{border:2px dashed var(--line);border-radius:12px;padding:14px;text-align:center}
+  .photo-box img{max-width:100%;max-height:260px;border-radius:10px;display:none;margin:10px auto 0}
+  .btn{width:100%;padding:15px;border:0;border-radius:12px;background:var(--red);color:#fff;
+    font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+  .btn.sec{background:#fff;color:var(--red);border:1px solid var(--red);width:auto;
+    padding:9px 14px;font-size:15px;font-weight:600}
+  .msg{padding:12px 14px;border-radius:10px;margin-bottom:12px;display:none;font-size:15px}
+  .msg.ok{background:#e8f5e9;color:#1b5e20;display:block}
+  .msg.err{background:#ffebee;color:#b71c1c;display:block}
+  .row-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+  .badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700}
+  .badge.normal{background:#e8f5e9;color:var(--green)}
+  .badge.abnormal{background:#ffebee;color:var(--red)}
+  .item{border-bottom:1px solid var(--line);padding:12px 0}
+  .item:last-child{border-bottom:0}
+  .item .t{font-weight:700}
+  .item .m{font-size:13px;color:var(--muted)}
+  .item .r{margin-top:4px;font-size:14px}
+  .item img{margin-top:8px;max-width:140px;border-radius:8px;border:1px solid var(--line)}
+  .empty{text-align:center;color:var(--muted);padding:24px 0}
+  .hidden{display:none}
+  .setup{background:#fff8e1;border:1px solid #ffe082;color:#6d4c00;padding:14px;border-radius:12px;margin:14px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧯 แบบฟอร์มตรวจถังดับเพลิง</h1>
+  <p>Safety Department · Fire Extinguisher Inspection</p>
+</header>
 
+<div class="wrap">
+  <div id="setup" class="setup hidden">
+    ยังไม่ได้ตั้งค่า <b>SUPABASE_ANON_KEY</b> — เปิดไฟล์ <code>index.html</code> แล้วใส่คีย์ในส่วน CONFIG (ดูวิธีใน README.md)
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="form">บันทึกการตรวจ</button>
+    <button class="tab" data-tab="history">ประวัติ</button>
+  </div>
+
+  <!-- ======== ฟอร์ม ======== -->
+  <section id="tab-form">
+    <div id="msg" class="msg"></div>
+    <form id="f" class="card" autocomplete="off">
+      <div class="field">
+        <label for="user">ผู้ตรวจ <span class="req">*</span></label>
+        <input type="text" id="user" placeholder="ชื่อ-นามสกุล" required>
+      </div>
+
+      <div class="field">
+        <label for="location">สถานที่ / จุดติดตั้ง <span class="req">*</span></label>
+        <select id="location" required><option value="">กำลังโหลด...</option></select>
+      </div>
+
+      <div class="field">
+        <label for="unit">ถังดับเพลิง <span class="req">*</span></label>
+        <select id="unit" required disabled><option value="">เลือกสถานที่ก่อน</option></select>
+        <div id="otherWrap" class="hidden" style="margin-top:8px">
+          <input type="text" id="otherName" placeholder="พิมพ์ชื่อ/รหัสถัง">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>ผลการตรวจ <span class="req">*</span></label>
+        <div class="status">
+          <input type="radio" name="status" id="st-n" value="normal" required>
+          <label for="st-n">✅ ปกติ</label>
+          <input type="radio" name="status" id="st-a" value="abnormal">
+          <label for="st-a">⚠️ ผิดปกติ</label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="remark">หมายเหตุ <span id="remarkReq" class="req hidden">* (จำเป็นเมื่อผิดปกติ)</span></label>
+        <textarea id="remark" placeholder="เช่น เข็มเกจต่ำกว่าเกณฑ์ / สายฉีดแตก / ไม่พบถัง"></textarea>
+      </div>
+
+      <div class="field">
+        <label>รูปถ่าย</label>
+        <div class="photo-box">
+          <input type="file" id="photo" accept="image/*" capture="environment">
+          <img id="preview" alt="ตัวอย่างรูป">
+          <div class="hint">ถ่ายรูปหรือเลือกจากเครื่อง (ระบบย่อรูปให้อัตโนมัติ)</div>
+        </div>
+      </div>
+
+      <button class="btn" id="submit" type="submit">บันทึกผลการตรวจ</button>
+    </form>
+  </section>
+
+  <!-- ======== ประวัติ ======== -->
+  <section id="tab-history" class="hidden">
+    <div class="card">
+      <div class="row-top">
+        <select id="filter" style="max-width:190px">
+          <option value="all">ทั้งหมด</option>
+          <option value="abnormal">เฉพาะผิดปกติ</option>
+          <option value="normal">เฉพาะปกติ</option>
+        </select>
+        <button class="btn sec" id="reload" type="button">รีเฟรช</button>
+      </div>
+      <div id="list"><div class="empty">กำลังโหลด...</div></div>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ===================== CONFIG ===================== */
+const SUPABASE_URL      = "https://zsdcjutavrodcvkoolge.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzZGNqdXRhdnJvZGN2a29vbGdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODczNTUxOTksImV4cCI6MjEwMjkzMTE5OX0.zdgDFGwXZmUbfx7kYawi1fhm-vdCg_bILO9yFLED-eY";   // Supabase > Project Settings > API > anon public
+const BUCKET            = "fireext-photos";
+const MAX_IMG_SIDE      = 1280;                          // px
+/* ================================================== */
+
+const $ = (id) => document.getElementById(id);
+const OTHER = "__other__";
+let units = [];
+let photoBlob = null;
+
+if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.startsWith("PASTE_")) {
+  $("setup").classList.remove("hidden");
+  $("submit").disabled = true;
+}
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+/* ---------- helpers ---------- */
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+function showMsg(text, type) {
+  const m = $("msg");
+  m.textContent = text;
+  m.className = "msg " + type;
+  m.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function fmtDate(iso) {
+  return new Date(iso).toLocaleString("th-TH", {
+    timeZone: "Asia/Bangkok", day: "2-digit", month: "short", year: "numeric",
+    hour: "2-digit", minute: "2-digit"
+  });
+}
+
+/* ---------- tabs ---------- */
+document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b === btn));
+  const t = btn.dataset.tab;
+  $("tab-form").classList.toggle("hidden", t !== "form");
+  $("tab-history").classList.toggle("hidden", t !== "history");
+  if (t === "history") loadHistory();
+}));
+
+/* ---------- load units ---------- */
+async function loadUnits() {
+  const { data, error } = await sb.from("fireext_units")
+    .select("id, code, name, location").order("location").order("code");
+  const sel = $("location");
+  if (error) {
+    sel.innerHTML = '<option value="">โหลดข้อมูลไม่สำเร็จ</option>';
+    showMsg("โหลดรายการถังไม่สำเร็จ: " + error.message, "err");
+    return;
+  }
+  units = data || [];
+  const locs = [...new Set(units.map(u => u.location))];
+  sel.innerHTML = '<option value="">-- เลือกสถานที่ --</option>' +
+    locs.map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join("") +
+    `<option value="${OTHER}">อื่น ๆ (พิมพ์เอง)</option>`;
+}
+
+$("location").addEventListener("change", () => {
+  const loc = $("location").value;
+  const u = $("unit");
+  $("otherWrap").classList.add("hidden");
+  $("otherName").required = false;
+  if (!loc) { u.disabled = true; u.innerHTML = '<option value="">เลือกสถานที่ก่อน</option>'; return; }
+  u.disabled = false;
+  const list = loc === OTHER ? [] : units.filter(x => x.location === loc);
+  u.innerHTML = '<option value="">-- เลือกถัง --</option>' +
+    list.map(x => `<option value="${x.id}">${esc(x.code)} · ${esc(x.name)}</option>`).join("") +
+    `<option value="${OTHER}">อื่น ๆ (พิมพ์เอง)</option>`;
+  if (loc === OTHER) { u.value = OTHER; u.dispatchEvent(new Event("change")); }
+});
+
+$("unit").addEventListener("change", () => {
+  const other = $("unit").value === OTHER || $("location").value === OTHER;
+  $("otherWrap").classList.toggle("hidden", !other);
+  $("otherName").required = other;
+});
+
+/* ---------- status / remark ---------- */
+document.querySelectorAll("input[name=status]").forEach(r => r.addEventListener("change", () => {
+  const ab = document.querySelector("input[name=status]:checked")?.value === "abnormal";
+  $("remarkReq").classList.toggle("hidden", !ab);
+  $("remark").required = ab;
+}));
+
+/* ---------- photo: resize before upload ---------- */
+function resizeImage(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const ratio = Math.min(1, MAX_IMG_SIDE / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * ratio);
+      c.height = Math.round(img.height * ratio);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => b ? resolve(b) : reject(new Error("แปลงรูปไม่สำเร็จ")), "image/jpeg", 0.8);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("เปิดรูปไม่สำเร็จ")); };
+    img.src = url;
+  });
+}
+
+$("photo").addEventListener("change", async (e) => {
+  const f = e.target.files[0];
+  const pv = $("preview");
+  photoBlob = null;
+  if (!f) { pv.style.display = "none"; return; }
+  try {
+    photoBlob = await resizeImage(f);
+    pv.src = URL.createObjectURL(photoBlob);
+    pv.style.display = "block";
+  } catch (err) {
+    showMsg(err.message, "err");
+  }
+});
+
+/* ---------- submit ---------- */
+$("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("msg").className = "msg";
+  const btn = $("submit");
+  btn.disabled = true; btn.textContent = "กำลังบันทึก...";
+
+  try {
+    const status = document.querySelector("input[name=status]:checked")?.value;
+    const remark = $("remark").value.trim();
+    if (!status) throw new Error("กรุณาเลือกผลการตรวจ");
+    if (status === "abnormal" && !remark) throw new Error("กรุณาระบุหมายเหตุเมื่อผิดปกติ");
+
+    const locSel = $("location").value;
+    const unitSel = $("unit").value;
+    const isOther = unitSel === OTHER || locSel === OTHER;
+    const unit = isOther ? null : units.find(u => u.id === unitSel);
+    const locationText = locSel === OTHER ? "อื่น ๆ" : locSel;
+    const nameText = isOther ? $("otherName").value.trim() : `${unit.code} · ${unit.name}`;
+    if (!nameText) throw new Error("กรุณาระบุชื่อ/รหัสถัง");
+
+    let imageUrl = null;
+    if (photoBlob) {
+      const d = new Date();
+      const path = `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,"0")}/` +
+                   `${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
+      const up = await sb.storage.from(BUCKET).upload(path, photoBlob, { contentType: "image/jpeg" });
+      if (up.error) throw new Error("อัปโหลดรูปไม่สำเร็จ: " + up.error.message);
+      imageUrl = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+    }
+
+    const { error } = await sb.from("fireext_inspections").insert({
+      inspector: $("user").value.trim(),
+      location: locationText,
+      unit_id: unit ? unit.id : null,
+      name_fire_ext: nameText,
+      status, remark: remark || null, image_url: imageUrl
+    });
+    if (error) throw new Error(error.message);
+
+    try { localStorage.setItem("fireext_user", $("user").value.trim()); } catch (_) {}
+    showMsg("✅ บันทึกผลการตรวจเรียบร้อย", "ok");
+
+    // เคลียร์เฉพาะส่วนที่ต้องกรอกใหม่ เก็บชื่อผู้ตรวจ/สถานที่ไว้ตรวจถังถัดไป
+    $("unit").value = ""; $("otherName").value = ""; $("otherWrap").classList.add("hidden");
+    $("remark").value = ""; $("photo").value = ""; $("preview").style.display = "none";
+    document.querySelectorAll("input[name=status]").forEach(r => r.checked = false);
+    $("remarkReq").classList.add("hidden"); $("remark").required = false;
+    photoBlob = null;
+  } catch (err) {
+    showMsg(err.message, "err");
+  } finally {
+    btn.disabled = false; btn.textContent = "บันทึกผลการตรวจ";
+  }
+});
+
+/* ---------- history ---------- */
+async function loadHistory() {
+  const list = $("list");
+  list.innerHTML = '<div class="empty">กำลังโหลด...</div>';
+  let q = sb.from("fireext_inspections")
+    .select("id, inspected_at, inspector, location, name_fire_ext, status, remark, image_url")
+    .order("inspected_at", { ascending: false }).limit(50);
+  const f = $("filter").value;
+  if (f !== "all") q = q.eq("status", f);
+  const { data, error } = await q;
+  if (error) { list.innerHTML = `<div class="empty">โหลดไม่สำเร็จ: ${esc(error.message)}</div>`; return; }
+  if (!data.length) { list.innerHTML = '<div class="empty">ยังไม่มีข้อมูล</div>'; return; }
+  list.innerHTML = data.map(r => `
+    <div class="item">
+      <div class="row-top" style="margin-bottom:4px">
+        <span class="t">${esc(r.name_fire_ext)}</span>
+        <span class="badge ${r.status}">${r.status === "normal" ? "ปกติ" : "ผิดปกติ"}</span>
+      </div>
+      <div class="m">📍 ${esc(r.location)} · 👤 ${esc(r.inspector)} · 🕒 ${fmtDate(r.inspected_at)}</div>
+      ${r.remark ? `<div class="r">${esc(r.remark)}</div>` : ""}
+      ${r.image_url ? `<a href="${esc(r.image_url)}" target="_blank" rel="noopener"><img src="${esc(r.image_url)}" loading="lazy" alt="รูปถ่าย"></a>` : ""}
+    </div>`).join("");
+}
+$("filter").addEventListener("change", loadHistory);
+$("reload").addEventListener("click", loadHistory);
+
+/* ---------- init ---------- */
+try { $("user").value = localStorage.getItem("fireext_user") || ""; } catch (_) {}
+loadUnits();
+</script>
+</body>
+</html>
