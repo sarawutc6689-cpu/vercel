@@ -31,6 +31,10 @@ main{flex:1;width:100%;padding:16px clamp(12px,2.2vw,32px) 28px}
 .page-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
 .page-head h2{margin:0;font-size:20px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start}
+#f .grid{align-items:stretch}                 /* การ์ดในแถวเดียวกันสูงเท่ากัน */
+#f .grid .card{display:flex;flex-direction:column}
+#f .grid .card .field:last-child{flex:1;display:flex;flex-direction:column}
+#f #remark{flex:1;min-height:90px}
 .grid.cols2{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))}
 .wide{grid-column:1/-1}
 .card{background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
