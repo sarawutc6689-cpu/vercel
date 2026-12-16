@@ -1,1 +1,116 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>สมุดวันลา</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f6f5,#122023);--card:light-dark(#fff,#1a2c30);--ink:light-dark(#173237,#e3eeec);--line:light-dark(#c9d8d5,#35505a);--used:light-dark(#0f6b66,#52c2b4);--wait:light-dark(#d89614,#f0b840)}
+*{box-sizing:border-box}body{margin:0 auto;max-width:720px;padding:20px;background:var(--bg);color:var(--ink);font:16px/1.6 'IBM Plex Sans Thai',sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+input,select,button{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:inherit;max-width:100%}
+button{cursor:pointer}button.main{background:var(--used);border-color:var(--used);color:var(--bg);font-weight:600}
+form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}label{display:grid}
+section{margin:28px 0}.bal{margin-bottom:16px}.bal b{font-size:1.4rem}
+.days{display:flex;flex-wrap:wrap;gap:4px}.days i{width:16px;height:16px;border:1px solid var(--line);border-radius:3px;background:var(--card)}
 
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+#msg{min-height:1.6em;font-weight:600}[hidden]{display:none!important}
+</style></head><body>
+<header><h1>สมุดวันลา</h1><button id="out" hidden>ออกจากระบบ</button></header>
+<p id="msg" role="status"></p>
+<form id="login" hidden>
+  <label>อีเมล<input name="email" type="email" required></label>
+  <label>รหัสผ่าน<input name="password" type="password" required></label>
+  <button class="main">เข้าสู่ระบบ</button>
+</form>
+<main id="app" hidden>
+  <p id="who"></p>
+  <section><h2>วันลาคงเหลือปีนี้</h2><div id="balances"></div><small>สีเขียว = ใช้แล้ว, สีเหลือง = รออนุมัติ, ช่องว่าง = คงเหลือ</small></section>
+  <section><h2>บันทึกการลา</h2>
+    <form id="leave">
+      <label>ประเภท<select name="type_id" required></select></label>
+      <label>วันแรก<input name="start_date" type="date" required></label>
+      <label>วันสุดท้าย<input name="end_date" type="date" required></label>
+      <label>เหตุผล<input name="reason" maxlength="200"></label>
+      <label>ระยะเวลา<select name="hours"><option value="">เต็มวัน</option><option value="4">ครึ่งวัน</option><option value="1">1 ชั่วโมง</option><option value="2">2 ชั่วโมง</option><option value="3">3 ชั่วโมง</option></select></label>
+      <button class="main">ส่งใบลา</button>
+    </form>
+  </section>
+  <section><h2>ประวัติการลา</h2><div id="history"></div></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const say = t => $('msg').textContent = t;
+const label = {pending:'รออนุมัติ', approved:'อนุมัติ', rejected:'ไม่อนุมัติ'};
+
+async function load() {
+  const {data:{session}} = await db.auth.getSession();
+  $('login').hidden = !!session;
+  $('app').hidden = $('out').hidden = !session;
+  if (!session) return;
+  const me = session.user.id;
+  const res = await Promise.all([
+    db.from('profiles').select('*'),
+    db.from('leave_balances').select('*').eq('user_id', me).order('type_id'),
+    db.from('leave_requests').select('*').order('start_date', {ascending:false})
+  ]);
+  const failed = res.find(r => r.error);
+  if (failed) return say('โหลดข้อมูลไม่สำเร็จ: ' + failed.error.message);
+  const [people, bals, reqs] = res.map(r => r.data);
+  const mine = people.find(p => p.id === me);
+  const admin = mine.role === 'admin';
+  $('who').textContent = mine.full_name + (admin ? ' (ผู้อนุมัติ)' : '');
+  $('balances').innerHTML = bals.map(b => {
+    const squares = Array.from({length: Math.ceil(b.quota)}, (_, i) =>
+      {const u = Math.min(1, Math.max(0, b.used - i)) * 100, p = Math.min(1, Math.max(0, +b.used + +b.pending - i)) * 100;
+      return `<i style="background:linear-gradient(90deg,var(--used) ${u}%,var(--wait) ${u}% ${p}%,var(--card) ${p}%)"></i>`;}).join('');
+    return `<div class="bal">${esc(b.name)} เหลือ <b>${b.quota - b.used - b.pending}</b> จาก ${b.quota} วัน<div class="days">${squares}</div></div>`;
+  }).join('');
+  const select = $('leave').type_id, chosen = select.value;
+  select.innerHTML = bals.map(b => `<option value="${b.type_id}">${esc(b.name)}</option>`).join('');
+  if (chosen) select.value = chosen;
+  $('history').innerHTML = reqs.map(r => {
+    const name = people.find(p => p.id === r.user_id)?.full_name;
+    const type = bals.find(b => b.type_id === r.type_id)?.name;
+    const btn = (act, text) => `<button data-id="${r.id}" data-act="${act}">${text}</button>`;
+    let actions = '';
+    if (r.status === 'pending') {
+      if (admin) actions += btn('approved','อนุมัติ') + btn('rejected','ไม่อนุมัติ');
+      if (r.user_id === me) actions += btn('delete','ยกเลิก');
+    }
+    return `<div class="row"><div>${admin ? esc(name) + ': ' : ''}${esc(type)} ${r.days} วัน<br><small>${r.start_date} ถึง ${r.end_date} ${esc(r.reason)}</small></div><div>${label[r.status]} ${actions}</div></div>`;
+  }).join('') || '<p>ยังไม่มีใบลา กรอกแบบฟอร์มด้านบนเพื่อส่งใบแรก</p>';
+}
+
+$('login').onsubmit = async e => {
+  e.preventDefault();
+  const {error} = await db.auth.signInWithPassword(Object.fromEntries(new FormData(e.target)));
+  say(error ? 'เข้าสู่ระบบไม่สำเร็จ: ' + error.message : '');
+  if (!error) { e.target.reset(); load(); }
+};
+$('leave').onsubmit = async e => {
+  e.preventDefault();
+  const form = e.target, button = form.querySelector('button');
+  const row = Object.fromEntries(new FormData(form));
+  row.hours = row.hours || null;
+  button.disabled = true;
+  const {error} = await db.from('leave_requests').insert(row);
+  button.disabled = false;
+  say(error ? 'ส่งใบลาไม่สำเร็จ: ' + error.message : 'ส่งใบลาแล้ว');
+  if (!error) { form.reset(); load(); }
+};
+$('history').onclick = async e => {
+  const {id, act} = e.target.dataset;
+  if (!act) return;
+  const table = db.from('leave_requests');
+  const {error} = await (act === 'delete' ? table.delete() : table.update({status: act})).eq('id', id);
+  say(error ? 'ทำรายการไม่สำเร็จ: ' + error.message : 'บันทึกแล้ว');
+  load();
+};
+$('out').onclick = async () => { await db.auth.signOut(); say(''); load(); };
+load();
+</script></body></html>
