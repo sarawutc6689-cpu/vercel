@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Safety Portal ตรวจสอบสภาพ</title>
+<meta name="claude:search" content="พอร์ทัลความปลอดภัยสำหรับตรวจสอบสภาพอุปกรณ์ เครื่องจักร PPE และถังดับเพลิง เลือกการ์ดแล้วกรอกเช็กลิสต์และบันทึกผล ธีมสีเขียวอ่อนและขาว Safety inspection checklist portal.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--card:#fff;--ink:#14432a;--mute:#4f6e5c;--line:#a7ecc0;--green:#0f8a43;--soft:#d5fbe2;--bad:#c0322b;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Thai",sans-serif}
+header,main,footer{max-width:880px;margin:auto;padding:24px 20px}
+h1{margin:0;font-size:2rem;line-height:1.3;color:var(--green)}
+header p{margin:4px 0 0;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.card{border-top:6px solid #4ade80!important;box-shadow:0 6px 18px #22c55e1f;display:flex;gap:16px;align-items:flex-start;text-align:left;background:var(--card);color:inherit;border:1px solid var(--line);border-radius:14px;padding:22px;font:inherit;cursor:pointer}
+.card:hover{background:#f3fff7;border-color:#4ade80}
+.icon{font-size:2rem;background:var(--soft);border-radius:12px;width:60px;height:60px;display:grid;place-items:center;flex:none}
+.card b{display:block;font-size:1.15rem}
+.card span span{display:block;color:var(--mute);font-size:.9rem}
+.card .st{margin-top:8px;color:var(--green);font-weight:500}
+.card .st.bad{color:var(--bad)}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+dialog{width:min(560px,94vw);max-height:90vh;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:22px}
+dialog::backdrop{background:#0008}
+h2{margin:0 0 12px;font-size:1.3rem}
+label{display:block;margin-bottom:10px}
+input[type=text],textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:10px 0;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+legend{float:left;flex:1 1 220px}
+fieldset label{display:inline;margin:0 0 0 8px;white-space:nowrap}
+.btns{display:flex;gap:8px;justify-content:flex-end}
+.btns button{font:inherit;padding:8px 18px;border-radius:8px;border:1px solid var(--green);background:none;color:var(--green);cursor:pointer}
+.btns .save{background:var(--green);color:var(--on)}
+footer{text-align:center;color:var(--mute);border-top:1px solid var(--line);font-size:.9rem}
+footer p{margin:0}
+</style>
+</head>
+<body>
+<header>
+<h1>🛡️ Safety Portal</h1>
+<p>เลือกหมวดที่ต้องการตรวจสอบสภาพ</p>
+</header>
+<main><div class="grid" id="grid"></div></main>
+<dialog id="dlg" aria-labelledby="ttl">
+<form id="form">
+<h2 id="ttl"></h2>
+<label>รหัสหรือชื่อสิ่งที่ตรวจ<input type="text" name="code" required></label>
+<label>ผู้ตรวจ<input type="text" name="who" required></label>
+<div id="items"></div>
+<label>หมายเหตุ<textarea name="note" rows="2"></textarea></label>
+<div class="btns"><button type="button" id="close">ยกเลิก</button><button class="save">บันทึกผลตรวจ</button></div>
+</form>
+</dialog>
+<footer>
+<p>ระบบจัดการความปลอดภัย - © 2026 Safety Mouldmate</p>
+<p>มุ่งมั่นสู่วัฒนธรรมความปลอดภัยที่ยั่งยืน</p>
+<p>พัฒนาระบบโดย Sarawut.C</p>
+</footer>
+<script>
+const cats=[
+['tool','🔧','อุปกรณ์','เครื่องมือช่างและเครื่องมือไฟฟ้า',['ตัวเครื่องไม่แตกร้าวหรือชำรุด','สายไฟและปลั๊กอยู่ในสภาพดี','ด้ามจับแน่นหนา','จัดเก็บเรียบร้อย']],
+['machine','⚙️','เครื่องจักร','เครื่องจักรในพื้นที่การผลิต',['การ์ดป้องกันครบและยึดแน่น','ปุ่มหยุดฉุกเฉินใช้งานได้','ไม่มีเสียงหรือการสั่นผิดปกติ','ไม่มีน้ำมันรั่วซึม','สายดินและระบบไฟฟ้าปกติ']],
+['ppe','🦺','อุปกรณ์ป้องกันส่วนบุคคล (PPE)','หมวก แว่นตา ถุงมือ รองเท้านิรภัย',['หมวกนิรภัยไม่แตกร้าว สายรัดดี','แว่นตาหรือกระบังหน้าไม่ขุ่นหรือแตก','ถุงมือไม่ฉีกขาด','รองเท้านิรภัยพื้นไม่สึก','ที่อุดหูหรือครอบหูสะอาดพร้อมใช้']],
+['fire','🧯','ถังดับเพลิง','ตรวจความพร้อมใช้งานประจำเดือน',['เกจแรงดันอยู่ในช่วงสีเขียว (ถ้ามีเกจ)','สลักและซีลอยู่ครบ','สายฉีดไม่แตกหรืออุดตัน','ตัวถังไม่บุบหรือเป็นสนิม','ติดตั้งในจุดที่เข้าถึงง่าย ไม่มีสิ่งกีดขวาง'],'https://mouldmate.vercel.app/Safety/Fire/index.html']];
+const KEY='safety-portal';
+let data={},cur;
+try{data=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const $=id=>document.getElementById(id);
+function render(){
+  $('grid').replaceChildren(...cats.map(c=>{
+    const b=document.createElement(c[5]?'a':'button'),r=data[c[0]];
+    if(c[5]){b.href=c[5];b.target='_blank';b.rel='noopener';b.style.textDecoration='none'}
+    b.className='card';
+    b.innerHTML=`<span class="icon" aria-hidden="true">${c[1]}</span><span><b>${c[2]}</b><span>${c[3]}</span><span class="st"></span></span>`;
+    const s=b.querySelector('.st');
+    s.textContent=c[5]?'เปิดระบบตรวจถังดับเพลิง':r?`ล่าสุด ${r.date}: ${r.code}, ${r.fail?'ไม่ผ่าน '+r.fail+' ข้อ':'ผ่านทุกข้อ'}`:'ยังไม่มีผลตรวจ';
+    if(!c[5]&&r&&r.fail)s.classList.add('bad');
+    if(!c[5])b.onclick=()=>open(c);
+    return b;
+  }));
+}
+function open(c){
+  cur=c;$('form').reset();
+  $('ttl').textContent='ตรวจสอบ'+c[2];
+  $('items').innerHTML=c[4].map((t,i)=>`<fieldset><legend>${t}</legend><span><label><input type="radio" name="q${i}" value="ok" required> ผ่าน</label><label><input type="radio" name="q${i}" value="no"> ไม่ผ่าน</label></span></fieldset>`).join('');
+  $('dlg').showModal();
+}
+$('close').onclick=()=>$('dlg').close();
+$('form').onsubmit=e=>{
+  e.preventDefault();
+  const f=new FormData(e.target);
+  data[cur[0]]={code:f.get('code'),who:f.get('who'),note:f.get('note'),date:new Date().toLocaleDateString('th-TH'),fail:cur[4].filter((_,i)=>f.get('q'+i)==='no').length};
+  try{localStorage.setItem(KEY,JSON.stringify(data))}catch(err){}
+  $('dlg').close();render();
+};
+render();
+</script>
+</body>
+</html>
