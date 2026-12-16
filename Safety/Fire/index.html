@@ -105,13 +105,13 @@
           <h2>5) รูปถ่าย</h2>
           <div class="photos">
             <div class="photo-box">
-              <h4>📷 รูปก่อน (ตอนตรวจพบ)</h4>
+              <h4>📷 รูปก่อน (ตอนตรวจพบ) <span id="req-before" class="req">*</span></h4>
               <input type="file" id="photo-before" accept="image/*" capture="environment">
               <img id="pv-before" alt="รูปก่อน">
               <div class="row"><button type="button" class="btn gray sm hidden" id="rm-before">ลบรูป</button></div>
             </div>
             <div class="photo-box">
-              <h4>📷 รูปหลัง (หลังแก้ไข)</h4>
+              <h4>📷 รูปหลัง (หลังแก้ไข) <span id="req-after" class="req hidden">*</span></h4>
               <input type="file" id="photo-after" accept="image/*" capture="environment">
               <img id="pv-after" alt="รูปหลัง">
               <div class="row"><button type="button" class="btn gray sm hidden" id="rm-after">ลบรูป</button></div>
