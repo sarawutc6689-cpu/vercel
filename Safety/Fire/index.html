@@ -5,401 +5,275 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#c62828">
 <title>แบบฟอร์มตรวจถังดับเพลิง</title>
-<style>
-  :root{
-    --red:#c62828; --red-d:#8e0000; --green:#2e7d32; --bg:#f4f5f7; --card:#fff;
-    --text:#1d2433; --muted:#6b7385; --line:#e1e4ea; --radius:14px;
-  }
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--text);
-    font-family:"Sarabun","Noto Sans Thai",system-ui,-apple-system,"Segoe UI",sans-serif;
-    font-size:16px;line-height:1.5;-webkit-text-size-adjust:100%}
-  header{background:linear-gradient(135deg,var(--red),var(--red-d));color:#fff;
-    padding:calc(env(safe-area-inset-top) + 16px) 16px 20px}
-  header h1{margin:0;font-size:20px}
-  header p{margin:2px 0 0;opacity:.85;font-size:14px}
-  .wrap{max-width:640px;margin:0 auto;padding:0 12px 80px}
-  .tabs{display:flex;gap:8px;margin:14px 0}
-  .tab{flex:1;padding:11px;border:1px solid var(--line);background:#fff;border-radius:12px;
-    font:inherit;font-weight:600;color:var(--muted);cursor:pointer}
-  .tab.active{background:var(--red);border-color:var(--red);color:#fff}
-  .card{background:var(--card);border-radius:var(--radius);padding:16px;
-    box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:12px}
-  label{display:block;font-weight:600;margin:0 0 6px;font-size:15px}
-  .field{margin-bottom:16px}
-  .req{color:var(--red)}
-  input[type=text],select,textarea{width:100%;padding:12px;border:1px solid var(--line);
-    border-radius:10px;font:inherit;background:#fff;color:var(--text)}
-  textarea{min-height:90px;resize:vertical}
-  input:focus,select:focus,textarea:focus{outline:2px solid #ef9a9a;border-color:var(--red)}
-  .hint{font-size:13px;color:var(--muted);margin-top:4px}
-  .status{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .status input{position:absolute;opacity:0;pointer-events:none}
-  .status label{margin:0;padding:16px 8px;text-align:center;border:2px solid var(--line);
-    border-radius:12px;cursor:pointer;font-size:17px;background:#fff}
-  .status input[value=normal]:checked + label{border-color:var(--green);background:#e8f5e9;color:var(--green)}
-  .status input[value=abnormal]:checked + label{border-color:var(--red);background:#ffebee;color:var(--red)}
-  .photo-box{border:2px dashed var(--line);border-radius:12px;padding:14px;text-align:center}
-  .photo-box img{max-width:100%;max-height:260px;border-radius:10px;display:none;margin:10px auto 0}
-  .btn{width:100%;padding:15px;border:0;border-radius:12px;background:var(--red);color:#fff;
-    font:inherit;font-size:17px;font-weight:700;cursor:pointer}
-  .btn:disabled{opacity:.55;cursor:not-allowed}
-  .btn.sec{background:#fff;color:var(--red);border:1px solid var(--red);width:auto;
-    padding:9px 14px;font-size:15px;font-weight:600}
-  .msg{padding:12px 14px;border-radius:10px;margin-bottom:12px;display:none;font-size:15px}
-  .msg.ok{background:#e8f5e9;color:#1b5e20;display:block}
-  .msg.err{background:#ffebee;color:#b71c1c;display:block}
-  .row-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
-  .badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700}
-  .badge.normal{background:#e8f5e9;color:var(--green)}
-  .badge.abnormal{background:#ffebee;color:var(--red)}
-  .item{border-bottom:1px solid var(--line);padding:12px 0}
-  .item:last-child{border-bottom:0}
-  .item .t{font-weight:700}
-  .item .m{font-size:13px;color:var(--muted)}
-  .item .r{margin-top:4px;font-size:14px}
-  .item img{margin-top:8px;max-width:140px;border-radius:8px;border:1px solid var(--line)}
-  .empty{text-align:center;color:var(--muted);padding:24px 0}
-  .hidden{display:none}
-  .setup{background:#fff8e1;border:1px solid #ffe082;color:#6d4c00;padding:14px;border-radius:12px;margin:14px 0}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1>🧯 แบบฟอร์มตรวจถังดับเพลิง</h1>
-  <p>Safety Department · Fire Extinguisher Inspection</p>
+
+<header class="top">
+  <div class="brand">
+    <span class="logo">🧯</span>
+    <div><h1>ตรวจถังดับเพลิง</h1><p>Safety · Fire Extinguisher Inspection</p></div>
+  </div>
+  <nav id="nav">
+    <button data-page="form">📝 ตรวจถัง</button>
+    <button data-page="history">🗂️ ประวัติ</button>
+    <button data-page="dashboard">📊 Dashboard</button>
+    <button data-page="report">🧾 รายงาน</button>
+    <button data-page="settings">⚙️ ตั้งค่า</button>
+  </nav>
 </header>
 
-<div class="wrap">
-  <div id="setup" class="setup hidden">
-    ยังไม่ได้ตั้งค่า <b>SUPABASE_ANON_KEY</b> — เปิดไฟล์ <code>index.html</code> แล้วใส่คีย์ในส่วน CONFIG (ดูวิธีใน README.md)
-  </div>
+<div id="setup" class="banner warn hidden">
+  ยังไม่ได้ตั้งค่า <b>SUPABASE_ANON_KEY</b> — เปิดไฟล์ <code>config.js</code> แล้วใส่คีย์ (ดูวิธีใน README.md)
+</div>
 
-  <div class="tabs">
-    <button class="tab active" data-tab="form">บันทึกการตรวจ</button>
-    <button class="tab" data-tab="history">ประวัติ</button>
-  </div>
+<main>
 
-  <!-- ======== ฟอร์ม ======== -->
-  <section id="tab-form">
+  <!-- ================= ตรวจถัง ================= -->
+  <section id="page-form" class="page">
     <div id="msg" class="msg"></div>
-    <form id="f" class="card" autocomplete="off">
-      <div class="field">
-        <label for="user">ผู้ตรวจ <span class="req">*</span></label>
-        <input type="text" id="user" placeholder="ชื่อ-นามสกุล" required>
-      </div>
+    <form id="f" autocomplete="off" novalidate>
+      <div class="grid">
 
-      <div class="field">
-        <label for="location">สถานที่ / จุดติดตั้ง <span class="req">*</span></label>
-        <select id="location" required><option value="">กำลังโหลด...</option></select>
-      </div>
-
-      <div class="field">
-        <label for="unit">ถังดับเพลิง <span class="req">*</span></label>
-        <select id="unit" required disabled><option value="">เลือกสถานที่ก่อน</option></select>
-        <div id="otherWrap" class="hidden" style="margin-top:8px">
-          <input type="text" id="otherName" placeholder="พิมพ์ชื่อ/รหัสถัง">
+        <div class="card">
+          <h2>1) ผู้ตรวจ</h2>
+          <div class="field">
+            <label for="empCode">รหัสพนักงาน <span class="req">*</span></label>
+            <div class="inline">
+              <input type="text" id="empCode" placeholder="พิมพ์รหัสพนักงาน แล้วระบบค้นหาให้" autocapitalize="characters">
+              <button type="button" id="empBtn" class="btn sec">ค้นหา</button>
+            </div>
+            <div id="empResult" class="lookup"></div>
+            <div id="empManual" class="hidden" style="margin-top:8px">
+              <input type="text" id="empName" placeholder="ชื่อ-นามสกุล (กรอกเอง)">
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label>เลขที่งาน</label>
+            <div class="jobpreview" id="jobPreview"></div>
+          </div>
         </div>
-      </div>
 
-      <div class="field">
-        <label>ผลการตรวจ <span class="req">*</span></label>
-        <div class="status">
-          <input type="radio" name="status" id="st-n" value="normal" required>
-          <label for="st-n">✅ ปกติ</label>
-          <input type="radio" name="status" id="st-a" value="abnormal">
-          <label for="st-a">⚠️ ผิดปกติ</label>
+        <div class="card">
+          <h2>2) ประเภทงาน</h2>
+          <label class="switch"><input type="checkbox" id="isFollowup"> เป็นการแก้ไข / ติดตามงานเดิมที่เคยแจ้ง</label>
+          <div id="refBox" class="hidden">
+            <label for="refJob">เลขที่งานเดิม <span class="req">*</span></label>
+            <div class="inline">
+              <input type="text" id="refJob" list="openList" placeholder="เช่น SF-FR-20261215-0001" autocapitalize="characters">
+              <button type="button" id="refBtn" class="btn sec">ตรวจสอบ</button>
+            </div>
+            <datalist id="openList"></datalist>
+            <div class="hint">รายการที่แนะนำคืองานผิดปกติที่ยังไม่ได้แก้ไข</div>
+            <div id="refInfo"></div>
+          </div>
+          <div id="newNote" class="hint">งานใหม่ — ระบบจะสร้างเลขที่งานให้เมื่อบันทึก</div>
         </div>
-      </div>
 
-      <div class="field">
-        <label for="remark">หมายเหตุ <span id="remarkReq" class="req hidden">* (จำเป็นเมื่อผิดปกติ)</span></label>
-        <textarea id="remark" placeholder="เช่น เข็มเกจต่ำกว่าเกณฑ์ / สายฉีดแตก / ไม่พบถัง"></textarea>
-      </div>
-
-      <div class="field">
-        <label>รูปถ่าย</label>
-        <div class="photo-box">
-          <input type="file" id="photo" accept="image/*" capture="environment">
-          <img id="preview" alt="ตัวอย่างรูป">
-          <div class="hint">ถ่ายรูปหรือเลือกจากเครื่อง (ระบบย่อรูปให้อัตโนมัติ)</div>
+        <div class="card">
+          <h2>3) จุดตรวจ</h2>
+          <div class="field">
+            <label for="locSel">สถานที่ / จุดติดตั้ง <span class="req">*</span></label>
+            <select id="locSel"><option value="">กำลังโหลด...</option></select>
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label for="unitSel">ถังดับเพลิง <span class="req">*</span></label>
+            <select id="unitSel" disabled><option value="">เลือกสถานที่ก่อน</option></select>
+            <div id="targetNote" class="hint"></div>
+          </div>
         </div>
-      </div>
 
-      <button class="btn" id="submit" type="submit">บันทึกผลการตรวจ</button>
+        <div class="card">
+          <h2>4) ผลการตรวจ</h2>
+          <div class="field">
+            <div class="status">
+              <input type="radio" name="status" id="st-n" value="normal">
+              <label for="st-n">✅ ปกติ</label>
+              <input type="radio" name="status" id="st-a" value="abnormal">
+              <label for="st-a">⚠️ ผิดปกติ</label>
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label for="remark">หมายเหตุ <span id="remarkReq" class="req hidden">* (จำเป็นเมื่อผิดปกติ)</span></label>
+            <textarea id="remark" placeholder="เช่น เข็มเกจต่ำกว่าเกณฑ์ / สายฉีดแตก / แก้ไขโดยเปลี่ยนถังใหม่"></textarea>
+          </div>
+        </div>
+
+        <div class="card wide">
+          <h2>5) รูปถ่าย</h2>
+          <div class="photos">
+            <div class="photo-box">
+              <h4>📷 รูปก่อน (ตอนตรวจพบ)</h4>
+              <input type="file" id="photo-before" accept="image/*" capture="environment">
+              <img id="pv-before" alt="รูปก่อน">
+              <div class="row"><button type="button" class="btn gray sm hidden" id="rm-before">ลบรูป</button></div>
+            </div>
+            <div class="photo-box">
+              <h4>📷 รูปหลัง (หลังแก้ไข)</h4>
+              <input type="file" id="photo-after" accept="image/*" capture="environment">
+              <img id="pv-after" alt="รูปหลัง">
+              <div class="row"><button type="button" class="btn gray sm hidden" id="rm-after">ลบรูป</button></div>
+            </div>
+          </div>
+          <div class="hint">ระบบย่อรูปให้อัตโนมัติก่อนอัปโหลด · รูปหลังใส่เมื่อมีการแก้ไขแล้ว</div>
+        </div>
+
+      </div>
+      <button class="btn big" id="submit" type="submit">บันทึกผลการตรวจ</button>
     </form>
   </section>
 
-  <!-- ======== ประวัติ ======== -->
-  <section id="tab-history" class="hidden">
+  <!-- ================= ประวัติ ================= -->
+  <section id="page-history" class="page">
+    <div class="page-head"><h2>🗂️ ประวัติการตรวจสอบ</h2><span class="muted" id="hCount"></span></div>
     <div class="card">
-      <div class="row-top">
-        <select id="filter" style="max-width:190px">
-          <option value="all">ทั้งหมด</option>
-          <option value="abnormal">เฉพาะผิดปกติ</option>
-          <option value="normal">เฉพาะปกติ</option>
-        </select>
-        <button class="btn sec" id="reload" type="button">รีเฟรช</button>
+      <div class="filters">
+        <div><label for="hSearch">ค้นหา</label><input type="search" id="hSearch" placeholder="เลขที่งาน / ถัง / ผู้ตรวจ / หมายเหตุ"></div>
+        <div><label for="hStatus">สถานะ</label>
+          <select id="hStatus">
+            <option value="all">ทั้งหมด</option>
+            <option value="normal">ปกติ</option>
+            <option value="abnormal">ผิดปกติ (ทั้งหมด)</option>
+            <option value="open">ผิดปกติ · รอแก้ไข</option>
+            <option value="fixed">ผิดปกติ · แก้ไขแล้ว</option>
+          </select></div>
+        <div><label for="hLoc">สถานที่</label><select id="hLoc"></select></div>
+        <div><label for="hFrom">ตั้งแต่</label><input type="date" id="hFrom"></div>
+        <div><label for="hTo">ถึง</label><input type="date" id="hTo"></div>
+        <div><button type="button" class="btn" id="hGo" style="width:100%">ค้นหา</button></div>
       </div>
-      <div id="list"><div class="empty">กำลังโหลด...</div></div>
+    </div>
+    <div id="hList" class="recs"></div>
+  </section>
+
+  <!-- ================= Dashboard ================= -->
+  <section id="page-dashboard" class="page">
+    <div class="page-head">
+      <h2>📊 Dashboard</h2>
+      <div class="inline" style="align-items:center">
+        <select id="dPeriod" style="width:auto">
+          <option value="today">วันนี้</option>
+          <option value="7">7 วันล่าสุด</option>
+          <option value="30">30 วันล่าสุด</option>
+          <option value="month" selected>เดือนนี้</option>
+          <option value="year">ปีนี้</option>
+        </select>
+        <span class="muted" id="dRange"></span>
+      </div>
+    </div>
+    <div class="kpis" id="dKpis"></div>
+    <div class="grid cols2">
+      <div class="card"><h3>จำนวนการตรวจตามช่วงเวลา</h3><div class="chartbox"><canvas id="chDaily"></canvas></div></div>
+      <div class="card"><h3>สัดส่วนผลตรวจ</h3><div class="chartbox"><canvas id="chPie"></canvas></div></div>
+      <div class="card wide"><h3>แยกตามสถานที่</h3><div class="chartbox"><canvas id="chLoc"></canvas></div></div>
+      <div class="card"><h3>⚠️ งานผิดปกติที่ยังรอแก้ไข</h3><div id="dOpen" class="list-mini"></div></div>
+      <div class="card"><h3>🔎 ถังที่ยังไม่ได้ตรวจในช่วงนี้</h3><div id="dMissing" class="list-mini"></div></div>
     </div>
   </section>
-</div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-/* ===================== CONFIG ===================== */
-const SUPABASE_URL      = "https://zsdcjutavrodcvkoolge.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzZGNqdXRhdnJvZGN2a29vbGdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODczNTUxOTksImV4cCI6MjEwMjkzMTE5OX0.zdgDFGwXZmUbfx7kYawi1fhm-vdCg_bILO9yFLED-eY";   // Supabase > Project Settings > API > anon public
-const BUCKET            = "fireext-photos";              // ใช้สำรอง เมื่อไม่ได้ตั้ง APPS_SCRIPT_URL
-const MAX_IMG_SIDE      = 1280;                          // px
-
-// รูปถ่ายเก็บใน Google Drive ผ่าน Apps Script (ดู Code.gs + README)
-// ถ้าเว้นว่างไว้ ระบบจะอัปโหลดรูปไป Supabase Storage แทน
-const APPS_SCRIPT_URL   = "https://script.google.com/macros/s/AKfycbxnMmuIG_FuEF_6O6yrsWM3eWT_DZFL0tTeWvSREH5buOLAU2cVBrEGR00lqyOAf2mx/exec";                            // เช่น https://script.google.com/macros/s/xxxx/exec
-const UPLOAD_TOKEN      = "mm169Moo4"; // ต้องตรงกับ TOKEN ใน Code.gs
-/* ================================================== */
-
-const $ = (id) => document.getElementById(id);
-const OTHER = "__other__";
-let units = [];
-let photoBlob = null;
-
-if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.startsWith("PASTE_")) {
-  $("setup").classList.remove("hidden");
-  $("submit").disabled = true;
-}
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-/* ---------- helpers ---------- */
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c =>
-  ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-
-function showMsg(text, type) {
-  const m = $("msg");
-  m.textContent = text;
-  m.className = "msg " + type;
-  m.scrollIntoView({ behavior: "smooth", block: "center" });
-}
-
-function fmtDate(iso) {
-  return new Date(iso).toLocaleString("th-TH", {
-    timeZone: "Asia/Bangkok", day: "2-digit", month: "short", year: "numeric",
-    hour: "2-digit", minute: "2-digit"
-  });
-}
-
-/* ---------- tabs ---------- */
-document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => {
-  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b === btn));
-  const t = btn.dataset.tab;
-  $("tab-form").classList.toggle("hidden", t !== "form");
-  $("tab-history").classList.toggle("hidden", t !== "history");
-  if (t === "history") loadHistory();
-}));
-
-/* ---------- load units ---------- */
-async function loadUnits() {
-  const { data, error } = await sb.from("fireext_units")
-    .select("id, code, name, location").order("location").order("code");
-  const sel = $("location");
-  if (error) {
-    sel.innerHTML = '<option value="">โหลดข้อมูลไม่สำเร็จ</option>';
-    showMsg("โหลดรายการถังไม่สำเร็จ: " + error.message, "err");
-    return;
-  }
-  units = data || [];
-  const locs = [...new Set(units.map(u => u.location))];
-  sel.innerHTML = '<option value="">-- เลือกสถานที่ --</option>' +
-    locs.map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join("") +
-    `<option value="${OTHER}">อื่น ๆ (พิมพ์เอง)</option>`;
-}
-
-$("location").addEventListener("change", () => {
-  const loc = $("location").value;
-  const u = $("unit");
-  $("otherWrap").classList.add("hidden");
-  $("otherName").required = false;
-  if (!loc) { u.disabled = true; u.innerHTML = '<option value="">เลือกสถานที่ก่อน</option>'; return; }
-  u.disabled = false;
-  const list = loc === OTHER ? [] : units.filter(x => x.location === loc);
-  u.innerHTML = '<option value="">-- เลือกถัง --</option>' +
-    list.map(x => `<option value="${x.id}">${esc(x.code)} · ${esc(x.name)}</option>`).join("") +
-    `<option value="${OTHER}">อื่น ๆ (พิมพ์เอง)</option>`;
-  if (loc === OTHER) { u.value = OTHER; u.dispatchEvent(new Event("change")); }
-});
-
-$("unit").addEventListener("change", () => {
-  const other = $("unit").value === OTHER || $("location").value === OTHER;
-  $("otherWrap").classList.toggle("hidden", !other);
-  $("otherName").required = other;
-});
-
-/* ---------- status / remark ---------- */
-document.querySelectorAll("input[name=status]").forEach(r => r.addEventListener("change", () => {
-  const ab = document.querySelector("input[name=status]:checked")?.value === "abnormal";
-  $("remarkReq").classList.toggle("hidden", !ab);
-  $("remark").required = ab;
-}));
-
-/* ---------- photo: resize before upload ---------- */
-function resizeImage(file) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      const ratio = Math.min(1, MAX_IMG_SIDE / Math.max(img.width, img.height));
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.width * ratio);
-      c.height = Math.round(img.height * ratio);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url);
-      c.toBlob(b => b ? resolve(b) : reject(new Error("แปลงรูปไม่สำเร็จ")), "image/jpeg", 0.8);
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("เปิดรูปไม่สำเร็จ")); };
-    img.src = url;
-  });
-}
-
-$("photo").addEventListener("change", async (e) => {
-  const f = e.target.files[0];
-  const pv = $("preview");
-  photoBlob = null;
-  if (!f) { pv.style.display = "none"; return; }
-  try {
-    photoBlob = await resizeImage(f);
-    pv.src = URL.createObjectURL(photoBlob);
-    pv.style.display = "block";
-  } catch (err) {
-    showMsg(err.message, "err");
-  }
-});
-
-/* ---------- upload photo (Google Drive via Apps Script, or Supabase Storage) ---------- */
-function blobToBase64(blob) {
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result).split(",")[1]);
-    r.onerror = () => reject(new Error("อ่านไฟล์รูปไม่สำเร็จ"));
-    r.readAsDataURL(blob);
-  });
-}
-
-async function uploadPhoto(blob, label) {
-  const d = new Date();
-  const stamp = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}` +
-                `-${String(d.getHours()).padStart(2,"0")}${String(d.getMinutes()).padStart(2,"0")}${String(d.getSeconds()).padStart(2,"0")}`;
-  const rand = Math.random().toString(36).slice(2, 6);
-
-  if (APPS_SCRIPT_URL) {
-    const safeLabel = String(label).replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 30);
-    const res = await fetch(APPS_SCRIPT_URL, {
-      method: "POST",
-      // text/plain เพื่อเลี่ยง CORS preflight ที่ Apps Script ไม่รองรับ
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        token: UPLOAD_TOKEN,
-        filename: `fireext-${stamp}-${safeLabel || "unit"}-${rand}.jpg`,
-        mimeType: "image/jpeg",
-        data: await blobToBase64(blob)
-      })
-    });
-    let out;
-    try { out = await res.json(); } catch (_) { throw new Error("อัปโหลดรูปไป Google Drive ไม่สำเร็จ (ตอบกลับไม่ถูกต้อง)"); }
-    if (!out.ok) throw new Error("อัปโหลดรูปไป Google Drive ไม่สำเร็จ: " + (out.error || "unknown"));
-    return out.url;
-  }
-
-  const path = `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,"0")}/${stamp}-${rand}.jpg`;
-  const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg" });
-  if (up.error) throw new Error("อัปโหลดรูปไม่สำเร็จ: " + up.error.message);
-  return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
-}
-
-// รูปจาก Drive แสดงด้วย thumbnail เพื่อให้โหลดไว/เสถียร ส่วนรูปจาก Supabase ใช้ URL ตรง ๆ
-function thumbUrl(url) {
-  const m = /drive\.google\.com\/file\/d\/([^/]+)/.exec(url || "");
-  return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w400` : url;
-}
-
-/* ---------- submit ---------- */
-$("f").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  $("msg").className = "msg";
-  const btn = $("submit");
-  btn.disabled = true; btn.textContent = "กำลังบันทึก...";
-
-  try {
-    const status = document.querySelector("input[name=status]:checked")?.value;
-    const remark = $("remark").value.trim();
-    if (!status) throw new Error("กรุณาเลือกผลการตรวจ");
-    if (status === "abnormal" && !remark) throw new Error("กรุณาระบุหมายเหตุเมื่อผิดปกติ");
-
-    const locSel = $("location").value;
-    const unitSel = $("unit").value;
-    const isOther = unitSel === OTHER || locSel === OTHER;
-    const unit = isOther ? null : units.find(u => u.id === unitSel);
-    const locationText = locSel === OTHER ? "อื่น ๆ" : locSel;
-    const nameText = isOther ? $("otherName").value.trim() : `${unit.code} · ${unit.name}`;
-    if (!nameText) throw new Error("กรุณาระบุชื่อ/รหัสถัง");
-
-    let imageUrl = null;
-    if (photoBlob) imageUrl = await uploadPhoto(photoBlob, nameText);
-
-    const { error } = await sb.from("fireext_inspections").insert({
-      inspector: $("user").value.trim(),
-      location: locationText,
-      unit_id: unit ? unit.id : null,
-      name_fire_ext: nameText,
-      status, remark: remark || null, image_url: imageUrl
-    });
-    if (error) throw new Error(error.message);
-
-    try { localStorage.setItem("fireext_user", $("user").value.trim()); } catch (_) {}
-    showMsg("✅ บันทึกผลการตรวจเรียบร้อย", "ok");
-
-    // เคลียร์เฉพาะส่วนที่ต้องกรอกใหม่ เก็บชื่อผู้ตรวจ/สถานที่ไว้ตรวจถังถัดไป
-    $("unit").value = ""; $("otherName").value = ""; $("otherWrap").classList.add("hidden");
-    $("remark").value = ""; $("photo").value = ""; $("preview").style.display = "none";
-    document.querySelectorAll("input[name=status]").forEach(r => r.checked = false);
-    $("remarkReq").classList.add("hidden"); $("remark").required = false;
-    photoBlob = null;
-  } catch (err) {
-    showMsg(err.message, "err");
-  } finally {
-    btn.disabled = false; btn.textContent = "บันทึกผลการตรวจ";
-  }
-});
-
-/* ---------- history ---------- */
-async function loadHistory() {
-  const list = $("list");
-  list.innerHTML = '<div class="empty">กำลังโหลด...</div>';
-  let q = sb.from("fireext_inspections")
-    .select("id, inspected_at, inspector, location, name_fire_ext, status, remark, image_url")
-    .order("inspected_at", { ascending: false }).limit(50);
-  const f = $("filter").value;
-  if (f !== "all") q = q.eq("status", f);
-  const { data, error } = await q;
-  if (error) { list.innerHTML = `<div class="empty">โหลดไม่สำเร็จ: ${esc(error.message)}</div>`; return; }
-  if (!data.length) { list.innerHTML = '<div class="empty">ยังไม่มีข้อมูล</div>'; return; }
-  list.innerHTML = data.map(r => `
-    <div class="item">
-      <div class="row-top" style="margin-bottom:4px">
-        <span class="t">${esc(r.name_fire_ext)}</span>
-        <span class="badge ${r.status}">${r.status === "normal" ? "ปกติ" : "ผิดปกติ"}</span>
+  <!-- ================= รายงาน ================= -->
+  <section id="page-report" class="page">
+    <div class="page-head noprint"><h2>🧾 รายงานการตรวจถังดับเพลิง</h2></div>
+    <div class="card noprint">
+      <div class="filters">
+        <div><label for="rFrom">ตั้งแต่</label><input type="date" id="rFrom"></div>
+        <div><label for="rTo">ถึง</label><input type="date" id="rTo"></div>
+        <div><label for="rLoc">สถานที่</label><select id="rLoc"></select></div>
+        <div><label for="rStatus">ผลตรวจ</label>
+          <select id="rStatus">
+            <option value="all">ทั้งหมด</option>
+            <option value="normal">ปกติ</option>
+            <option value="abnormal">ผิดปกติ</option>
+          </select></div>
+        <div><button type="button" class="btn" id="rGo" style="width:100%">สร้างรายงาน</button></div>
       </div>
-      <div class="m">📍 ${esc(r.location)} · 👤 ${esc(r.inspector)} · 🕒 ${fmtDate(r.inspected_at)}</div>
-      ${r.remark ? `<div class="r">${esc(r.remark)}</div>` : ""}
-      ${r.image_url ? `<a href="${esc(r.image_url)}" target="_blank" rel="noopener"><img src="${esc(thumbUrl(r.image_url))}" loading="lazy" referrerpolicy="no-referrer" alt="รูปถ่าย"></a>` : ""}
-    </div>`).join("");
-}
-$("filter").addEventListener("change", loadHistory);
-$("reload").addEventListener("click", loadHistory);
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <button type="button" class="btn sec" id="rCsv" disabled>⬇️ ส่งออก CSV (Excel)</button>
+        <button type="button" class="btn sec" id="rPrint" disabled>🖨️ พิมพ์ / บันทึก PDF</button>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div id="rOut"><div class="empty">เลือกช่วงวันที่แล้วกด "สร้างรายงาน"</div></div>
+    </div>
+  </section>
 
-/* ---------- init ---------- */
-try { $("user").value = localStorage.getItem("fireext_user") || ""; } catch (_) {}
-loadUnits();
-</script>
+  <!-- ================= ตั้งค่า ================= -->
+  <section id="page-settings" class="page">
+    <div class="page-head"><h2>⚙️ ตั้งค่า</h2><button type="button" class="btn gray sm hidden" id="lockBtn">🔒 ล็อก</button></div>
+
+    <div id="setGate" class="card" style="max-width:420px">
+      <h3>เฉพาะผู้ดูแลระบบ</h3>
+      <div class="field">
+        <label for="pinIn">รหัส PIN ผู้ดูแล</label>
+        <div class="inline">
+          <input type="password" id="pinIn" inputmode="numeric" autocomplete="off" placeholder="PIN">
+          <button type="button" class="btn" id="pinBtn">เข้าสู่ระบบ</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="setPanel" class="hidden">
+      <div class="grid cols2">
+        <div class="card">
+          <div class="page-head" style="margin-bottom:8px"><h3 style="margin:0">📍 สถานที่ / จุดติดตั้ง</h3>
+            <button type="button" class="btn sm" id="locAdd">＋ เพิ่ม</button></div>
+          <div class="tbl-wrap"><table id="locTbl"></table></div>
+        </div>
+        <div class="card">
+          <div class="page-head" style="margin-bottom:8px"><h3 style="margin:0">🧯 ถังดับเพลิง</h3>
+            <button type="button" class="btn sm" id="unitAdd">＋ เพิ่ม</button></div>
+          <div class="field"><select id="unitFilter"></select></div>
+          <div class="tbl-wrap"><table id="unitTbl"></table></div>
+        </div>
+        <div class="card" style="max-width:520px">
+          <h3>🔑 เปลี่ยน PIN ผู้ดูแล</h3>
+          <div class="field"><label for="newPin">PIN ใหม่ (อย่างน้อย 4 ตัว)</label><input type="password" id="newPin" autocomplete="new-password"></div>
+          <div class="field"><label for="newPin2">ยืนยัน PIN ใหม่</label><input type="password" id="newPin2" autocomplete="new-password"></div>
+          <button type="button" class="btn" id="pinChange">เปลี่ยน PIN</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>แบบฟอร์มตรวจถังดับเพลิง | ใช้ภายในบริษัทเท่านั้น | พัฒนาโดย Sarawut.C</footer>
+<div id="toast"></div>
+
+<!-- รายละเอียดงาน -->
+<dialog id="dlg">
+  <div class="dh"><h3 id="dlgTitle"></h3><button type="button" class="xbtn" id="dlgX" aria-label="ปิด">×</button></div>
+  <div class="db" id="dlgBody"></div>
+  <div class="df" id="dlgFoot"></div>
+</dialog>
+
+<!-- เพิ่ม/แก้ไข สถานที่ -->
+<dialog id="dlgLoc">
+  <div class="dh"><h3 id="locTitle">สถานที่</h3><button type="button" class="xbtn" data-close="dlgLoc" aria-label="ปิด">×</button></div>
+  <div class="db">
+    <input type="hidden" id="locId">
+    <div class="field"><label for="locName">ชื่อสถานที่ / จุดติดตั้ง <span class="req">*</span></label><input type="text" id="locName"></div>
+    <label class="switch"><input type="checkbox" id="locActive" checked> ใช้งาน</label>
+  </div>
+  <div class="df"><button type="button" class="btn gray" data-close="dlgLoc">ยกเลิก</button><button type="button" class="btn" id="locSave">บันทึก</button></div>
+</dialog>
+
+<!-- เพิ่ม/แก้ไข ถัง -->
+<dialog id="dlgUnit">
+  <div class="dh"><h3 id="unitTitle">ถังดับเพลิง</h3><button type="button" class="xbtn" data-close="dlgUnit" aria-label="ปิด">×</button></div>
+  <div class="db">
+    <input type="hidden" id="unitId">
+    <div class="field"><label for="unitCode">รหัสถัง <span class="req">*</span></label><input type="text" id="unitCode" placeholder="เช่น FE-006"></div>
+    <div class="field"><label for="unitName">ชื่อ / ชนิดถัง <span class="req">*</span></label><input type="text" id="unitName" placeholder="เช่น ถังผงเคมีแห้ง 15 lb"></div>
+    <div class="field"><label for="unitLoc">สถานที่ / จุดติดตั้ง <span class="req">*</span></label><select id="unitLoc"></select></div>
+    <label class="switch"><input type="checkbox" id="unitActive" checked> ใช้งาน</label>
+  </div>
+  <div class="df"><button type="button" class="btn gray" data-close="dlgUnit">ยกเลิก</button><button type="button" class="btn" id="unitSave">บันทึก</button></div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
