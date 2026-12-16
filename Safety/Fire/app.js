@@ -89,7 +89,7 @@ async function loadMaster() {
 
 async function loadOpen() {
   const { data, error } = await sb.from("fireext_open_issues")
-    .select("job_no,name_fire_ext,location,remark,inspected_at,image_before_url,image_url")
+        .select("job_no,name_fire_ext,location,remark,inspected_at,image_before_url,image_url,image_after_url")
     .order("inspected_at", { ascending: false });
   if (error) { toast("โหลดงานค้างไม่สำเร็จ: " + error.message, "err"); return; }
   S.open = data || [];
@@ -105,7 +105,7 @@ function renderOpenPanel() {
   const box = $("openPanel");
   if (!S.open.length) { box.innerHTML = '<div class="empty">ไม่มีงานค้าง 🎉</div>'; return; }
   box.innerHTML = S.open.map((o) => {
-    const url = o.image_before_url || o.image_url;
+       const url = o.image_before_url || o.image_url || o.image_after_url;
     return `<div class="oi" data-job="${esc(o.job_no)}">
       ${url ? `<img src="${esc(imgSrc(url, 200))}" loading="lazy" referrerpolicy="no-referrer" alt="รูปก่อน">`
             : '<div class="noimg">ไม่มีรูปก่อน</div>'}
@@ -231,6 +231,7 @@ function setFollowup(on) {
   $("refBox").classList.toggle("hidden", !on);
   $("newNote").classList.toggle("hidden", on);
   if (!on) clearRef();
+  updatePhotoRules();
 }
 function clearRef() {
   S.ref = null;
@@ -314,7 +315,13 @@ function bindPhoto(kind) {
 }
 bindPhoto("before");
 bindPhoto("after");
-
+function updatePhotoRules() {
+  const follow = $("isFollowup").checked;
+  if (follow) S.photos.clear_before();
+  $("photo-before").closest(".photo-box").classList.toggle("hidden", follow);
+  $("req-before").classList.toggle("hidden", follow);
+  $("req-after").classList.toggle("hidden", !follow);
+}
 function blobToBase64(blob) {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
@@ -396,9 +403,12 @@ $("f").addEventListener("submit", async (e) => {
     if (!status) throw new Error("กรุณาเลือกผลการตรวจ");
     if (status === "abnormal" && !remark) throw new Error("กรุณาระบุหมายเหตุเมื่อผิดปกติ");
 
-    // รูป
+        // รูป
+    if (!refJobNo && !S.photos.before) throw new Error("กรุณาถ่ายรูปก่อน");
+    if (refJobNo && !S.photos.after) throw new Error("กรุณาถ่ายรูปหลังแก้ไข");
+
     const [before, after] = await Promise.all([
-      S.photos.before ? uploadPhoto(S.photos.before, "before", target.name) : null,
+      !refJobNo && S.photos.before ? uploadPhoto(S.photos.before, "before", target.name) : null,
       S.photos.after ? uploadPhoto(S.photos.after, "after", target.name) : null
     ]);
 
