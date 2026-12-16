@@ -31,6 +31,8 @@
 
   <!-- ================= ตรวจถัง ================= -->
   <section id="page-form" class="page">
+   <div class="form-layout">
+    <div class="form-main">
     <div id="msg" class="msg"></div>
     <form id="f" autocomplete="off" novalidate>
       <div class="grid">
@@ -121,6 +123,15 @@
       </div>
       <button class="btn big" id="submit" type="submit">บันทึกผลการตรวจ</button>
     </form>
+    </div>
+
+    <!-- งานผิดปกติที่ยังรอแก้ไข (หายไปเมื่อมีการบันทึกแก้ไขแล้ว) -->
+    <aside class="side card">
+      <h3>⚠️ งานผิดปกติรอแก้ไข <span class="badge open" id="openCount">0</span></h3>
+      <div class="hint" style="margin:-6px 0 6px">กดที่รายการเพื่อบันทึกการแก้ไข</div>
+      <div id="openPanel"><div class="empty">กำลังโหลด...</div></div>
+    </aside>
+   </div>
   </section>
 
   <!-- ================= ประวัติ ================= -->
@@ -225,6 +236,12 @@
           <div class="field"><select id="unitFilter"></select></div>
           <div class="tbl-wrap"><table id="unitTbl"></table></div>
         </div>
+        <div class="card">
+          <div class="page-head" style="margin-bottom:8px"><h3 style="margin:0">👷 ผู้มีสิทธิ์บันทึกผลการตรวจ</h3>
+            <button type="button" class="btn sm" id="inspAdd">＋ เพิ่ม</button></div>
+          <div class="hint" id="inspNote" style="margin:0 0 8px"></div>
+          <div class="tbl-wrap"><table id="inspTbl"></table></div>
+        </div>
         <div class="card" style="max-width:520px">
           <h3>🔑 เปลี่ยน PIN ผู้ดูแล</h3>
           <div class="field"><label for="newPin">PIN ใหม่ (อย่างน้อย 4 ตัว)</label><input type="password" id="newPin" autocomplete="new-password"></div>
@@ -269,6 +286,18 @@
     <label class="switch"><input type="checkbox" id="unitActive" checked> ใช้งาน</label>
   </div>
   <div class="df"><button type="button" class="btn gray" data-close="dlgUnit">ยกเลิก</button><button type="button" class="btn" id="unitSave">บันทึก</button></div>
+</dialog>
+
+<!-- เพิ่มผู้มีสิทธิ์บันทึก -->
+<dialog id="dlgInsp">
+  <div class="dh"><h3>เพิ่มผู้มีสิทธิ์บันทึกผล</h3><button type="button" class="xbtn" data-close="dlgInsp" aria-label="ปิด">×</button></div>
+  <div class="db">
+    <div class="field"><label for="inspCode">รหัสพนักงาน <span class="req">*</span></label>
+      <input type="text" id="inspCode" autocapitalize="characters" placeholder="พิมพ์รหัส ระบบค้นชื่อให้">
+      <div id="inspHint" class="lookup"></div></div>
+    <div class="field"><label for="inspName">ชื่อ (แสดงในรายชื่อ)</label><input type="text" id="inspName"></div>
+  </div>
+  <div class="df"><button type="button" class="btn gray" data-close="dlgInsp">ยกเลิก</button><button type="button" class="btn" id="inspSave">บันทึก</button></div>
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
