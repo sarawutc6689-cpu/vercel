@@ -33,6 +33,9 @@ const yearStart = () => today().slice(0, 4) + "-01-01";
 let toastTimer;
 function toast(text, type) {
   const t = $("toast");
+  // dialog แบบ modal อยู่ชั้นบนสุด จึงย้ายข้อความแจ้งเตือนเข้าไปใน dialog ที่เปิดอยู่ เพื่อให้มองเห็น
+  const openDialog = document.querySelector("dialog[open]");
+  (openDialog || document.body).appendChild(t);
   t.textContent = text;
   t.className = type === "err" ? "err" : "";
   t.style.display = "block";
@@ -745,7 +748,11 @@ $("lockBtn").addEventListener("click", () => {
 async function admin(fn, args) {
   const { data, error } = await sb.rpc(fn, { p_pin: S.pin, ...args });
   if (error) {
-    const msg = /invalid_pin/.test(error.message) ? "PIN ไม่ถูกต้องหรือหมดอายุ — เข้าสู่ระบบใหม่" : error.message;
+    let msg = error.message;
+    if (/invalid_pin/.test(msg)) msg = "PIN ไม่ถูกต้องหรือหมดอายุ — เข้าสู่ระบบใหม่";
+    else if (error.code === "PGRST202" || /schema cache|Could not find the function/i.test(msg)) {
+      msg = "ฐานข้อมูลยังไม่ได้อัปเดต — ให้รัน schema.sql เวอร์ชันล่าสุดใน Supabase SQL Editor ก่อน";
+    }
     if (/invalid_pin/.test(error.message)) { S.pin = null; showSettings(); }
     throw new Error(msg);
   }
