@@ -31,8 +31,21 @@ main{flex:1;width:100%;padding:16px clamp(12px,2.2vw,32px) 28px}
 .page-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
 .page-head h2{margin:0;font-size:20px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start}
+/* หน้าตรวจ: ฟอร์มซ้าย + แผงงานค้างขวา */
+.form-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.side{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto}
+.side h3{display:flex;align-items:center;gap:8px}
+.oi{display:grid;grid-template-columns:72px 1fr;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:8px}
+.oi:last-child{border-bottom:0}
+.oi:hover{background:#fff5f5}
+.oi img,.oi .noimg{width:72px;height:72px;border-radius:8px;border:1px solid var(--line);background:#f1f2f5}
+.oi img{object-fit:cover}
+.oi .noimg{display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);text-align:center}
+.oi .jn{font-weight:800;font-size:13.5px;word-break:break-all}
+.oi .m{font-size:12.5px;color:var(--muted)}
 #f .grid{align-items:stretch;grid-template-columns:repeat(4,minmax(0,1fr))}   /* 4 ใบเต็มแถว สูงเท่ากัน */
-@media (max-width:1100px){#f .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1700px){#f .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1100px){.form-layout{grid-template-columns:minmax(0,1fr)}.side{position:static;max-height:none}}
 @media (max-width:640px){#f .grid{grid-template-columns:minmax(0,1fr)}}
 #f .grid .card{display:flex;flex-direction:column}
 #f .grid .card .field:last-child{flex:1;display:flex;flex-direction:column}
