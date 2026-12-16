@@ -9,8 +9,9 @@
 .wrap{width:100%;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:16px clamp(12px,2.5vw,40px)}
 footer{margin-top:auto;padding:28px 0 4px;text-align:center;color:var(--mute);font-size:.9rem}
 .card.sick{background:#ffe8ea;border-color:#f8c4ca}.card.paid{background:#e4f7e7;border-color:#bde5c4}.card.unpaid{background:#fff7d1;border-color:#f1e19a}.card.vacation{background:#e0f7ef;border-color:#b3e6d4}
-.list{padding:4px 18px}.item{display:grid;grid-template-columns:minmax(150px,1fr) minmax(130px,1fr) 2fr auto;gap:4px 16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
-@media(max-width:640px){.item{grid-template-columns:1fr auto}.item>*{grid-column:1}.item button{grid-column:2;grid-row:1/span 3}}
+.list{padding:4px 18px}.item{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.7fr) minmax(0,2fr) 76px;gap:4px 16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.item.head{font-weight:600;color:var(--blue);border-bottom:2px solid var(--line)}
+@media(max-width:640px){.item{grid-template-columns:1fr 1fr}.item.head{display:none}.item>[data-h]::before{content:attr(data-h) ": ";color:var(--mute)}.item button{justify-self:start}}
 header{background:linear-gradient(120deg,var(--blue),var(--sky));color:#fff;border-radius:24px;padding:20px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px}
 h1,h2,p{margin:0}h1{font-size:1.8rem}h2{font-size:1.15rem;margin:28px 0 12px}
 input,select,button{font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 12px;width:100%;min-width:0}
@@ -106,8 +107,11 @@ async function load() {
   $('history').innerHTML = reqs.map(r => {
         const type = bals.find(b => b.type_id === r.type_id)?.name;
     const when = r.start_date === r.end_date ? thai(r.start_date) : `${thai(r.start_date)} – ${thai(r.end_date)}`;
-    return `<div class="item"><span>${when}</span><span><b>${esc(type)}</b> ${amount(+r.days)}</span><span class="mute">${esc(r.reason)}</span><button data-id="${r.id}">ลบ</button></div>`;
-  }).join('') || '<p>ยังไม่มีรายการลา กรอกแบบฟอร์มด้านบนเพื่อบันทึกรายการแรก</p>';
+    return `<div class="item"><span data-h="วันที่">${when}</span><span data-h="ประเภท"><b>${esc(type)}</b></span><span data-h="จำนวน">${amount(+r.days)}</span><span data-h="เหตุผล" class="mute">${esc(r.reason) || '-'}</span><button data-id="${r.id}">ลบ</button></div>`;
+  }).join('');
+  $('history').innerHTML = reqs.length
+    ? '<div class="item head"><span>วันที่</span><span>ประเภท</span><span>จำนวน</span><span>เหตุผล</span><span></span></div>' + $('history').innerHTML
+    : '<p>ยังไม่มีรายการลา กรอกแบบฟอร์มด้านบนเพื่อบันทึกรายการแรก</p>';
 }
 
 $('login').onsubmit = async e => {
