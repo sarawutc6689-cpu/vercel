@@ -86,11 +86,31 @@ async function loadMaster() {
 
 async function loadOpen() {
   const { data, error } = await sb.from("fireext_open_issues")
-    .select("job_no,name_fire_ext,location,remark,inspected_at").order("inspected_at", { ascending: false });
+    .select("job_no,name_fire_ext,location,remark,inspected_at,image_before_url,image_url")
+    .order("inspected_at", { ascending: false });
   if (error) { toast("โหลดงานค้างไม่สำเร็จ: " + error.message, "err"); return; }
   S.open = data || [];
   $("openList").innerHTML = S.open.map((o) =>
     `<option value="${esc(o.job_no)}">${esc(o.name_fire_ext)} · ${esc(o.location)}</option>`).join("");
+  renderOpenPanel();
+}
+
+/* แผงขวาของหน้าตรวจ: งานผิดปกติที่ยังรอแก้ไข (timestamp / เลขที่งาน / รูปก่อน)
+   รายการหายไปเองเมื่อมีงานแก้ไขอ้างอิงถึง (ดู view fireext_open_issues) */
+function renderOpenPanel() {
+  $("openCount").textContent = S.open.length;
+  const box = $("openPanel");
+  if (!S.open.length) { box.innerHTML = '<div class="empty">ไม่มีงานค้าง 🎉</div>'; return; }
+  box.innerHTML = S.open.map((o) => {
+    const url = o.image_before_url || o.image_url;
+    return `<div class="oi" data-job="${esc(o.job_no)}">
+      ${url ? `<img src="${esc(imgSrc(url, 200))}" loading="lazy" referrerpolicy="no-referrer" alt="รูปก่อน">`
+            : '<div class="noimg">ไม่มีรูปก่อน</div>'}
+      <div><div class="m">🕒 ${fmtDT(o.inspected_at)}</div>
+        <div class="jn">${esc(o.job_no)}</div>
+        <div class="m">${esc(o.name_fire_ext)}</div></div></div>`;
+  }).join("");
+  box.querySelectorAll(".oi").forEach((el) => el.addEventListener("click", () => startFollowup(el.dataset.job)));
 }
 
 async function loadRefs() {
@@ -179,9 +199,14 @@ async function lookupEmp() {
     return;
   }
   if (data && data.found) {
-    S.emp = { code, name: data.name, dept: data.department };
-    $("empResult").innerHTML = `<span class="ok">✓ ${esc(data.name)}</span>` +
-      (data.department ? ` <span class="muted">· ${esc(data.department)}</span>` : "");
+    S.emp = { code, name: data.name, dept: data.department, allowed: data.allowed !== false };
+    if (S.emp.allowed) {
+      $("empResult").innerHTML = `<span class="ok">✓ ${esc(data.name)}</span>` +
+        (data.department ? ` <span class="muted">· ${esc(data.department)}</span>` : "");
+    } else {
+      $("empResult").innerHTML = `<span class="bad">✗ ${esc(data.name)} — ไม่มีสิทธิ์บันทึกผลการตรวจ ` +
+        "(ให้ผู้ดูแลเพิ่มรหัสนี้ในหน้า ตั้งค่า)</span>";
+    }
   } else {
     $("empResult").innerHTML = '<span class="bad">ไม่พบรหัสพนักงานนี้</span>';
   }
@@ -338,8 +363,10 @@ $("f").addEventListener("submit", async (e) => {
     const empCode = $("empCode").value.trim();
     if (!empCode) throw new Error("กรุณากรอกรหัสพนักงาน");
     let inspector;
-    if (S.emp) inspector = S.emp.name;
-    else if (S.empManual && $("empName").value.trim()) inspector = $("empName").value.trim();
+    if (S.emp) {
+      if (!S.emp.allowed) throw new Error("รหัสพนักงานนี้ไม่มีสิทธิ์บันทึกผลการตรวจ — กรุณาติดต่อผู้ดูแลระบบ");
+      inspector = S.emp.name;
+    } else if (S.empManual && $("empName").value.trim()) inspector = $("empName").value.trim();
     else throw new Error("ไม่พบพนักงานตามรหัสที่กรอก — กรุณาตรวจสอบรหัสพนักงาน");
 
     // งานเดิม
@@ -695,7 +722,7 @@ function showSettings() {
   $("setGate").classList.toggle("hidden", on);
   $("setPanel").classList.toggle("hidden", !on);
   $("lockBtn").classList.toggle("hidden", !on);
-  if (on) { renderLocTable(); renderUnitTable(); }
+  if (on) { renderLocTable(); renderUnitTable(); refreshInspectors(); }
 }
 
 $("pinBtn").addEventListener("click", async () => {
@@ -803,6 +830,64 @@ $("unitSave").addEventListener("click", async () => {
       p_location_id: $("unitLoc").value || null, p_active: $("unitActive").checked });
     $("dlgUnit").close(); toast("บันทึกแล้ว"); await loadMaster(); showSettings();
   } catch (e) { toast(/duplicate|unique/i.test(e.message) ? "มีรหัสถังนี้อยู่แล้ว" : e.message, "err"); }
+});
+
+/* --- ผู้มีสิทธิ์บันทึกผล (จำกัดด้วยรหัสพนักงาน) --- */
+async function refreshInspectors() {
+  try {
+    S.insp = (await admin("fireext_admin_list_inspectors", {})) || [];
+    renderInspTable();
+  } catch (e) { toast("โหลดรายชื่อผู้มีสิทธิ์ไม่สำเร็จ: " + e.message, "err"); }
+}
+
+function renderInspTable() {
+  const list = S.insp || [];
+  $("inspNote").textContent = list.length
+    ? `จำกัดสิทธิ์: เฉพาะ ${list.length} รหัสด้านล่างเท่านั้นที่บันทึกผลตรวจได้`
+    : "ยังไม่มีรายชื่อ = ไม่จำกัดสิทธิ์ (ทุกคนที่มีรหัสพนักงานบันทึกได้) · เพิ่มรหัสเพื่อเริ่มจำกัดสิทธิ์";
+  $("inspTbl").innerHTML = `<thead><tr><th>รหัสพนักงาน</th><th>ชื่อ</th><th></th></tr></thead><tbody>` +
+    (list.map((i) => `<tr><td>${esc(i.employee_code)}</td><td>${esc(i.name || "")}</td>
+      <td><button class="btn danger sm" data-code="${esc(i.employee_code)}">ลบ</button></td></tr>`).join("") ||
+      '<tr><td colspan="3" class="c muted">ไม่มีรายชื่อ</td></tr>') + "</tbody>";
+  $("inspTbl").querySelectorAll("button").forEach((b) => b.addEventListener("click", async () => {
+    const msg = list.length === 1
+      ? `ลบรหัส ${b.dataset.code}?\nนี่คือรายชื่อสุดท้าย — หากลบแล้วจะไม่จำกัดสิทธิ์ (ทุกคนบันทึกได้)`
+      : `ลบรหัส ${b.dataset.code} ออกจากผู้มีสิทธิ์บันทึก?`;
+    if (!confirm(msg)) return;
+    try { await admin("fireext_admin_delete_inspector", { p_code: b.dataset.code }); toast("ลบแล้ว"); refreshInspectors(); }
+    catch (e) { toast(e.message, "err"); }
+  }));
+}
+
+let inspTimer, inspSeq = 0, inspAuto = "";
+$("inspAdd").addEventListener("click", () => {
+  $("inspCode").value = ""; $("inspName").value = ""; $("inspHint").innerHTML = ""; inspAuto = "";
+  openDlg("dlgInsp");
+  $("inspCode").focus();
+});
+$("inspCode").addEventListener("input", () => {
+  clearTimeout(inspTimer);
+  inspTimer = setTimeout(async () => {
+    const code = $("inspCode").value.trim();
+    if (!code) { $("inspHint").innerHTML = ""; return; }
+    const my = ++inspSeq;
+    const { data, error } = await sb.rpc("fireext_find_employee", { p_code: code });
+    if (my !== inspSeq) return;
+    if (error) { $("inspHint").innerHTML = `<span class="bad">ค้นหาพนักงานไม่ได้: ${esc(error.message)}</span>`; return; }
+    if (data && data.found) {
+      $("inspHint").innerHTML = `<span class="ok">✓ ${esc(data.name)}</span>` +
+        (data.department ? ` <span class="muted">· ${esc(data.department)}</span>` : "");
+      if (!$("inspName").value || $("inspName").value === inspAuto) { $("inspName").value = data.name; inspAuto = data.name; }
+    } else {
+      $("inspHint").innerHTML = '<span class="bad">ไม่พบรหัสนี้ในตาราง employees</span>';
+    }
+  }, 500);
+});
+$("inspSave").addEventListener("click", async () => {
+  try {
+    await admin("fireext_admin_save_inspector", { p_code: $("inspCode").value, p_name: $("inspName").value });
+    $("dlgInsp").close(); toast("บันทึกแล้ว"); refreshInspectors();
+  } catch (e) { toast(e.message, "err"); }
 });
 
 /* --- เปลี่ยน PIN --- */
