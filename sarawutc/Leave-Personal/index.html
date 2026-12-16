@@ -24,7 +24,7 @@ form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1f
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #msg{min-height:1.6em;margin-top:10px;font-weight:600}[hidden]{display:none!important}
 </style></head><body><div class="wrap">
-<header><div><h1>สมุดวันลา</h1><p id="who"></p></div><button id="out" hidden>ออกจากระบบ</button></header>
+<header><div><h1>สมุดวันลา</h1><p id="who"></p></div><div class="actions" style="margin:0"><button id="gear" hidden>ตั้งค่าวันลา</button><button id="out" hidden>ออกจากระบบ</button></div></header>
 <p id="msg" role="status"></p>
 <form id="login" class="card" hidden>
   <label>อีเมล<input name="email" type="email" required></label>
@@ -44,7 +44,15 @@ form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1f
     <button class="main">ส่งใบลา</button>
   </form>
   <h2>ประวัติการลา</h2><div id="history" class="grid"></div>
-</main></div>
+</main>
+<section id="settings" hidden>
+  <h2>ประเภทและสิทธิ์วันลาต่อปี</h2><div id="types" class="grid"></div>
+  <h2>เพิ่มประเภทการลา</h2>
+  <form id="addType" class="card"><label>ชื่อ<input name="name" maxlength="50" required></label><label>จำนวนวัน<input name="quota" type="number" min="0" step="0.5" required></label><button class="main">เพิ่มประเภท</button></form>
+  <h2>วันหยุด</h2>
+  <form id="addHoliday" class="card"><label>วันที่<input name="day" type="date" required></label><label>ชื่อวันหยุด<input name="name" maxlength="100" required></label><button class="main">เพิ่มวันหยุด</button></form>
+  <div id="holidays" class="grid" style="margin-top:14px"></div>
+</section></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
@@ -52,14 +60,19 @@ const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const say = t => $('msg').textContent = t;
-const amount = n => { const d = Math.floor(n), h = Math.round((n - d) * 8); return [d || !h ? d + ' วัน' : '', h ? h + ' ชม.' : ''].join(' ').trim(); };
+const amount = n => { if (n < 0) return 'เกิน ' + amount(-n); const d = Math.floor(n), h = Math.round((n - d) * 8); return [d || !h ? d + ' วัน' : '', h ? h + ' ชม.' : ''].join(' ').trim(); };
 const thai = d => new Date(d + 'T00:00:00').toLocaleDateString('th-TH', {day:'numeric', month:'short', year:'numeric'});
 const label = {pending:'รออนุมัติ', approved:'อนุมัติ', rejected:'ไม่อนุมัติ'};
+
+let settingsOpen = false;
 
 async function load() {
   const {data:{session}} = await db.auth.getSession();
   $('login').hidden = !!session;
-  $('app').hidden = $('out').hidden = !session;
+  $('out').hidden = !session;
+  $('app').hidden = !session || settingsOpen;
+  $('settings').hidden = !session || !settingsOpen;
+  $('gear').hidden = true;
   if (!session) return;
   const me = session.user.id;
   const res = await Promise.all([
@@ -72,6 +85,9 @@ async function load() {
   const [people, bals, reqs] = res.map(r => r.data);
   const mine = people.find(p => p.id === me);
   const admin = mine.role === 'admin';
+  $('gear').hidden = !admin;
+  $('gear').textContent = settingsOpen ? 'กลับหน้าหลัก' : 'ตั้งค่าวันลา';
+  if (settingsOpen) loadSettings();
   $('who').textContent = mine.full_name + (admin ? ' (ผู้อนุมัติ)' : '');
   $('balances').innerHTML = bals.map(b => {
     const squares = Array.from({length: Math.ceil(b.quota)}, (_, i) =>
@@ -121,6 +137,49 @@ $('history').onclick = async e => {
   say(error ? 'ทำรายการไม่สำเร็จ: ' + error.message : 'บันทึกแล้ว');
   load();
 };
-$('out').onclick = async () => { await db.auth.signOut(); say(''); load(); };
+async function loadSettings() {
+  const [types, days] = await Promise.all([
+    db.from('leave_types').select('*').order('id'),
+    db.from('holidays').select('*').order('day')
+  ]);
+  if (types.error || days.error) return say('โหลดการตั้งค่าไม่สำเร็จ');
+  $('types').innerHTML = types.data.map(t => `<form class="card" style="grid-template-columns:1fr" data-id="${t.id}">
+    <label>ชื่อ<input name="name" value="${esc(t.name)}" maxlength="50" required></label>
+    <label>จำนวนวัน<input name="quota" type="number" min="0" step="0.5" value="${t.quota}" required></label>
+    <button class="main">บันทึก</button><button type="button" data-del="${t.id}">ลบ</button></form>`).join('');
+  $('holidays').innerHTML = days.data.map(h => `<div class="card"><b>${thai(h.day)}</b><p>${esc(h.name)}</p><div class="actions"><button data-day="${h.day}">ลบ</button></div></div>`).join('') || '<p class="card">ยังไม่มีวันหยุด</p>';
+}
+async function save(query) {
+  const {data, error} = await query.select();
+  if (error?.code === '23503') say('ลบไม่ได้ เพราะมีใบลาใช้ประเภทนี้อยู่');
+  else if (error?.code === '23505') say('มีรายการนี้อยู่แล้ว');
+  else if (error || !data.length) say('บันทึกไม่สำเร็จ: ' + (error?.message ?? 'ไม่มีสิทธิ์แก้ไข'));
+  else say('บันทึกแล้ว');
+  if (!error) await load();
+  return !error;
+}
+for (const [id, table] of [['addType','leave_types'], ['addHoliday','holidays']]) {
+  $(id).onsubmit = async e => {
+    e.preventDefault();
+    const form = e.target;
+    if (await save(db.from(table).insert(Object.fromEntries(new FormData(form))))) form.reset();
+  };
+}
+$('types').onsubmit = e => {
+  e.preventDefault();
+  save(db.from('leave_types').update(Object.fromEntries(new FormData(e.target))).eq('id', e.target.dataset.id));
+};
+$('types').onclick = e => {
+  const id = e.target.dataset.del;
+  if (!id) return;
+  if (e.target.textContent === 'ลบ') return e.target.textContent = 'กดอีกครั้งเพื่อลบ';
+  save(db.from('leave_types').delete().eq('id', id));
+};
+$('holidays').onclick = e => {
+  const day = e.target.dataset.day;
+  if (day) save(db.from('holidays').delete().eq('day', day));
+};
+$('gear').onclick = () => { settingsOpen = !settingsOpen; say(''); load(); };
+$('out').onclick = async () => { settingsOpen = false; await db.auth.signOut(); say(''); load(); };
 load();
 </script></body></html>
