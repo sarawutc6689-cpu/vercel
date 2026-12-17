@@ -11,6 +11,13 @@ footer{margin-top:auto;padding:28px 0 4px;text-align:center;color:var(--mute);fo
 .sick{--tone:#ffe3e6;--edge:#f5b5bd}.paid{--tone:#e1f6e4;--edge:#aedcb5}.unpaid{--tone:#fff5c7;--edge:#eeda7e}.vacation{--tone:#dff1ff;--edge:#a9d6fb}
 .card:is(.sick,.paid,.unpaid,.vacation),.tag{background:var(--tone,#fff);border:1px solid var(--edge,var(--line))}
 .check{display:flex;gap:8px;align-items:center}.check input{width:18px;height:18px}
+.calbar{display:flex;align-items:center;gap:10px;margin:16px 0}.calbar h2{margin:0;min-width:180px;text-align:center}
+.scroll{overflow-x:auto}#calGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));min-width:640px;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+#calGrid>div{background:#fff;padding:6px;min-height:104px;cursor:pointer}#calGrid>.dow{min-height:0;text-align:center;font-weight:600;color:var(--blue);cursor:default}
+#calGrid>.out{background:var(--soft);color:var(--mute)}#calGrid>.now>b{background:var(--blue);color:#fff;border-radius:99px;padding:1px 8px}
+.ev{display:block;width:100%;margin-top:4px;padding:2px 6px;border-radius:6px;font-size:.8rem;text-align:left;overflow-wrap:anywhere;background:var(--tone,var(--soft));border:1px solid var(--edge,var(--line))}
+.hol{display:block;font-size:.75rem;color:#c02638}
+dialog{width:min(420px,94vw);color:var(--ink)}dialog::backdrop{background:#0b2a5b66}dialog form{grid-template-columns:1fr}dialog h2{margin:0 0 10px}
 .tag{display:inline-block;border-radius:99px;padding:2px 12px;font-weight:600}
 .list{padding:4px 18px}.item{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.7fr) minmax(0,2fr) 76px;gap:4px 16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
 .item.head{font-weight:600;color:var(--blue);border-bottom:2px solid var(--line)}
@@ -31,7 +38,7 @@ form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1f
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #msg{min-height:1.6em;margin-top:10px;font-weight:600}[hidden]{display:none!important}
 </style></head><body><div class="wrap">
-<header><div><h1>สมุดวันลา</h1><p id="who"></p></div><div class="actions" style="margin:0"><button id="people" hidden>ผู้ใช้งาน</button><button id="gear" hidden>ตั้งค่าวันลา</button><button id="out" hidden>ออกจากระบบ</button></div></header>
+<header><div><h1>สมุดวันลา</h1><p id="who"></p></div><div class="actions" style="margin:0"><button id="calBtn" hidden>ปฏิทิน</button><button id="people" hidden>ผู้ใช้งาน</button><button id="gear" hidden>ตั้งค่าวันลา</button><button id="out" hidden>ออกจากระบบ</button></div></header>
 <p id="msg" role="status"></p>
 <form id="login" class="card" hidden>
   <label>อีเมล<input name="email" type="email" required></label>
@@ -64,6 +71,23 @@ form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1f
   <h2>ผู้ใช้งานและสิทธิ์</h2><div id="userList" class="grid"></div>
   <p class="mute">เพิ่มบัญชีใหม่ที่ Supabase > Authentication > Users แล้วกลับมากำหนดสิทธิ์ที่หน้านี้</p>
 </section>
+<section id="cal" hidden>
+  <div class="calbar"><button id="prev" aria-label="เดือนก่อน">‹</button><h2 id="month"></h2><button id="next" aria-label="เดือนถัดไป">›</button><button id="today">วันนี้</button></div>
+  <div class="scroll"><div id="calGrid"></div></div>
+  <p class="mute">กดที่วันเพื่อเพิ่มการลา กดรายการของคุณเพื่อแก้ไขหรือลบ</p>
+</section>
+<dialog id="box" class="card">
+  <h2 id="boxTitle"></h2>
+  <form id="calForm">
+    <label>ประเภท<select name="type_id" required></select></label>
+    <label>วันแรก<input name="start_date" type="date" required></label>
+    <label>วันสุดท้าย<input name="end_date" type="date" required></label>
+    <label>ระยะเวลา<select name="hours"></select></label>
+    <label>เหตุผล<input name="reason" maxlength="200"></label>
+    <p id="calMsg" role="alert"></p>
+    <button class="main">บันทึก</button><button type="button" id="del">ลบ</button><button type="button" id="close">ปิด</button>
+  </form>
+</dialog>
 <footer>สรุปวันลาประจำปี | ใช้ส่วนตัว | พัฒนาโดย Sarawut.C</footer></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -76,13 +100,16 @@ const tone = name => ({'ลาป่วย':'sick', 'ลากิจจ่าย
 const amount = n => { if (n < 0) return 'เกิน ' + amount(-n); const d = Math.floor(n), h = Math.round((n - d) * 8); return [d || !h ? d + ' วัน' : '', h ? h + ' ชม.' : ''].join(' ').trim(); };
 const thai = d => new Date(d + 'T00:00:00').toLocaleDateString('th-TH', {day:'numeric', month:'short', year:'numeric'});
 
-let settingsOpen = false, usersOpen = false;
+let settingsOpen = false, usersOpen = false, calOpen = false;
 
 async function load() {
   const {data:{session}} = await db.auth.getSession();
   $('login').hidden = !!session;
   $('out').hidden = !session;
-  $('app').hidden = !session || settingsOpen || usersOpen;
+  $('app').hidden = !session || settingsOpen || usersOpen || calOpen;
+  $('cal').hidden = !session || !calOpen;
+  $('calBtn').hidden = !session;
+  $('calBtn').textContent = calOpen ? 'กลับหน้าหลัก' : 'ปฏิทิน';
   $('users').hidden = !session || !usersOpen;
   $('people').hidden = true;
   $('settings').hidden = !session || !settingsOpen;
@@ -106,6 +133,7 @@ async function load() {
   $('people').textContent = usersOpen ? 'กลับหน้าหลัก' : 'ผู้ใช้งาน';
   if (settingsOpen) loadSettings();
   if (usersOpen) loadUsers(me);
+  if (calOpen) loadCalendar();
   $('who').textContent = mine.full_name + '';
   $('balances').innerHTML = bals.map(b => {
     return `<div class="card ${tone(b.name)}">${esc(b.name)}<span class="big">${amount(b.quota - b.used - b.pending)}</span><small>สิทธิ์ที่ได้ ${b.quota} วัน</small></div>`;
@@ -221,8 +249,89 @@ $('userList').onsubmit = async e => {
   say(error ? 'บันทึกไม่สำเร็จ: ' + error.message : 'บันทึกแล้ว');
   if (!error) load();
 };
-$('people').onclick = () => { usersOpen = !usersOpen; settingsOpen = false; say(''); load(); };
-$('gear').onclick = () => { usersOpen = false; settingsOpen = !settingsOpen; say(''); load(); };
-$('out').onclick = async () => { settingsOpen = usersOpen = false; await db.auth.signOut(); say(''); load(); };
+let shown = new Date(new Date().getFullYear(), new Date().getMonth(), 1), events = [], editing = null;
+const iso = d => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+
+async function loadCalendar() {
+  const y = shown.getFullYear(), m = shown.getMonth();
+  const first = new Date(y, m, 1 - new Date(y, m, 1).getDay());
+  const cells = Math.ceil((new Date(y, m, 1).getDay() + new Date(y, m + 1, 0).getDate()) / 7) * 7;
+  const days = Array.from({length: cells}, (_, i) => new Date(first.getFullYear(), first.getMonth(), first.getDate() + i));
+  const [ev, hol] = await Promise.all([
+    db.rpc('calendar_leaves', {from_day: iso(days[0]), to_day: iso(days[cells - 1])}),
+    db.from('holidays').select('*')
+  ]);
+  if (ev.error || hol.error) return say('โหลดปฏิทินไม่สำเร็จ: ' + (ev.error || hol.error).message);
+  if (y !== shown.getFullYear() || m !== shown.getMonth()) return;
+  events = ev.data;
+  $('month').textContent = shown.toLocaleDateString('th-TH', {month:'long', year:'numeric'});
+  $('calGrid').innerHTML = ['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'].map(d => `<div class="dow">${d}</div>`).join('') + days.map(d => {
+    const day = iso(d), h = hol.data.find(x => x.day === day);
+    const items = d.getDay() === 0 || h ? [] : events.filter(e => e.start_date <= day && e.end_date >= day);
+    return `<div data-day="${day}" class="${d.getMonth() !== m ? 'out' : ''} ${day === iso(new Date()) ? 'now' : ''}"><b>${d.getDate()}</b>${h ? `<span class="hol">${esc(h.name)}</span>` : ''}${items.map(e =>
+      `<button class="ev ${tone(e.type_name)}" data-id="${e.id}">${esc(e.username)} : ${esc(e.type_name)}${e.hours ? ` (${e.hours} ชม.)` : ''}</button>`).join('')}</div>`;
+  }).join('');
+}
+
+function openBox(day, item) {
+  const f = $('calForm').elements;
+  editing = item?.id ?? null;
+  $('boxTitle').textContent = item ? 'แก้ไขการลา' : 'เพิ่มการลา';
+  f.type_id.innerHTML = $('leave').type_id.innerHTML;
+  f.hours.innerHTML = $('leave').hours.innerHTML;
+  if (item?.hours && ![...f.hours.options].some(o => +o.value === item.hours)) f.hours.add(new Option(item.hours + ' ชั่วโมง', item.hours));
+  if (item) f.type_id.value = item.type_id;
+  f.start_date.value = item?.start_date ?? day;
+  f.end_date.value = item?.end_date ?? day;
+  f.hours.value = item?.hours ?? '';
+  f.reason.value = item?.reason ?? '';
+  $('del').hidden = !item;
+  $('del').textContent = 'ลบ';
+  $('calMsg').textContent = '';
+  $('box').showModal();
+}
+$('calGrid').onclick = e => {
+  const id = e.target.closest('.ev')?.dataset.id;
+  if (id) {
+    const item = events.find(x => x.id == id);
+    if (item.mine) openBox(null, item);
+    else say('แก้ไขได้เฉพาะรายการของคุณ');
+    return;
+  }
+  const cell = e.target.closest('[data-day]');
+  if (cell) openBox(cell.dataset.day);
+};
+async function finish(query, done) {
+  const {error} = await query;
+  if (error) return $('calMsg').textContent = 'ไม่สำเร็จ: ' + error.message;
+  $('box').close();
+  say(done);
+  load();
+}
+$('calForm').onsubmit = async e => {
+  e.preventDefault();
+  const row = Object.fromEntries(new FormData(e.target));
+  row.hours = row.hours || null;
+  const button = e.target.querySelector('.main');
+  button.disabled = true;
+  await finish(editing
+    ? db.rpc('edit_leave', {old_id: editing, new_type: row.type_id, new_start: row.start_date, new_end: row.end_date, new_hours: row.hours, new_reason: row.reason})
+    : db.from('leave_requests').insert(row), 'บันทึกแล้ว');
+  button.disabled = false;
+};
+$('del').onclick = () => {
+  if ($('del').textContent === 'ลบ') return $('del').textContent = 'กดอีกครั้งเพื่อลบ';
+  finish(db.from('leave_requests').delete().eq('id', editing), 'ลบแล้ว');
+};
+$('close').onclick = () => $('box').close();
+const move = n => { shown = new Date(shown.getFullYear(), shown.getMonth() + n, 1); loadCalendar(); };
+$('prev').onclick = () => move(-1);
+$('next').onclick = () => move(1);
+$('today').onclick = () => { shown = new Date(new Date().getFullYear(), new Date().getMonth(), 1); loadCalendar(); };
+$('calBtn').onclick = () => { calOpen = !calOpen; settingsOpen = usersOpen = false; say(''); load(); };
+
+$('people').onclick = () => { calOpen = false; usersOpen = !usersOpen; settingsOpen = false; say(''); load(); };
+$('gear').onclick = () => { calOpen = usersOpen = false; settingsOpen = !settingsOpen; say(''); load(); };
+$('out').onclick = async () => { settingsOpen = usersOpen = calOpen = false; await db.auth.signOut(); say(''); load(); };
 load();
 </script></body></html>
