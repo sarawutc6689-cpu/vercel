@@ -194,7 +194,7 @@ async function loadHolidays() {
   if (error) return say('โหลดวันหยุดไม่สำเร็จ: ' + error.message);
   const list = data.filter(h => !m || +h.day.slice(5, 7) === m);
   $('hTitle').textContent = `${m ? 'วันหยุดประจำเดือน' : 'วันหยุดประจำปี'} (${list.length} วัน)`;
-  $('holidays').innerHTML = list.map(h => `<div class="card"><b>${thai(h.day)}</b><p>${esc(h.name)}</p><div class="actions"><button data-day="${h.day}">ลบ</button></div></div>`).join('') || '<p class="card">ยังไม่มีวันหยุด</p>';
+  $('holidays').innerHTML = list.map(h => `<div class="card sick"><b>${thai(h.day)}</b><p>${esc(h.name)}</p><div class="actions"><button data-day="${h.day}">ลบ</button></div></div>`).join('') || '<p class="card">ยังไม่มีวันหยุด</p>';
   $('pick').hidden = !m;
   if (!m) return;
   const blanks = '<span></span>'.repeat(new Date(y, m - 1, 1).getDay());
@@ -304,7 +304,7 @@ async function loadCalendar() {
   $('calGrid').innerHTML = ['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'].map((d, i) => `<div class="dow ${i ? '' : 'sun'}">${d}</div>`).join('') + days.map(d => {
     const day = iso(d), h = hol.data.find(x => x.day === day);
     const items = d.getDay() === 0 || h ? [] : events.filter(e => e.start_date <= day && e.end_date >= day);
-    return `<div data-day="${day}" class="${d.getMonth() !== m ? 'out' : ''} ${d.getDay() === 0 ? 'sun' : ''} ${day === iso(new Date()) ? 'now' : ''}"><b>${d.getDate()}</b>${h ? `<span class="hol">${esc(h.name)}</span>` : ''}${items.map(e =>
+    return `<div data-day="${day}" class="${d.getMonth() !== m ? 'out' : ''} ${d.getDay() === 0 || h ? 'sun' : ''} ${day === iso(new Date()) ? 'now' : ''}"><b>${d.getDate()}</b>${h ? `<span class="hol">${esc(h.name)}</span>` : ''}${items.map(e =>
       `<button class="ev ${tone(e.type_name)}" data-id="${e.id}">${esc(e.username)} : ${esc(e.type_name)}${e.hours ? ` (${e.hours} ชม.)` : ''}</button>`).join('')}</div>`;
   }).join('');
 }
