@@ -10,6 +10,7 @@
 footer{margin-top:auto;padding:28px 0 4px;text-align:center;color:var(--mute);font-size:.9rem}
 .sick{--tone:#ffe3e6;--edge:#f5b5bd}.paid{--tone:#e1f6e4;--edge:#aedcb5}.unpaid{--tone:#fff5c7;--edge:#eeda7e}.vacation{--tone:#dff1ff;--edge:#a9d6fb}
 .card:is(.sick,.paid,.unpaid,.vacation),.tag{background:var(--tone,#fff);border:1px solid var(--edge,var(--line))}
+.check{display:flex;gap:8px;align-items:center}.check input{width:18px;height:18px}
 .tag{display:inline-block;border-radius:99px;padding:2px 12px;font-weight:600}
 .list{padding:4px 18px}.item{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.7fr) minmax(0,2fr) 76px;gap:4px 16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
 .item.head{font-weight:600;color:var(--blue);border-bottom:2px solid var(--line)}
@@ -31,7 +32,7 @@ form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1f
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #msg{min-height:1.6em;margin-top:10px;font-weight:600}[hidden]{display:none!important}
 </style></head><body><div class="wrap">
-<header><div><h1>สมุดวันลา</h1><p id="who"></p></div><div class="actions" style="margin:0"><button id="gear" hidden>ตั้งค่าวันลา</button><button id="out" hidden>ออกจากระบบ</button></div></header>
+<header><div><h1>สมุดวันลา</h1><p id="who"></p></div><div class="actions" style="margin:0"><button id="people" hidden>ผู้ใช้งาน</button><button id="gear" hidden>ตั้งค่าวันลา</button><button id="out" hidden>ออกจากระบบ</button></div></header>
 <p id="msg" role="status"></p>
 <form id="login" class="card" hidden>
   <label>อีเมล<input name="email" type="email" required></label>
@@ -60,6 +61,10 @@ form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1f
   <form id="addHoliday" class="card"><label>วันที่<input name="day" type="date" required></label><label>ชื่อวันหยุด<input name="name" maxlength="100" required></label><button class="main">เพิ่มวันหยุด</button></form>
   <div id="holidays" class="grid" style="margin-top:14px"></div>
 </section>
+<section id="users" hidden>
+  <h2>ผู้ใช้งานและสิทธิ์</h2><div id="userList" class="grid"></div>
+  <p class="mute">เพิ่มบัญชีใหม่ที่ Supabase > Authentication > Users แล้วกลับมากำหนดสิทธิ์ที่หน้านี้</p>
+</section>
 <footer>สรุปวันลาประจำปี | ใช้ส่วนตัว | พัฒนาโดย Sarawut.C</footer></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -72,13 +77,15 @@ const tone = name => ({'ลาป่วย':'sick', 'ลากิจจ่าย
 const amount = n => { if (n < 0) return 'เกิน ' + amount(-n); const d = Math.floor(n), h = Math.round((n - d) * 8); return [d || !h ? d + ' วัน' : '', h ? h + ' ชม.' : ''].join(' ').trim(); };
 const thai = d => new Date(d + 'T00:00:00').toLocaleDateString('th-TH', {day:'numeric', month:'short', year:'numeric'});
 
-let settingsOpen = false;
+let settingsOpen = false, usersOpen = false;
 
 async function load() {
   const {data:{session}} = await db.auth.getSession();
   $('login').hidden = !!session;
   $('out').hidden = !session;
-  $('app').hidden = !session || settingsOpen;
+  $('app').hidden = !session || settingsOpen || usersOpen;
+  $('users').hidden = !session || !usersOpen;
+  $('people').hidden = true;
   $('settings').hidden = !session || !settingsOpen;
   $('gear').hidden = true;
   if (!session) return;
@@ -86,16 +93,20 @@ async function load() {
   const res = await Promise.all([
     db.from('profiles').select('*'),
     db.from('leave_balances').select('*').eq('user_id', me).order('type_id'),
-    db.from('leave_requests').select('*').eq('user_id', me).order('start_date', {ascending:false})
+    db.from('leave_requests').select('*').eq('user_id', me).order('start_date', {ascending:false}),
+    db.from('leave_types').select('*')
   ]);
   const failed = res.find(r => r.error);
   if (failed) return say('โหลดข้อมูลไม่สำเร็จ: ' + failed.error.message);
-  const [people, bals, reqs] = res.map(r => r.data);
+  const [people, bals, reqs, allTypes] = res.map(r => r.data);
   const mine = people.find(p => p.id === me);
   const admin = mine.role === 'admin';
   $('gear').hidden = !admin;
   $('gear').textContent = settingsOpen ? 'กลับหน้าหลัก' : 'ตั้งค่าวันลา';
+  $('people').hidden = !admin;
+  $('people').textContent = usersOpen ? 'กลับหน้าหลัก' : 'ผู้ใช้งาน';
   if (settingsOpen) loadSettings();
+  if (usersOpen) loadUsers(me);
   $('who').textContent = mine.full_name + '';
   $('balances').innerHTML = bals.map(b => {
     const squares = Array.from({length: Math.ceil(b.quota)}, (_, i) =>
@@ -107,7 +118,7 @@ async function load() {
   select.innerHTML = bals.map(b => `<option value="${b.type_id}">${esc(b.name)}</option>`).join('');
   if (chosen) select.value = chosen;
   $('history').innerHTML = reqs.map(r => {
-        const type = bals.find(b => b.type_id === r.type_id)?.name;
+        const type = allTypes.find(t => t.id === r.type_id)?.name;
     const when = r.start_date === r.end_date ? thai(r.start_date) : `${thai(r.start_date)} – ${thai(r.end_date)}`;
     return `<div class="item"><span data-h="วันที่">${when}</span><span data-h="ประเภท"><span class="tag ${tone(type)}">${esc(type)}</span></span><span data-h="จำนวน">${amount(+r.days)}</span><span data-h="เหตุผล" class="mute">${esc(r.reason) || '-'}</span><button data-id="${r.id}">ลบ</button></div>`;
   }).join('');
@@ -183,7 +194,39 @@ $('history').onclick = async e => {
   say(error ? 'ลบไม่สำเร็จ: ' + error.message : 'ลบแล้ว');
   load();
 };
-$('gear').onclick = () => { settingsOpen = !settingsOpen; say(''); load(); };
-$('out').onclick = async () => { settingsOpen = false; await db.auth.signOut(); say(''); load(); };
+async function loadUsers(me) {
+  const res = await Promise.all([
+    db.from('profiles').select('*').order('full_name'),
+    db.from('leave_types').select('*').order('id'),
+    db.from('user_types').select('*')
+  ]);
+  if (res.some(r => r.error)) return say('โหลดผู้ใช้ไม่สำเร็จ');
+  const [users, types, rights] = res.map(r => r.data);
+  const box = (attrs, on, text) => `<label class="check"><input type="checkbox" ${attrs} ${on ? 'checked' : ''}> ${text}</label>`;
+  $('userList').innerHTML = users.map(u => `<form class="card" style="grid-template-columns:1fr" data-id="${u.id}">
+    <label>ชื่อ<input name="full_name" value="${esc(u.full_name)}" maxlength="100" required></label>
+    <b>ประเภทวันลาที่ได้รับ</b>
+    ${types.map(t => box(`name="type" value="${t.id}"`, rights.some(x => x.user_id === u.id && x.type_id === t.id), `<span class="tag ${tone(t.name)}">${esc(t.name)}</span>`)).join('')}
+    <b>สิทธิ์ระบบ</b>
+    ${box(`name="admin" ${u.id === me ? 'disabled' : ''}`, u.role === 'admin', 'ตั้งค่าวันลาและจัดการผู้ใช้')}
+    <button class="main">บันทึก</button></form>`).join('');
+}
+$('userList').onsubmit = async e => {
+  e.preventDefault();
+  const form = e.target, id = form.dataset.id;
+  const change = {full_name: form.elements.full_name.value};
+  if (!form.elements.admin.disabled) change.role = form.elements.admin.checked ? 'admin' : 'employee';
+  const boxes = [...form.querySelectorAll('[name=type]')];
+  const add = boxes.filter(b => b.checked).map(b => ({user_id: id, type_id: +b.value}));
+  const remove = boxes.filter(b => !b.checked).map(b => +b.value);
+  let {error} = await db.from('profiles').update(change).eq('id', id);
+  if (!error && add.length) ({error} = await db.from('user_types').upsert(add, {ignoreDuplicates: true}));
+  if (!error && remove.length) ({error} = await db.from('user_types').delete().eq('user_id', id).in('type_id', remove));
+  say(error ? 'บันทึกไม่สำเร็จ: ' + error.message : 'บันทึกแล้ว');
+  if (!error) load();
+};
+$('people').onclick = () => { usersOpen = !usersOpen; settingsOpen = false; say(''); load(); };
+$('gear').onclick = () => { usersOpen = false; settingsOpen = !settingsOpen; say(''); load(); };
+$('out').onclick = async () => { settingsOpen = usersOpen = false; await db.auth.signOut(); say(''); load(); };
 load();
 </script></body></html>
