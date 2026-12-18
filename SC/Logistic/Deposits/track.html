@@ -85,7 +85,10 @@ const STAGES = [
   ['out_customer', 'รอลูกค้ารับของ'],
   ['done',         'จบงานแล้ว'],
 ];
-const LABEL = Object.fromEntries(STAGES), IDX = Object.fromEntries(STAGES.map((s, i) => [s[0], i]));
+// Case A แยกเป็น 3 สถานะย่อย (แสดงบนป้ายและตัวกรอง) แต่ในแถบความคืบหน้านับเป็นขั้น 'case' เดียวกัน
+const A_STAGES = [['a_rm', 'รอ RM ยืนยัน'], ['a_qc', 'รอ QC ยืนยัน'], ['a_acc', 'รอ ACC ยืนยัน']];
+const LABEL = Object.fromEntries([...STAGES, ...A_STAGES]), IDX = Object.fromEntries(STAGES.map((s, i) => [s[0], i]));
+A_STAGES.forEach(([k]) => IDX[k] = IDX.case);
 const CHIPS = [['', 'ทั้งหมด'], ['open', 'ยังไม่จบ'], ['done', 'จบแล้ว']];
 const STEP_LABEL = { create: 'ออกใบ (ฝ่ายขาย)', guard: 'รปภ. ตรวจขาออก', driver: 'พขร. นำส่ง', customer: 'ลูกค้ารับของ' };
 const STEP_NAME = { security: 'รปภ. ตรวจรับ', hr: 'ฝ่ายบุคคลยืนยัน', mng: 'ผู้จัดการอนุมัติ' };
@@ -96,7 +99,7 @@ const fdt = x => x ? fmtDate(x) : '';
 let rows = [], state = '', seq = 0, timer = null;
 
 $('state').innerHTML = '<option value="">ทุกสถานะ</option><option value="open">ยังไม่จบ (ทั้งหมด)</option>' +
-  STAGES.map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
+  STAGES.flatMap(s => s[0] === 'case' ? [s, ...A_STAGES] : [s]).map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
 $('chips').innerHTML = CHIPS.map(([k, l]) => `<button type="button" data-k="${k}">${l}</button>`).join('');
 
 function syncChips() {
