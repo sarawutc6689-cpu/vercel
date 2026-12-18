@@ -1,1 +1,102 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ปฏิทินรถเข้า กทม.</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="nav-links" id="authBar"></div>
+    <h1>🚗 ปฏิทินรถเข้า กทม.</h1>
+    <p>ศูนย์บริการยานยนต์</p>
+  </div>
 
+  <div class="cal-nav">
+    <button class="btn" id="prev">← เดือนก่อน</button>
+    <h2 id="title"></h2>
+    <button class="btn" id="next">เดือนถัดไป →</button>
+  </div>
+
+  <div class="weekdays"><div>อา</div><div>จ</div><div>อ</div><div>พ</div><div>พฤ</div><div>ศ</div><div>ส</div></div>
+  <div class="grid" id="grid"></div>
+
+  <div class="stats">
+    <div><div class="n" id="sTotal">0</div><div class="l">รถเข้าทั้งหมด</div></div>
+    <div><div class="n" id="sMonth">0</div><div class="l">รถเข้าเดือนนี้</div></div>
+    <div><div class="n" id="sToday">0</div><div class="l">รถเข้าวันนี้</div></div>
+  </div>
+  <div class="footer" id="footer"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+const now = new Date();
+let year = now.getFullYear(), month = now.getMonth();   // month 0-11
+let byDate = {};                                          // 'YYYY-MM-DD' -> [entries]
+
+async function load() {
+  const first = ymd(year, month, 1);
+  const last = ymd(year, month, new Date(year, month + 1, 0).getDate());
+  const [{ data, error }, total, today] = await Promise.all([
+    sb.from('bkk_car_entries').select('*').gte('entry_date', first).lte('entry_date', last)
+      .order('time_in', { nullsFirst: false }).order('created_at'),
+    sb.from('bkk_car_entries').select('*', { count: 'exact', head: true }).neq('status', 'cancelled'),
+    sb.from('bkk_car_entries').select('*', { count: 'exact', head: true }).eq('entry_date', todayStr()).neq('status', 'cancelled')
+  ]);
+  if (error) toast('โหลดข้อมูลไม่สำเร็จ: ' + error.message, true);
+  byDate = {};
+  (data || []).forEach(e => (byDate[e.entry_date] ||= []).push(e));
+  document.getElementById('sTotal').textContent = total.count ?? 0;
+  document.getElementById('sToday').textContent = today.count ?? 0;
+  document.getElementById('sMonth').textContent = (data || []).filter(e => e.status !== 'cancelled').length;
+  render();
+}
+
+function render() {
+  document.getElementById('title').textContent = `${MONTHS[month]} ${year}`;
+  const startDow = new Date(year, month, 1).getDay();
+  const days = new Date(year, month + 1, 0).getDate();
+  const t = todayStr();
+  let h = '<div class="cell empty"></div>'.repeat(startDow);
+  for (let d = 1; d <= days; d++) {
+    const key = ymd(year, month, d), list = byDate[key] || [];
+    h += `<div class="cell ${key === t ? 'today' : ''} ${list.length ? 'has' : ''}" data-date="${key}">
+      <div class="d">${d}</div>
+      ${list.slice(0, 2).map(e => `<span class="chip ${esc(e.status)}">${esc(e.plate)}</span>`).join('')}
+      ${list.length > 2 ? `<div class="more">+${list.length - 2} รายการ</div>` : ''}
+    </div>`;
+  }
+  document.getElementById('grid').innerHTML = h;
+}
+
+function openDay(key) {
+  const list = byDate[key] || [];
+  const m = showModal(`
+    <h3>📅 ${fmtThai(key)}</h3>
+    ${list.length ? list.map(e => entryCardHTML(e, App.isEditor)).join('') : '<div class="muted">ไม่มีรถเข้าในวันนี้</div>'}
+    <div class="actions">
+      ${App.isEditor ? '<button class="btn green" id="btnAdd">➕ เพิ่มรายการ</button>' : ''}
+      <button class="btn gray" onclick="closeModal()">ปิด</button>
+    </div>`);
+  m.querySelector('#btnAdd')?.addEventListener('click', () => openEntryForm(null, key));
+  m.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => openEntryForm(list.find(x => x.id === b.dataset.edit))));
+  m.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => deleteEntry(list.find(x => x.id === b.dataset.del))));
+}
+
+document.getElementById('grid').addEventListener('click', e => {
+  const c = e.target.closest('.cell[data-date]'); if (c) openDay(c.dataset.date);
+});
+document.getElementById('prev').onclick = () => { if (--month < 0) { month = 11; year--; } load(); };
+document.getElementById('next').onclick = () => { if (++month > 11) { month = 0; year++; } load(); };
+document.getElementById('footer').innerHTML = footerHTML();
+
+App.onChange = load;
+refreshAuth().then(load);
+</script>
+</body>
+</html>

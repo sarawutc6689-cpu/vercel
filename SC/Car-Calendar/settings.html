@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ตั้งค่า - ปฏิทินรถเข้า กทม.</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="nav-links" id="authBar"></div>
+    <h1>⚙️ ตั้งค่า / จัดการรายการรถเข้า</h1>
+    <p>เพิ่ม / แก้ไข / ลบ (เฉพาะผู้ใช้ที่อยู่ในตาราง profiles)</p>
+  </div>
+
+  <div id="gate"></div>
+
+  <div class="panel" id="panel" style="display:none">
+    <div class="toolbar">
+      <input type="month" id="fMonth">
+      <input class="grow" id="fSearch" placeholder="ค้นหา ทะเบียน / ผู้ขับ / สถานที่ ...">
+      <select id="fStatus" class="toolbar-select" style="padding:8px;border:1px solid #cfd6dd;border-radius:6px;font:inherit">
+        <option value="">ทุกสถานะ</option>
+        <option value="planned">กำหนดเข้า</option><option value="done">เข้าแล้ว</option><option value="cancelled">ยกเลิก</option>
+      </select>
+      <button class="btn" id="btnAll">ทั้งหมด</button>
+      <button class="btn green" id="btnNew">➕ เพิ่มรายการ</button>
+    </div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>วันที่</th><th>เวลา</th><th>ทะเบียน</th><th>ผู้ขับ</th><th>สถานที่</th><th>วัตถุประสงค์</th><th>สถานะ</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="muted" id="count"></div>
+  </div>
+  <div class="footer" id="footer"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+let rows = [];
+const $ = id => document.getElementById(id);
+$('fMonth').value = todayStr().slice(0, 7);
+
+async function load() {
+  renderGate();
+  if (!App.isEditor) return;
+  let q = sb.from('bkk_car_entries').select('*').order('entry_date', { ascending: false }).order('time_in', { nullsFirst: false }).limit(1000);
+  const mo = $('fMonth').value;
+  if (mo) {
+    const [y, m] = mo.split('-').map(Number);
+    q = q.gte('entry_date', ymd(y, m - 1, 1)).lte('entry_date', ymd(y, m - 1, new Date(y, m, 0).getDate()));
+  }
+  if ($('fStatus').value) q = q.eq('status', $('fStatus').value);
+  const { data, error } = await q;
+  if (error) return toast('โหลดข้อมูลไม่สำเร็จ: ' + error.message, true);
+  rows = data || [];
+  renderRows();
+}
+
+function renderGate() {
+  const g = $('gate'), p = $('panel');
+  if (!App.user) {
+    g.innerHTML = '<div class="notice">กรุณาเข้าสู่ระบบเพื่อจัดการข้อมูล <button class="btn sm" id="gLogin">เข้าสู่ระบบ</button></div>';
+    $('gLogin').onclick = openLogin; p.style.display = 'none';
+  } else if (!App.isEditor) {
+    g.innerHTML = '<div class="notice">บัญชีนี้ยังไม่อยู่ในตาราง <b>profiles</b> จึงไม่มีสิทธิ์แก้ไข — ติดต่อผู้ดูแลระบบ</div>';
+    p.style.display = 'none';
+  } else { g.innerHTML = ''; p.style.display = 'block'; }
+}
+
+function renderRows() {
+  const s = $('fSearch').value.trim().toLowerCase();
+  const list = rows.filter(r => !s || [r.plate, r.driver, r.destination, r.purpose, r.note].some(v => (v || '').toLowerCase().includes(s)));
+  $('rows').innerHTML = list.map(r => `<tr>
+    <td>${fmtThai(r.entry_date)}</td><td>${hhmm(r.time_in)}</td><td><b>${esc(r.plate)}</b></td>
+    <td>${esc(r.driver)}</td><td>${esc(r.destination)}</td><td>${esc(r.purpose)}</td>
+    <td><span class="badge ${esc(r.status)}">${STATUS[r.status] || esc(r.status)}</span></td>
+    <td style="white-space:nowrap"><button class="btn sm" data-edit="${r.id}">แก้ไข</button> <button class="btn sm red" data-del="${r.id}">ลบ</button></td>
+  </tr>`).join('') || '<tr><td colspan="8" class="muted">ไม่พบรายการ</td></tr>';
+  $('count').textContent = `แสดง ${list.length} รายการ`;
+}
+
+$('rows').addEventListener('click', e => {
+  const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
+  if (ed) openEntryForm(rows.find(r => r.id === ed.dataset.edit));
+  if (del) deleteEntry(rows.find(r => r.id === del.dataset.del));
+});
+$('btnNew').onclick = () => openEntryForm();
+$('btnAll').onclick = () => { $('fMonth').value = ''; load(); };
+$('fMonth').onchange = $('fStatus').onchange = load;
+$('fSearch').oninput = renderRows;
+$('footer').innerHTML = footerHTML();
+
+App.onChange = load;
+refreshAuth().then(load);
+</script>
+</body>
+</html>
