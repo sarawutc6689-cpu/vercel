@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="assets/style.css">
+  <title>ลบรหัสสินค้า</title>
+  <style>
+    .info { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px; }
+    .info div { background:#fff; border-left:4px solid #ff6b6b; border-radius:8px; padding:12px 14px; word-break:break-word; }
+    .info b { display:block; font-size:.85rem; color:#666; margin-bottom:2px; }
+    @media (max-width:640px) { .info { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body data-theme="delete">
+  <div class="container">
+    <div class="header"><h2>ลบรหัสสินค้า</h2><p>ค้นหาและลบข้อมูลสินค้า (รวมรูปภาพ)</p></div>
+    <nav id="nav"></nav>
+    <div class="content">
+      <div class="box">
+        <div class="box-title"><i class="fas fa-search"></i><h3>ค้นหาสินค้าที่ต้องการลบ</h3></div>
+        <label for="search"><i class="fas fa-cube"></i>รหัส ITEMS</label>
+        <div class="row"><input type="text" id="search" placeholder="กรอกรหัสที่ต้องการลบ" autocomplete="off">
+          <button class="btn" id="searchBtn" type="button"><i class="fas fa-search"></i> ค้นหา</button></div>
+        <p style="margin-top:10px;font-size:.9rem;color:#666"><i class="fas fa-exclamation-triangle"></i> การลบจะลบข้อมูลและรูปภาพ และไม่สามารถกู้คืนได้</p>
+      </div>
+      <div id="none" class="empty hidden"><i class="fas fa-box-open"></i>ไม่พบข้อมูลสินค้า</div>
+      <div id="found" class="box hidden" style="background:#fff5f5;border-color:#ffd6d6">
+        <div class="box-title"><i class="fas fa-box"></i><h3>ข้อมูลสินค้าที่พบ</h3></div>
+        <div class="info">
+          <div><b>ITEMS</b><span id="iItems"></span></div><div><b>รหัส Express</b><span id="iExpress"></span></div>
+          <div><b>รายละเอียด</b><span id="iDetail"></span></div><div><b>หน่วย</b><span id="iUnit"></span></div>
+        </div>
+        <div id="gallery"></div>
+        <div class="actions" style="justify-content:center"><button class="btn danger" id="askBtn" type="button"><i class="fas fa-trash-alt"></i> ลบสินค้านี้</button></div>
+      </div>
+    </div>
+    <footer><p>ระบบค้นหารหัสเบิกของ © 2026 | พัฒนาโดย Sarawut.C</p><p>สำหรับใช้ภายในองค์กรเท่านั้น</p></footer>
+  </div>
+  <div id="modal" class="modal"><div class="modal-box">
+    <div class="modal-head"><h3>ยืนยันการลบสินค้า</h3><p>โปรดตรวจสอบให้แน่ใจก่อนดำเนินการ</p></div>
+    <div class="modal-body"><div class="big"><i class="fas fa-exclamation-triangle"></i></div>
+      <p>คุณต้องการลบสินค้านี้ใช่หรือไม่?</p><div id="mName" class="modal-name"></div>
+      <p style="color:#ff6b6b;font-size:.92rem">การลบข้อมูลนี้ไม่สามารถกู้คืนได้</p>
+      <div class="actions" style="justify-content:center">
+        <button class="btn ghost" id="noBtn" type="button">ยกเลิก</button>
+        <button class="btn danger" id="yesBtn" type="button"><i class="fas fa-trash-alt"></i> ยืนยันการลบ</button></div></div></div></div>
+  <div id="toast" class="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="assets/config.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    var cur = null;
+    requireAuth().then(function (s) { if (s) initPage(); });
+    async function load() {
+      var key = $('search').value.trim();
+      if (!key) { toast('กรุณากรอกรหัส ITEMS', 'warn'); return; }
+      $('found').classList.add('hidden'); $('none').classList.add('hidden'); $('searchBtn').disabled = true;
+      try {
+        var p = await findByItems(key);
+        if (!p) { cur = null; $('none').classList.remove('hidden'); toast('ไม่พบข้อมูลสินค้า', 'warn'); }
+        else {
+          cur = p; $('iItems').textContent = p.items; $('iExpress').textContent = p.express || '-';
+          $('iDetail').textContent = p.detail || '-'; $('iUnit').textContent = p.unit || '-';
+          $('gallery').innerHTML = galleryHtml(p.images); $('found').classList.remove('hidden'); toast('พบข้อมูลสินค้าแล้ว');
+        }
+      } catch (err) { toast(errMsg(err), 'err'); }
+      $('searchBtn').disabled = false;
+    }
+    $('searchBtn').addEventListener('click', load);
+    $('search').addEventListener('keypress', function (e) { if (e.key === 'Enter') load(); });
+    $('gallery').addEventListener('click', function (e) { var im = e.target.closest('img'); if (im) openLightbox(im.dataset.full); });
+    $('askBtn').addEventListener('click', function () { if (!cur) return; $('mName').textContent = cur.items + (cur.detail ? ' — ' + cur.detail : ''); $('modal').classList.add('show'); });
+    $('noBtn').addEventListener('click', function () { $('modal').classList.remove('show'); });
+    $('modal').addEventListener('click', function (e) { if (e.target === this) this.classList.remove('show'); });
+    $('yesBtn').addEventListener('click', async function () {
+      if (!cur) return;
+      var btn = $('yesBtn'); btn.disabled = true;
+      var r = await sb.from('products').delete().eq('id', cur.id).select();
+      btn.disabled = false; $('modal').classList.remove('show');
+      if (r.error) { toast('ลบไม่สำเร็จ: ' + errMsg(r.error), 'err'); return; }
+      if (!r.data.length) { toast('ลบไม่สำเร็จ: ไม่มีสิทธิ์หรือสินค้าถูกลบไปแล้ว', 'err'); return; }
+      await removeImages(cur.images);
+      toast('ลบสินค้าเรียบร้อย'); cur = null; $('search').value = ''; $('found').classList.add('hidden'); $('search').focus();
+    });
+  </script>
+</body>
+</html>

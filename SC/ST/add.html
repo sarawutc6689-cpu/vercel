@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="assets/style.css">
+  <title>เพิ่มรหัสสินค้า</title>
+</head>
+<body data-theme="add">
+  <div class="container">
+    <div class="header"><h2>เพิ่มรหัสสินค้า</h2><p>กรอกข้อมูลสินค้าและแนบรูปภาพได้สูงสุด 5 รูป</p></div>
+    <nav id="nav"></nav>
+    <form id="form" class="content" autocomplete="off">
+      <div class="grid2">
+        <div class="field"><label for="items"><i class="fas fa-cube"></i>ITEMS * <small style="font-weight:400;color:#999">(ไม่ซ้ำ)</small></label>
+          <input type="text" id="items" placeholder="เช่น 3PEE0001"></div>
+        <div class="field"><label for="express"><i class="fas fa-barcode"></i>รหัส Express</label>
+          <input type="text" id="express" placeholder="เช่น SP-EE-01-008"></div>
+      </div>
+      <div class="field"><label for="detail"><i class="fas fa-info-circle"></i>รายละเอียด</label><input type="text" id="detail"></div>
+      <div class="field"><label for="unit"><i class="fas fa-balance-scale"></i>หน่วย</label><input type="text" id="unit" placeholder="เช่น PC, DZ, DR"></div>
+      <div class="field"><label><i class="fas fa-images"></i>รูปภาพสินค้า</label><div id="picker"></div></div>
+      <div class="actions"><button class="btn" id="save" type="submit"><i class="fas fa-save"></i> บันทึกข้อมูล</button></div>
+    </form>
+    <footer><p>ระบบค้นหารหัสเบิกของ © 2026 | พัฒนาโดย Sarawut.C</p><p>สำหรับใช้ภายในองค์กรเท่านั้น</p></footer>
+  </div>
+  <div id="toast" class="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="assets/config.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    var picker = new ImagePicker($('picker'));
+    requireAuth().then(function (s) { if (s) initPage(); });
+    $('form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var items = $('items').value.trim();
+      if (!items) { toast('กรุณากรอก ITEMS', 'warn'); return; }
+      if (picker.busy) { toast('รอสักครู่ ระบบกำลังประมวลผลรูปภาพ', 'warn'); return; }
+      var btn = $('save'); btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> กำลังบันทึก...';
+      var uploaded = [];
+      try {
+        uploaded = await uploadImages(picker.getNew());
+        var r = await sb.from('products').insert({
+          items: items, express: $('express').value.trim() || null,
+          detail: $('detail').value.trim() || null, unit: $('unit').value.trim() || null, images: uploaded });
+        if (r.error) throw r.error;
+        toast('เพิ่มสินค้าเรียบร้อย (' + uploaded.length + ' รูป)');
+        ['items', 'express', 'detail', 'unit'].forEach(function (id) { $(id).value = ''; });
+        picker.clear(); $('items').focus();
+      } catch (err) {
+        await removeImages(uploaded);
+        toast(errMsg(err), 'err');
+      }
+      btn.disabled = false; btn.innerHTML = '<i class="fas fa-save"></i> บันทึกข้อมูล';
+    });
+  </script>
+</body>
+</html>

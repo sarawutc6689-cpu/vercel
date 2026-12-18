@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="assets/style.css">
+  <title>แก้ไขรหัสสินค้า</title>
+</head>
+<body data-theme="edit">
+  <div class="container">
+    <div class="header"><h2>แก้ไขรหัสสินค้า</h2><p>ค้นหาด้วยรหัส ITEMS แล้วแก้ไขข้อมูลและรูปภาพ</p></div>
+    <nav id="nav"></nav>
+    <div class="content">
+      <div class="box">
+        <div class="box-title"><i class="fas fa-search"></i><h3>ค้นหาสินค้าที่ต้องการแก้ไข</h3></div>
+        <label for="search"><i class="fas fa-cube"></i>รหัส ITEMS</label>
+        <div class="row"><input type="text" id="search" placeholder="เช่น 3PEE0001" autocomplete="off">
+          <button class="btn" id="searchBtn" type="button"><i class="fas fa-search"></i> ค้นหา</button></div>
+      </div>
+      <div id="none" class="empty hidden"><i class="fas fa-box-open"></i>ไม่พบข้อมูลสินค้า</div>
+      <form id="form" class="hidden" autocomplete="off">
+        <div class="box-title"><i class="fas fa-edit"></i><h3>แก้ไขข้อมูลสินค้า</h3></div>
+        <div class="grid2">
+          <div class="field"><label for="items"><i class="fas fa-cube"></i>ITEMS *</label><input type="text" id="items"></div>
+          <div class="field"><label for="express"><i class="fas fa-barcode"></i>รหัส Express</label><input type="text" id="express"></div>
+        </div>
+        <div class="field"><label for="detail"><i class="fas fa-info-circle"></i>รายละเอียด</label><input type="text" id="detail"></div>
+        <div class="field"><label for="unit"><i class="fas fa-balance-scale"></i>หน่วย</label><input type="text" id="unit"></div>
+        <div class="field"><label><i class="fas fa-images"></i>รูปภาพสินค้า <small style="font-weight:400;color:#999">(กด × เพื่อลบรูปเดิม / เพิ่มรูปใหม่ได้ รวมไม่เกิน 5 รูป)</small></label><div id="picker"></div></div>
+        <div class="actions">
+          <button class="btn ghost" type="button" id="cancel"><i class="fas fa-times"></i> ยกเลิก</button>
+          <button class="btn" type="submit" id="save"><i class="fas fa-save"></i> บันทึกการแก้ไข</button></div>
+      </form>
+    </div>
+    <footer><p>ระบบค้นหารหัสเบิกของ © 2026 | พัฒนาโดย Sarawut.C</p><p>สำหรับใช้ภายในองค์กรเท่านั้น</p></footer>
+  </div>
+  <div id="toast" class="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="assets/config.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    var picker = new ImagePicker($('picker')), cur = null;
+    requireAuth().then(function (s) { if (s) initPage(); });
+
+    function fill(p) {
+      cur = p; $('items').value = p.items; $('express').value = p.express || '';
+      $('detail').value = p.detail || ''; $('unit').value = p.unit || ''; picker.setExisting(p.images);
+    }
+    async function load() {
+      var key = $('search').value.trim();
+      if (!key) { toast('กรุณากรอกรหัส ITEMS', 'warn'); return; }
+      $('form').classList.add('hidden'); $('none').classList.add('hidden'); $('searchBtn').disabled = true;
+      try {
+        var p = await findByItems(key);
+        if (!p) { cur = null; $('none').classList.remove('hidden'); toast('ไม่พบข้อมูลสินค้า', 'warn'); }
+        else { fill(p); $('form').classList.remove('hidden'); toast('พบข้อมูลสินค้าแล้ว'); }
+      } catch (err) { toast(errMsg(err), 'err'); }
+      $('searchBtn').disabled = false;
+    }
+    function reset() {
+      ['search', 'items', 'express', 'detail', 'unit'].forEach(function (id) { $(id).value = ''; });
+      picker.clear(); cur = null; $('form').classList.add('hidden'); $('none').classList.add('hidden'); $('search').focus();
+    }
+    $('searchBtn').addEventListener('click', load);
+    $('search').addEventListener('keypress', function (e) { if (e.key === 'Enter') { e.preventDefault(); load(); } });
+    $('cancel').addEventListener('click', reset);
+
+    $('form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (!cur) return;
+      var items = $('items').value.trim();
+      if (!items) { toast('กรุณากรอก ITEMS', 'warn'); return; }
+      if (picker.busy) { toast('รอสักครู่ ระบบกำลังประมวลผลรูปภาพ', 'warn'); return; }
+      var btn = $('save'); btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> กำลังบันทึก...';
+      var added = [];
+      try {
+        var keep = picker.getKeep();
+        var removed = cur.images.filter(function (u) { return keep.indexOf(u) < 0; });
+        added = await uploadImages(picker.getNew());
+        var r = await sb.from('products').update({
+          items: items, express: $('express').value.trim() || null,
+          detail: $('detail').value.trim() || null, unit: $('unit').value.trim() || null,
+          images: keep.concat(added) }).eq('id', cur.id).select().single();
+        if (r.error) throw r.error;
+        await removeImages(removed);              // ลบไฟล์จริงหลังบันทึกสำเร็จเท่านั้น
+        fill(r.data); $('search').value = r.data.items;
+        toast('บันทึกการแก้ไขเรียบร้อย');
+      } catch (err) {
+        await removeImages(added);
+        toast(errMsg(err), 'err');
+      }
+      btn.disabled = false; btn.innerHTML = '<i class="fas fa-save"></i> บันทึกการแก้ไข';
+    });
+  </script>
+</body>
+</html>

@@ -1,1 +1,95 @@
-
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="assets/style.css">
+  <title>ระบบค้นหารหัสเบิกของ</title>
+  <style>
+    .results-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; font-weight:600; color:#2c3e50; }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; }
+    th { background:#f8f9fa; padding:14px; text-align:left; color:#2c3e50; border-bottom:2px solid #dee2e6; white-space:nowrap; }
+    td { padding:12px 14px; border-bottom:1px solid #dee2e6; vertical-align:middle; }
+    tr:hover td { background:#f8f9fa; }
+    .imgs { display:flex; gap:6px; flex-wrap:wrap; min-width:90px; }
+    .thumb { position:relative; width:56px; height:56px; border-radius:8px; overflow:hidden; border:1px solid #e1e5eb; background:#f3f4f7; }
+    .thumb img { width:100%; height:100%; object-fit:cover; cursor:zoom-in; display:block; }
+    .thumb.broken img { display:none; }
+    .thumb.broken::after { content:"\f071"; font-family:"Font Awesome 6 Free"; font-weight:900; color:#ff9800; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
+    .spinner { border:4px solid rgba(0,0,0,.1); border-top-color:#3498db; border-radius:50%; width:38px; height:38px; animation:spin 1s linear infinite; margin:0 auto 12px; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+  </style>
+</head>
+<body data-theme="search">
+  <div class="container wide">
+    <div class="header" style="background:linear-gradient(135deg,#2c3e50,#3498db)">
+      <h2>ระบบค้นหารหัสเบิกของ</h2>
+      <p>ค้นหารหัสเบิกของจากรหัสหรือรายละเอียด พร้อมแสดงรูปภาพสินค้า</p>
+    </div>
+    <nav id="nav"></nav>
+    <div class="content">
+      <form id="searchForm" class="box" style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end">
+        <div style="flex:1;min-width:220px"><label for="type">ประเภทการค้นหา:</label>
+          <select id="type">
+            <option value="all">ค้นหาทั้งรหัสและรายละเอียด</option>
+            <option value="code">ค้นหาจากรหัสสินค้า</option>
+            <option value="detail">ค้นหาจากรายละเอียด/คำค้นหา</option>
+          </select></div>
+        <div style="flex:1;min-width:220px"><label for="term">คำค้นหา:</label>
+          <input type="text" id="term" placeholder="กรอกรหัสหรือคำค้นหา..." autocomplete="off"></div>
+        <button class="btn" type="submit" style="height:50px"><i class="fas fa-search"></i> ค้นหา</button>
+      </form>
+      <div class="results-head"><div id="count">พบ 0 รายการ</div>
+        <button id="clear" class="btn danger hidden" type="button" style="padding:8px 18px">ล้างผลลัพธ์</button></div>
+      <div id="loading" class="empty hidden"><div class="spinner"></div>กำลังค้นหา...</div>
+      <div class="table-wrap"><table id="table">
+        <thead><tr><th width="5%">ลำดับ</th><th width="14%">รหัส Express</th><th width="14%">ITEMS</th>
+          <th>รายละเอียด</th><th width="8%">หน่วย</th><th width="20%">รูปภาพ</th></tr></thead>
+        <tbody id="body"></tbody></table></div>
+      <div id="none" class="empty hidden"><i class="fas fa-box-open"></i>ไม่พบข้อมูลที่ค้นหา</div>
+    </div>
+    <footer><p>ระบบค้นหารหัสเบิกของ © 2026 | พัฒนาโดย Sarawut.C</p><p>สำหรับใช้ภายในองค์กรเท่านั้น</p></footer>
+  </div>
+  <div id="toast" class="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="assets/config.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    function imgs(urls) {
+      if (!urls || !urls.length) return '<span style="color:#bbb">-</span>';
+      return '<div class="imgs">' + urls.map(function (u) {
+        return '<div class="thumb"><img loading="lazy" referrerpolicy="no-referrer" src="' + esc(u) + '" data-full="' + esc(bigUrl(u)) + '" alt=""></div>';
+      }).join('') + '</div>';
+    }
+    function render(rows) {
+      $('loading').classList.add('hidden'); $('clear').classList.remove('hidden');
+      if (!rows.length) { $('count').textContent = 'พบ 0 รายการ'; $('none').classList.remove('hidden'); $('table').classList.add('hidden'); return; }
+      var total = Number(rows[0].total);
+      $('table').classList.remove('hidden');
+      $('body').innerHTML = rows.map(function (r, i) {
+        return '<tr><td>' + (i + 1) + '</td><td>' + esc(r.express || '-') + '</td><td>' + esc(r.items) + '</td><td>' +
+               esc(r.detail || '-') + '</td><td>' + esc(r.unit || '-') + '</td><td>' + imgs(r.images) + '</td></tr>';
+      }).join('');
+      $('count').textContent = total > rows.length ? 'พบ ' + total + ' รายการ (แสดง ' + rows.length + ' รายการแรก — ระบุคำค้นหาให้เจาะจงขึ้น)' : 'พบ ' + total + ' รายการ';
+    }
+    $('searchForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (!sb) { toast('ยังไม่ได้ตั้งค่า config.js', 'err'); return; }
+      var term = $('term').value.trim();
+      if (!term) { toast('กรุณากรอกคำค้นหา', 'warn'); return; }
+      $('loading').classList.remove('hidden'); $('none').classList.add('hidden'); $('body').innerHTML = ''; $('clear').classList.add('hidden');
+      var r = await sb.rpc('search_products', { term: term, mode: $('type').value, lim: 300 });
+      if (r.error) { $('loading').classList.add('hidden'); toast('เกิดข้อผิดพลาด: ' + errMsg(r.error), 'err'); return; }
+      render(r.data);
+    });
+    $('body').addEventListener('click', function (e) { var im = e.target.closest('img'); if (im) openLightbox(im.dataset.full); });
+    $('clear').addEventListener('click', function () {
+      $('body').innerHTML = ''; $('count').textContent = 'พบ 0 รายการ'; $('none').classList.add('hidden');
+      $('clear').classList.add('hidden'); $('term').value = ''; $('term').focus();
+    });
+    initPage().then(function () { $('term').focus(); });
+  </script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="assets/style.css">
+  <title>เข้าสู่ระบบ</title>
+</head>
+<body data-theme="add">
+  <div class="container login-box" style="margin-top:8vh">
+    <div class="header"><h2>เข้าสู่ระบบ</h2><p>สำหรับผู้ดูแลระบบ (เพิ่ม/แก้ไข/ลบสินค้า)</p></div>
+    <form id="form" class="content">
+      <div class="field"><label for="email"><i class="fas fa-envelope"></i>อีเมล</label><input type="text" id="email" autocomplete="username"></div>
+      <div class="field"><label for="pw"><i class="fas fa-lock"></i>รหัสผ่าน</label><input type="password" id="pw" autocomplete="current-password"
+        style="width:100%;padding:13px 15px;border:2px solid #e1e5eb;border-radius:10px;font-size:1rem"></div>
+      <div class="actions" style="justify-content:space-between">
+        <a href="index.html" style="align-self:center;color:#666">← กลับหน้าค้นหา</a>
+        <button class="btn" id="go" type="submit"><i class="fas fa-sign-in-alt"></i> เข้าสู่ระบบ</button></div>
+    </form>
+    <footer><p>ระบบค้นหารหัสเบิกของ © 2026 | พัฒนาโดย Sarawut.C</p><p>สำหรับใช้ภายในองค์กรเท่านั้น</p></footer>
+  </div>
+  <div id="toast" class="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="assets/config.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    var next = new URLSearchParams(location.search).get('next') || 'index.html';
+    if (!/^(index|add|edit|delete)\.html$/.test(next)) next = 'index.html';
+    initPage().then(function (s) { if (s) location.replace(next); });
+    $('form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (!sb) { toast('ยังไม่ได้ตั้งค่า config.js', 'err'); return; }
+      var btn = $('go'); btn.disabled = true;
+      var r = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pw').value });
+      btn.disabled = false;
+      if (r.error) { toast('เข้าสู่ระบบไม่สำเร็จ: อีเมลหรือรหัสผ่านไม่ถูกต้อง', 'err'); return; }
+      location.replace(next);
+    });
+  </script>
+</body>
+</html>
