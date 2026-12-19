@@ -85,26 +85,45 @@
     return r.data[0] || null;
   };
 
-  // ---------- storage ----------
+  // ---------- storage: Google Drive (ผ่าน Apps Script) + รองรับรูปเก่าใน Supabase Storage ----------
+  var DRIVE_URL = cfg.DRIVE_URL || '';
+  var THUMB = 'https://drive.google.com/thumbnail?id=';
+  function driveId(url) {
+    var m = String(url).match(/^https:\/\/drive\.google\.com\/thumbnail\?id=([\w-]+)/);
+    return m ? m[1] : null;
+  }
+  async function driveCall(payload) {
+    if (!DRIVE_URL || DRIVE_URL.indexOf('YOUR-') >= 0) throw new Error('ยังไม่ได้ตั้งค่า DRIVE_URL ใน config.js');
+    var s = (await sb.auth.getSession()).data.session;
+    if (!s) throw new Error('ไม่มีสิทธิ์ดำเนินการ กรุณาเข้าสู่ระบบใหม่');
+    payload.token = s.access_token;
+    // ใช้ text/plain เพื่อไม่ให้เบราว์เซอร์ส่ง preflight (Apps Script ไม่รองรับ OPTIONS)
+    var res = await fetch(DRIVE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+    var j;
+    try { j = JSON.parse(await res.text()); }
+    catch (e) { throw new Error('เชื่อมต่อ Google Drive ไม่ได้ (ตรวจว่า Deploy Apps Script เป็น Anyone)'); }
+    if (!j.ok) throw new Error(j.error === 'unauthorized' ? 'ไม่มีสิทธิ์อัปโหลด กรุณาเข้าสู่ระบบใหม่' : 'Google Drive: ' + j.error);
+    return j;
+  }
+
   function publicBase() { return sb.storage.from(BUCKET).getPublicUrl('x').data.publicUrl.slice(0, -1); }
-  function storagePath(url) {
+  function storagePath(url) {                              // เฉพาะรูปเก่าที่อยู่ใน Supabase Storage
     var b = publicBase();
     return String(url).indexOf(b) === 0 ? decodeURIComponent(String(url).slice(b.length)) : null;
   }
-  window.removeImages = async function (urls) {            // ลบเฉพาะรูปที่อยู่ใน Supabase Storage (รูปเก่าจาก Drive ข้ามไป)
-    var paths = (urls || []).map(storagePath).filter(Boolean);
-    if (!paths.length) return;
-    try { await sb.storage.from(BUCKET).remove(paths); } catch (e) { console.error(e); }
+  window.removeImages = async function (urls) {            // ลบรูปใน Drive (ย้ายไปถังขยะ) และรูปเก่าใน Supabase
+    urls = urls || [];
+    var ids = urls.map(driveId).filter(Boolean);
+    var paths = urls.map(storagePath).filter(Boolean);
+    try { if (ids.length) await driveCall({ action: 'delete', ids: ids }); } catch (e) { console.error(e); }
+    try { if (paths.length) await sb.storage.from(BUCKET).remove(paths); } catch (e) { console.error(e); }
   };
   window.uploadImages = async function (dataUrls) {
     var urls = [];
     try {
       for (var i = 0; i < dataUrls.length; i++) {
-        var blob = await (await fetch(dataUrls[i])).blob();
-        var path = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + i) + '.jpg';
-        var r = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
-        if (r.error) throw r.error;
-        urls.push(sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
+        var j = await driveCall({ action: 'upload', data: dataUrls[i].split(',')[1] });
+        urls.push(THUMB + j.id + '&sz=w400');                // หน้าเว็บขยายเป็น w1600 เองตอนกดดูรูปใหญ่ (bigUrl)
       }
     } catch (e) { await removeImages(urls); throw e; }
     return urls;
