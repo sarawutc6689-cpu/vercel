@@ -103,6 +103,29 @@ tbody td{padding:9px 12px;font-size:13px;vertical-align:middle}
 .mdl-err{color:var(--danger);font-size:12px;min-height:18px;margin-bottom:8px}
 .mdl-btns{display:flex;gap:8px;justify-content:flex-end}
 .mdl-btns .btn-ref{margin-left:0}
+.dlg{display:none;position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:1100;align-items:center;justify-content:center;padding:16px}
+.dlg.show{display:flex;animation:dlgBg .18s ease-out}
+.dlg-box{background:var(--surface);border-radius:18px;padding:28px 26px 22px;width:100%;max-width:400px;text-align:center;box-shadow:0 24px 60px rgba(15,23,42,.35);animation:dlgPop .24s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes dlgBg{from{opacity:0}to{opacity:1}}
+@keyframes dlgPop{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
+.dlg-ic{width:60px;height:60px;border-radius:50%;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;line-height:1}
+.dlg-ic.success{background:var(--success-light);color:var(--success);box-shadow:0 0 0 8px #ecfdf5}
+.dlg-ic.warning{background:var(--warning-light);color:var(--warning);box-shadow:0 0 0 8px #fffbeb}
+.dlg-ic.error{background:#fee2e2;color:var(--danger);box-shadow:0 0 0 8px #fef2f2}
+.dlg-ic.info{background:var(--primary-light);color:var(--primary);box-shadow:0 0 0 8px #eff6ff}
+.dlg-title{font-size:18px;font-weight:700;margin-bottom:6px}
+.dlg-msg{font-size:13px;color:var(--text2);line-height:1.6}
+.dlg-stat{margin:16px 0 4px;padding:14px 12px;border-radius:12px;background:var(--warning-light);border:1px solid #fde68a;display:none}
+.dlg-stat b{display:block;font-size:28px;font-weight:700;color:var(--warning);line-height:1.1}
+.dlg-stat span{font-size:12px;color:#92400e;font-weight:500}
+.dlg-chips{display:none;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:12px;max-height:96px;overflow:auto}
+.dlg-chip{background:var(--surface2);border:1px solid var(--border2);color:var(--text2);border-radius:20px;padding:3px 10px;font-size:11px;font-weight:500}
+.dlg-note{display:none;margin-top:12px;font-size:11px;color:var(--text3);line-height:1.6}
+.dlg-btn{margin-top:20px;width:100%;padding:11px;border:none;border-radius:10px;background:var(--primary);color:#fff;font-family:'Sarabun',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s,transform .1s}
+.dlg-btn:hover{background:#1d4ed8}
+.dlg-btn:focus{outline:none}
+.dlg-btn:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+.dlg-btn:active{transform:scale(.98)}
 .err{background:#fff5f5;border:1px solid #fed7d7;border-radius:var(--rl);padding:14px 18px;color:var(--danger);margin-bottom:14px;display:none;font-size:13px;line-height:1.7}
 .err.show{display:block}
 </style>
@@ -125,6 +148,18 @@ tbody td{padding:9px 12px;font-size:13px;vertical-align:middle}
       <button class="btn-ref" style="background:#94a3b8" onclick="closeLogin()">ยกเลิก</button>
       <button class="btn-ref" id="lgBtn" onclick="submitLogin()">เข้าสู่ระบบ</button>
     </div>
+  </div>
+</div>
+
+<div class="dlg" id="dlg" onclick="if(event.target===this)closeDialog()">
+  <div class="dlg-box" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <div class="dlg-ic" id="dlgIc"></div>
+    <div class="dlg-title" id="dlgTitle"></div>
+    <div class="dlg-msg" id="dlgMsg"></div>
+    <div class="dlg-stat" id="dlgStat"><b id="dlgStatVal"></b><span id="dlgStatLbl"></span></div>
+    <div class="dlg-chips" id="dlgChips"></div>
+    <div class="dlg-note" id="dlgNote"></div>
+    <button class="dlg-btn" id="dlgOk" onclick="closeDialog()">ตกลง</button>
   </div>
 </div>
 
@@ -183,7 +218,7 @@ tbody td{padding:9px 12px;font-size:13px;vertical-align:middle}
     </div>
     <div style="display:flex;gap:7px;margin-left:auto;flex-wrap:wrap">
       <button class="btn-ref" onclick="reloadCurrent()">🔄 รีเฟรช</button>
-      <button class="btn-ref" style="background:#059669" onclick="exportExcelTemplate()">⬇️ CSV </button>
+      <button class="btn-ref" style="background:#059669" onclick="exportExcelTemplate()">⬇️ Excel (Template)</button>
       <button class="btn-ref" style="background:#475569" onclick="requestExportSQL()">🔒 SQL</button>
       <button class="btn-ref" style="background:#dc2626" onclick="exportPDF()">🖨️ PDF</button>
     </div>
@@ -568,6 +603,43 @@ function hideLov(){document.getElementById('lov').classList.remove('show')}
 function showErr(m){const el=document.getElementById('errBox');el.innerHTML='⚠️ '+m;el.classList.add('show')}
 function hideErr(){document.getElementById('errBox').classList.remove('show')}
 
+// ===== DIALOG (แทน alert) =====
+const DLG_ICONS = { success: '✓', warning: '!', error: '✕', info: 'i' };
+function showDialog(o) {
+  o = o || {};
+  const type = DLG_ICONS[o.type] ? o.type : 'info';
+  const ic = document.getElementById('dlgIc');
+  ic.className = 'dlg-ic ' + type; ic.textContent = DLG_ICONS[type];
+  document.getElementById('dlgTitle').textContent = o.title || '';
+  const msg = document.getElementById('dlgMsg');
+  msg.textContent = o.message || ''; msg.style.display = o.message ? '' : 'none';
+  const st = document.getElementById('dlgStat');
+  if (o.stat) {
+    document.getElementById('dlgStatVal').textContent = o.stat.value;
+    document.getElementById('dlgStatLbl').textContent = o.stat.label || '';
+    st.style.display = 'block';
+  } else st.style.display = 'none';
+  const ch = document.getElementById('dlgChips');
+  ch.innerHTML = '';
+  if (o.chips && o.chips.length) {
+    o.chips.forEach(t => { const c = document.createElement('span'); c.className = 'dlg-chip'; c.textContent = t; ch.appendChild(c); });
+    ch.style.display = 'flex';
+  } else ch.style.display = 'none';
+  const nt = document.getElementById('dlgNote');
+  nt.textContent = o.note || ''; nt.style.display = o.note ? 'block' : 'none';
+  document.getElementById('dlgOk').textContent = o.okText || 'ตกลง';
+  document.getElementById('dlg').classList.add('show');
+  setTimeout(() => document.getElementById('dlgOk').focus(), 30);
+}
+function closeDialog() { document.getElementById('dlg').classList.remove('show'); }
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('dlg').classList.contains('show')) closeDialog();
+});
+function noDataDialog() {
+  showDialog({ type: 'info', title: 'ไม่มีข้อมูลสำหรับ Export',
+    message: 'ไม่พบรายการตามตัวกรองที่เลือก ลองเปลี่ยนช่วงเวลา แผนก หรือหน่วย แล้วกดใหม่อีกครั้ง' });
+}
+
 // ===== EXPORT EXCEL (Template OT รายเดือน: แผนก Express x วันที่ 1-31) =====
 const OT_TPL_NOTE = " ค่าแรง  OT ที่ต้องกรอกมือ จากที่ทุกหน่วยงานเข้าไปแจ้ง ชม การขอทำ OT ใน Link  Itเขียน ";
 const OT_TPL_ROWS = [["C101","คลังวัตถุดิบ","SD",7101,"คลังวัตถุดิบ",null],["C102","เตรียมวัตถุดิบ","SD",5100,"เตรียมวัตถุดิบ",null],["C103","ผสมยาง","SD",5200,"ผสมยาง",null],["C104","QA (ยกเลิกแล้ว ใช้ C204)","SD",8200,"ควบคุมคุณภาพ",null],["C201","เตรียมชิ้นส่วน","SD",5300,"เตรียมชิ้นส่วน",25],["C202","ขึ้นรูปล้อยางตัน","SD",5400,"ขึ้นรูป",23],["C203","โพลิยูรีเทน","SD",5500,"PU",null],["C204","QC","SD",8200,"ควบคุมคุณภาพ",12],["C206","คลังสินค้า","SD",7100,"คลังสินค้า",null],["C208","ผลิตแม่พิมพ์","SD",6100,"ผลิตแม่พิมพ์",null],["C209","ปฏิบัติการแม่พิมพ์","SD",5600,"ปฎิบัติการแม่พิมพ์",null],["C210","ปอกเหล็ก","SD",5700,"เตรียมปลอกเหล็ก",null],["C211","ซ่อมบำรุง2","SD",7301,"ซ่อมบำรุง",null],["C212","ปรับสภาพ","SD",5800,"ปรับสภาพ Solid",null],["C214","เตรียมโครงยาง","SD",5900,"ขูดโครงยาง",null],["C215","พ่นปลอกเหล็ก","SD",5710,"พ่นปลอกเหล็ก",null],["C902","บริหาร ISO","SD",1200,"ISO",null],["C904","วางแผน","SD",7200,"วางแผนการผลิต",null],["C905","คลังพัสดุ","SD",7102,"คลังพัสดุ",null],["C908","บริการยานยนต์/เซอร์วิส","SD",7400,"บริการยานยนต์",null],["C910","บอยเลอร์","SD",7302,"Utility",3],["C911","ส่วนกลาง","SD",9000,"CENTER",null],["C912","R&D","SD",8100,"ฝ่ายวิจัยและพัฒนา",null],["C915","ซ่อมบำรุงโครงการ","SD",7500,"ซ่อมบำรุงโครงการ",null],["C916","ความปลอดภัยและชีวอนามัย","SD",3200,"ความปลอดภัยและอาชีวอนามัย",null],["C917","AUTOMATION","SD",7800,"Automation (PLC)",null],["C918","แผนกเซอร์วิส","SD",7400,"บริการยานยนต์",null],["C919","พัฒนาผลิตภัณฑ์","SD",8101,"พัฒนาผลิตภัณฑ์",null],["C920","ฝ่ายอาคาร","SD",7900,"อาคารและสถานที่",null],["C921","Product Waranty & Claims","SD",null,null,null],["C103P-SD","ผสมยาง (ส่วน SD)","SD",null,null,null],["C910B-SD","บอยเลอร์ (ส่วน SD)","SD",null,null,null],["C400S-SD","Support (ส่วน SD)","SD",null,null,null],["SF01","ธุรการงานบุคคล","RT",9100,"บจก.ห้าดาวแทรค",null],["SF03","วางแผน","RT",9100,"บจก.ห้าดาวแทรค",null],["SF04","คลังวัตถุดิบ","RT",9100,"บจก.ห้าดาวแทรค",null],["SF05","คลังสินค้า","RT",9100,"บจก.ห้าดาวแทรค",null],["SF06","QC","RT",9101,"QC / QG  RT",null],["SF07","เตรียม M/P","RT",9102,"เตรียม M/P RT",null],["SF08","เตรียมยาง","RT",9103,"เตรียมยาง RT",null],["SF09","ออกลวด","RT",9104,"เตรียมลวดฉาบ RT",null],["SF10","อบยาง","RT",9105,"อบยาง RT",null],["SF11","ปรับสภาพ RT","RT",9107,"ปรับสภาพ RT",null],["SF12","ซ่อมบำรุง","RT",9100,"บจก.ห้าดาวแทรค",null],["SF14","วิจัยและพัฒนา","RT",9100,"บจก.ห้าดาวแทรค",null],["SF15","ปฏิบัติการแม่พิมพ์","RT",9106,"ปฏิบัติการแม่พิมพ์ RT",null],["SF99","ส่วนกลางรง","RT",9100,"บจก.ห้าดาวแทรค",null],["C103P-RT","ผสมยาง (ส่วน RT)","RT",null,null,null],["C910B-RT","บอยเลอร์ (ส่วน RT)","RT",null,null,null],["C400S-RT","Support (ส่วน RT)","RT",null,null,null]]; // [รหัส Express, ชื่อ Express, ฐาน, รหัส ERP, ชื่อ ERP, เป้าหมาย ชม./วัน]
@@ -688,8 +760,8 @@ function buildTemplateWorkbook(rows) {
 }
 
 async function exportExcelTemplate() {
-  if (!filtered.length) { alert('ไม่มีข้อมูลสำหรับ Export'); return; }
-  if (!window.ExcelJS) { alert('โหลดตัวสร้างไฟล์ Excel ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้า'); return; }
+  if (!filtered.length) { noDataDialog(); return; }
+  if (!window.ExcelJS) { showDialog({ type: 'error', title: 'โหลดตัวสร้างไฟล์ Excel ไม่สำเร็จ', message: 'กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต แล้วรีเฟรชหน้าใหม่' }); return; }
   showLov('กำลังสร้างไฟล์ Excel...');
   try {
     const { wb, unmatched } = buildTemplateWorkbook(filtered);
@@ -704,7 +776,14 @@ async function exportExcelTemplate() {
     URL.revokeObjectURL(a.href);
     hideLov();
     if (unmatched.hours > 0) {
-      alert('Export สำเร็จ\nมีโอที ' + unmatched.hours.toFixed(2) + ' ชม. ที่ไม่มีรหัส Express ใน Template (แสดงแยกไว้ใต้แถวรวมในไฟล์)');
+      showDialog({
+        type: 'success',
+        title: 'Export สำเร็จ',
+        message: 'ดาวน์โหลดไฟล์ Excel เรียบร้อยแล้ว แต่มีโอทีส่วนหนึ่งที่ไม่อยู่ในรายการแผนกของ Template',
+        stat: { value: unmatched.hours.toFixed(2) + ' ชม.', label: 'โอทีที่ไม่มีรหัส Express ใน Template' },
+        chips: [...unmatched.depts],
+        note: 'ส่วนนี้แสดงแยกไว้ใต้แถวรวมในไฟล์ และไม่รวมในยอดรวมด้านบน'
+      });
     }
   } catch (e) {
     hideLov();
@@ -727,7 +806,7 @@ function closeLogin() {
 }
 
 async function requestExportSQL() {
-  if (!filtered.length) { alert('ไม่มีข้อมูลสำหรับ Export'); return; }
+  if (!filtered.length) { noDataDialog(); return; }
   if (!sqlAuthCode) { openLogin(); return; }
   await runAuthorizedExport();
 }
@@ -771,7 +850,7 @@ async function runAuthorizedExport() {
     if (!data || !data.ok) {
       const notAllowed = data && data.reason === 'not_allowed';
       sqlAuthCode = null;
-      if (notAllowed) alert('บัญชีนี้ไม่มีสิทธิ์ Export SQL กรุณาติดต่อผู้ดูแลระบบ');
+      if (notAllowed) showDialog({ type: 'error', title: 'ไม่มีสิทธิ์ Export SQL', message: 'บัญชีนี้ไม่อยู่ในรายชื่อผู้ได้รับสิทธิ์ กรุณาติดต่อผู้ดูแลระบบ' });
       else openLogin('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่');
       return;
     }
@@ -784,7 +863,7 @@ async function runAuthorizedExport() {
 
 // ===== EXPORT SQL: ตัวสร้างไฟล์ (เรียกผ่าน runAuthorizedExport เท่านั้น) =====
 function doExportSQL(byName) {
-  if (!filtered.length) { alert('ไม่มีข้อมูลสำหรับ Export'); return; }
+  if (!filtered.length) { noDataDialog(); return; }
 
   const TABLE = 'ot_records_export';
   const q = v => (v === '' || v == null) ? 'NULL' : "'" + String(v).replace(/'/g, "''") + "'";
@@ -864,7 +943,7 @@ function doExportSQL(byName) {
 
 // ===== EXPORT PDF =====
 function exportPDF() {
-  if (!filtered.length) { alert('ไม่มีข้อมูลสำหรับ Export'); return; }
+  if (!filtered.length) { noDataDialog(); return; }
   const deptName = document.getElementById('deptSelect').value;
   let dateLabel = '';
   if (period === 'day') dateLabel = document.getElementById('inDay').value;
