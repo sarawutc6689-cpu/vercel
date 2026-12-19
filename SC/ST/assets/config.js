@@ -4,5 +4,6 @@ window.APP_CONFIG = {
   SUPABASE_URL: 'https://goaczlveetdfadzlecjr.supabase.co',
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdvYWN6bHZlZXRkZmFkemxlY2pyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1NzY1NDgsImV4cCI6MjExMzE1MjU0OH0._rpkyK2afEJD7MJSNvEyubXYjJhqAperH6Bf8I33L1w',
   BUCKET: 'product-images',
-  MAX_IMAGES: 5
+  MAX_IMAGES: 5 ,
+  DRIVE_URL: 'https://script.google.com/macros/s/AKfycbywSzMCNi_2O62Xh15KekoPxIPzm3kDidr6gBAFKV3-lK7wSY1anXl2mZWyAtWvSiM4bQ/exec'
 };
