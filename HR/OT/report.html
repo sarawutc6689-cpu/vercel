@@ -36,6 +36,13 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);fon
 .cg label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2)}
 .cg select,.cg input{border:1px solid var(--border2);border-radius:7px;padding:7px 11px;font-family:'Sarabun',sans-serif;font-size:13px;color:var(--text);background:var(--surface);outline:none;transition:border-color .2s;min-width:145px}
 .cg select:focus,.cg input:focus{border-color:var(--primary-mid);box-shadow:0 0 0 3px rgba(59,130,246,.12)}
+.cg select,.cg input{min-width:0}
+#deptSelect,#unitSelect{width:175px;text-overflow:ellipsis}
+.cg input[type=date],.cg input[type=month]{width:150px}
+#inYear{width:150px}
+.rng{display:none;gap:12px;flex-wrap:nowrap}
+.btn-grp{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.btn-grp .btn-ref{padding:7px 12px}
 .period-tabs{display:flex}
 .pt{padding:7px 15px;border:1px solid var(--border2);background:var(--surface);cursor:pointer;font-family:'Sarabun',sans-serif;font-size:13px;color:var(--text2);transition:all .15s;font-weight:500}
 .pt:first-child{border-radius:7px 0 0 7px}
@@ -208,17 +215,19 @@ tbody td{padding:9px 12px;font-size:13px;vertical-align:middle}
       <label>ปี</label>
       <select id="inYear" onchange="applyFilters()"></select>
     </div>
-    <div class="cg" id="grpRange" style="display:none">
-      <label>ตั้งแต่วันที่</label>
-      <input type="date" id="inRangeStart" onchange="applyFilters()">
+    <div class="rng" id="grpRangeBoth">
+      <div class="cg" id="grpRange">
+        <label>ตั้งแต่วันที่</label>
+        <input type="date" id="inRangeStart" onchange="applyFilters()">
+      </div>
+      <div class="cg" id="grpRangeEnd">
+        <label>ถึงวันที่</label>
+        <input type="date" id="inRangeEnd" onchange="applyFilters()">
+      </div>
     </div>
-    <div class="cg" id="grpRangeEnd" style="display:none">
-      <label>ถึงวันที่</label>
-      <input type="date" id="inRangeEnd" onchange="applyFilters()">
-    </div>
-    <div style="display:flex;gap:7px;margin-left:auto;flex-wrap:wrap">
+    <div class="btn-grp">
       <button class="btn-ref" onclick="reloadCurrent()">🔄 รีเฟรช</button>
-      <button class="btn-ref" style="background:#059669" onclick="exportExcelTemplate()">⬇️ CSV</button>
+      <button class="btn-ref" style="background:#059669" onclick="exportExcelTemplate()" title="Export Excel ตามแบบ Template OT">⬇️ Excel</button>
       <button class="btn-ref" style="background:#475569" onclick="requestExportSQL()">🔒 SQL</button>
       <button class="btn-ref" style="background:#dc2626" onclick="exportPDF()">🖨️ PDF</button>
     </div>
@@ -475,8 +484,7 @@ function setPeriod(p) {
   document.getElementById('grpDay').style.display   = p==='day'  ?'':'none';
   document.getElementById('grpMonth').style.display = p==='month'?'':'none';
   document.getElementById('grpYear').style.display  = p==='year' ?'':'none';
-  document.getElementById('grpRange').style.display = p==='range'?'':'none';
-  document.getElementById('grpRangeEnd').style.display = p==='range'?'':'none';
+  document.getElementById('grpRangeBoth').style.display = p==='range'?'flex':'none';
   applyFilters();
 }
 
