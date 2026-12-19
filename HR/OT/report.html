@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>รายงานโอที — สระบุรี</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -182,7 +183,7 @@ tbody td{padding:9px 12px;font-size:13px;vertical-align:middle}
     </div>
     <div style="display:flex;gap:7px;margin-left:auto;flex-wrap:wrap">
       <button class="btn-ref" onclick="reloadCurrent()">🔄 รีเฟรช</button>
-      <button class="btn-ref" style="background:#059669" onclick="exportCSV()">⬇️ CSV</button>
+      <button class="btn-ref" style="background:#059669" onclick="exportExcelTemplate()">⬇️ CSV </button>
       <button class="btn-ref" style="background:#475569" onclick="requestExportSQL()">🔒 SQL</button>
       <button class="btn-ref" style="background:#dc2626" onclick="exportPDF()">🖨️ PDF</button>
     </div>
@@ -567,24 +568,148 @@ function hideLov(){document.getElementById('lov').classList.remove('show')}
 function showErr(m){const el=document.getElementById('errBox');el.innerHTML='⚠️ '+m;el.classList.add('show')}
 function hideErr(){document.getElementById('errBox').classList.remove('show')}
 
-// ===== EXPORT CSV =====
-function exportCSV() {
+// ===== EXPORT EXCEL (Template OT รายเดือน: แผนก Express x วันที่ 1-31) =====
+const OT_TPL_NOTE = " ค่าแรง  OT ที่ต้องกรอกมือ จากที่ทุกหน่วยงานเข้าไปแจ้ง ชม การขอทำ OT ใน Link  Itเขียน ";
+const OT_TPL_ROWS = [["C101","คลังวัตถุดิบ","SD",7101,"คลังวัตถุดิบ",null],["C102","เตรียมวัตถุดิบ","SD",5100,"เตรียมวัตถุดิบ",null],["C103","ผสมยาง","SD",5200,"ผสมยาง",null],["C104","QA (ยกเลิกแล้ว ใช้ C204)","SD",8200,"ควบคุมคุณภาพ",null],["C201","เตรียมชิ้นส่วน","SD",5300,"เตรียมชิ้นส่วน",25],["C202","ขึ้นรูปล้อยางตัน","SD",5400,"ขึ้นรูป",23],["C203","โพลิยูรีเทน","SD",5500,"PU",null],["C204","QC","SD",8200,"ควบคุมคุณภาพ",12],["C206","คลังสินค้า","SD",7100,"คลังสินค้า",null],["C208","ผลิตแม่พิมพ์","SD",6100,"ผลิตแม่พิมพ์",null],["C209","ปฏิบัติการแม่พิมพ์","SD",5600,"ปฎิบัติการแม่พิมพ์",null],["C210","ปอกเหล็ก","SD",5700,"เตรียมปลอกเหล็ก",null],["C211","ซ่อมบำรุง2","SD",7301,"ซ่อมบำรุง",null],["C212","ปรับสภาพ","SD",5800,"ปรับสภาพ Solid",null],["C214","เตรียมโครงยาง","SD",5900,"ขูดโครงยาง",null],["C215","พ่นปลอกเหล็ก","SD",5710,"พ่นปลอกเหล็ก",null],["C902","บริหาร ISO","SD",1200,"ISO",null],["C904","วางแผน","SD",7200,"วางแผนการผลิต",null],["C905","คลังพัสดุ","SD",7102,"คลังพัสดุ",null],["C908","บริการยานยนต์/เซอร์วิส","SD",7400,"บริการยานยนต์",null],["C910","บอยเลอร์","SD",7302,"Utility",3],["C911","ส่วนกลาง","SD",9000,"CENTER",null],["C912","R&D","SD",8100,"ฝ่ายวิจัยและพัฒนา",null],["C915","ซ่อมบำรุงโครงการ","SD",7500,"ซ่อมบำรุงโครงการ",null],["C916","ความปลอดภัยและชีวอนามัย","SD",3200,"ความปลอดภัยและอาชีวอนามัย",null],["C917","AUTOMATION","SD",7800,"Automation (PLC)",null],["C918","แผนกเซอร์วิส","SD",7400,"บริการยานยนต์",null],["C919","พัฒนาผลิตภัณฑ์","SD",8101,"พัฒนาผลิตภัณฑ์",null],["C920","ฝ่ายอาคาร","SD",7900,"อาคารและสถานที่",null],["C921","Product Waranty & Claims","SD",null,null,null],["C103P-SD","ผสมยาง (ส่วน SD)","SD",null,null,null],["C910B-SD","บอยเลอร์ (ส่วน SD)","SD",null,null,null],["C400S-SD","Support (ส่วน SD)","SD",null,null,null],["SF01","ธุรการงานบุคคล","RT",9100,"บจก.ห้าดาวแทรค",null],["SF03","วางแผน","RT",9100,"บจก.ห้าดาวแทรค",null],["SF04","คลังวัตถุดิบ","RT",9100,"บจก.ห้าดาวแทรค",null],["SF05","คลังสินค้า","RT",9100,"บจก.ห้าดาวแทรค",null],["SF06","QC","RT",9101,"QC / QG  RT",null],["SF07","เตรียม M/P","RT",9102,"เตรียม M/P RT",null],["SF08","เตรียมยาง","RT",9103,"เตรียมยาง RT",null],["SF09","ออกลวด","RT",9104,"เตรียมลวดฉาบ RT",null],["SF10","อบยาง","RT",9105,"อบยาง RT",null],["SF11","ปรับสภาพ RT","RT",9107,"ปรับสภาพ RT",null],["SF12","ซ่อมบำรุง","RT",9100,"บจก.ห้าดาวแทรค",null],["SF14","วิจัยและพัฒนา","RT",9100,"บจก.ห้าดาวแทรค",null],["SF15","ปฏิบัติการแม่พิมพ์","RT",9106,"ปฏิบัติการแม่พิมพ์ RT",null],["SF99","ส่วนกลางรง","RT",9100,"บจก.ห้าดาวแทรค",null],["C103P-RT","ผสมยาง (ส่วน RT)","RT",null,null,null],["C910B-RT","บอยเลอร์ (ส่วน RT)","RT",null,null,null],["C400S-RT","Support (ส่วน RT)","RT",null,null,null]]; // [รหัส Express, ชื่อ Express, ฐาน, รหัส ERP, ชื่อ ERP, เป้าหมาย ชม./วัน]
+const OT_NUMFMT = '_(* #,##0.00_);_(* \\(#,##0.00\\);_(* \\-??_);_(@_)';
+
+// unit_code -> รหัส Express  (101-1-1 -> C101, 204-4-1 -> C204, SF06-1 -> SF06)
+function expressCodeOf(unitCode) {
+  const first = String(unitCode || '').split('-')[0].trim();
+  if (/^SF\d+$/i.test(first)) return first.toUpperCase();
+  if (/^\d{3}$/.test(first)) return 'C' + first;
+  return '';
+}
+
+function buildTemplateWorkbook(rows) {
+  const known = new Set(OT_TPL_ROWS.map(r => r[0]));
+  const byMonth = new Map();
+  rows.forEach(r => {
+    const key = r.date.getFullYear() + '-' + String(r.date.getMonth() + 1).padStart(2, '0');
+    if (!byMonth.has(key)) byMonth.set(key, []);
+    byMonth.get(key).push(r);
+  });
+
+  const wb = new ExcelJS.Workbook();
+  const thin = { style: 'thin' };
+  const box = { top: thin, left: thin, bottom: thin, right: thin };
+  const fillOf = argb => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
+  const FILL_DATA = 'FFC2F1C8', FILL_TARGET = 'FFD9F2D0', FILL_HEAD = 'FF1F3864', FILL_DAY = 'FF0070C0';
+  const fTah = { name: 'Tahoma', size: 10 };
+  const fBro = { name: 'Browallia New', size: 14 };
+  const fUPC = { name: 'BrowalliaUPC', size: 14 };
+  const colL = n => { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+  const FIRST = 7, LAST = 37;           // G .. AK = วันที่ 1..31
+  const R0 = 5, RN = R0 + OT_TPL_ROWS.length - 1, RT = RN + 1;  // แถวข้อมูล / แถวรวม
+  const unmatchedAll = { hours: 0, depts: new Set() };
+
+  [...byMonth.keys()].sort().forEach(key => {
+    const [y, m] = key.split('-').map(Number);
+    const dim = new Date(y, m, 0).getDate();
+    const ws = wb.addWorksheet(`${y + 543}-${String(m).padStart(2, '0')}`);
+    ws.getColumn(1).width = 12; ws.getColumn(2).width = 18.86; ws.getColumn(3).width = 6;
+    ws.getColumn(4).width = 12; ws.getColumn(5).width = 22.43; ws.getColumn(6).width = 14.57;
+    for (let c = FIRST; c <= LAST; c++) ws.getColumn(c).width = 9;
+
+    // สรุปชั่วโมงต่อ (รหัส Express, วัน)
+    const grid = {}, un = new Array(32).fill(0), unDepts = new Set();
+    byMonth.get(key).forEach(r => {
+      const d = r.date.getDate(), code = expressCodeOf(r.unitCode);
+      if (known.has(code)) { (grid[code] = grid[code] || {})[d] = ((grid[code] || {})[d] || 0) + r.otHrs; }
+      else { un[d] += r.otHrs; unmatchedAll.hours += r.otHrs; const nm = r.unitLabel || r.department; unDepts.add(nm); unmatchedAll.depts.add(nm); }
+    });
+
+    // แถว 1-3
+    ws.getCell('A1').value = OT_TPL_NOTE; ws.getCell('A1').font = { name: 'Tahoma', size: 11 };
+    [['5211-13', 'ค่าล่วงเวลาพนักงานฝ่ายผลิต', 5610201, 'ค่าล่วงเวลา พนง.-ฝ่ายผลิต'],
+     ['5212-13', 'ค่าล่วงเวลาพนักงานโรงงาน', 5611201, 'ค่าล่วงเวลา']].forEach((a, i) => {
+      const r = 2 + i;
+      [[1, a[0]], [2, a[1]], [4, a[2]], [5, a[3]]].forEach(([c, v]) => { const cell = ws.getCell(r, c); cell.value = v; cell.font = fBro; });
+    });
+    ws.getRow(2).height = 20.25; ws.getRow(3).height = 19.5; ws.getRow(4).height = 39;
+    for (let c = FIRST; c <= LAST; c++) {
+      const h = ws.getCell(3, c); h.value = 'ชม'; h.font = { ...fUPC, color: { argb: 'FFFF0000' } }; h.alignment = { horizontal: 'center' };
+    }
+
+    // แถว 4 หัวตาราง
+    ['รหัสแผนก Express', 'ชื่อแผนก Express', 'ฐาน', 'รหัสแผนก ERP', 'ชื่อแผนก ERP', 'เป้าหมาย ชม/ Day'].forEach((t, i) => {
+      const c = ws.getCell(4, i + 1); c.value = t;
+      c.font = { ...fTah, bold: true, color: { argb: 'FFFFFFFF' } };
+      c.fill = fillOf(FILL_HEAD); c.border = box;
+      c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    });
+    for (let d = 1; d <= 31; d++) {
+      const c = ws.getCell(4, FIRST + d - 1); c.value = d;
+      c.font = { ...fUPC, color: { argb: 'FFFFFFFF' } }; c.fill = fillOf(FILL_DAY); c.alignment = { horizontal: 'center' };
+    }
+
+    // แถวข้อมูล
+    OT_TPL_ROWS.forEach((t, i) => {
+      const r = R0 + i; ws.getRow(r).height = 19.5;
+      t.forEach((v, j) => {
+        const c = ws.getCell(r, j + 1);
+        if (v !== null && v !== undefined) c.value = v;
+        c.font = fTah;
+        if (j < 5) c.border = box;
+        if (j === 5 && v !== null) c.fill = fillOf(FILL_TARGET);
+      });
+      for (let d = 1; d <= 31; d++) {
+        const c = ws.getCell(r, FIRST + d - 1);
+        c.font = fUPC; c.fill = fillOf(FILL_DATA); c.alignment = { horizontal: 'center' }; c.numFmt = OT_NUMFMT;
+        if (d <= dim) c.value = Math.round((((grid[t[0]] || {})[d]) || 0) * 100) / 100;
+      }
+    });
+
+    // แถวรวม (สูตร)
+    ws.getRow(RT).height = 19.5;
+    for (let d = 1; d <= 31; d++) {
+      const col = colL(FIRST + d - 1), c = ws.getCell(RT, FIRST + d - 1);
+      c.font = fUPC; c.fill = fillOf(FILL_DATA); c.alignment = { horizontal: 'center' };
+      c.border = { top: thin }; c.numFmt = OT_NUMFMT;
+      if (d <= dim) c.value = { formula: `SUM(${col}${R0}:${col}${RN})` };
+    }
+
+    // ชั่วโมงที่ไม่อยู่ใน Template (ไม่รวมในแถวรวมด้านบน)
+    const RU = RT + 2;
+    const lab = ws.getCell(RU, 2);
+    lab.value = 'ชม.โอทีที่ไม่มีรหัส Express ใน Template (ไม่รวมในยอดรวมด้านบน)';
+    lab.font = { ...fTah, bold: true, color: { argb: 'FFC00000' } };
+    for (let d = 1; d <= dim; d++) {
+      const c = ws.getCell(RU, FIRST + d - 1);
+      c.value = Math.round(un[d] * 100) / 100; c.font = fUPC; c.alignment = { horizontal: 'center' }; c.numFmt = OT_NUMFMT;
+    }
+    const nt = ws.getCell(RU + 1, 2);
+    nt.value = unDepts.size ? 'หน่วย/แผนกที่ไม่ตรง Template: ' + [...unDepts].join(', ') : 'ไม่มีรายการนอก Template';
+    nt.font = { ...fTah, italic: true, color: { argb: 'FF595959' } };
+
+    ws.views = [{ state: 'frozen', xSplit: 6, ySplit: 4 }];
+  });
+  return { wb, unmatched: unmatchedAll };
+}
+
+async function exportExcelTemplate() {
   if (!filtered.length) { alert('ไม่มีข้อมูลสำหรับ Export'); return; }
-  const BOM = '\uFEFF';
-  const headers = ['วันที่','รหัสพนักงาน','ชื่อ-นามสกุล','แผนก','รหัสหน่วย','ชื่อหน่วย','เวลาเริ่ม','เวลาสิ้นสุด','ชม.OT(รายการ)','ชม.OT รวม/เดือน','ชม.OT รวม/ปี','หมายเหตุ'];
-  const rows = filtered.map(r => [
-    r.dateStr, r.empId, r.name, r.department, r.unitCode, r.unitName, r.start, r.end,
-    r.otHrs.toFixed(2), r.monthWork.toFixed(1), r.yearWork.toFixed(1), r.note
-  ].map(v => '"' + String(v||'').replace(/"/g,'""') + '"').join(','));
-  const csv = BOM + [headers.join(','), ...rows].join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  const deptName = document.getElementById('deptSelect').value;
-  a.href = url;
-  a.download = 'OT_' + deptName + '_' + new Date().toLocaleDateString('th-TH').replace(/\//g,'-') + '.csv';
-  a.click();
-  URL.revokeObjectURL(url);
+  if (!window.ExcelJS) { alert('โหลดตัวสร้างไฟล์ Excel ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้า'); return; }
+  showLov('กำลังสร้างไฟล์ Excel...');
+  try {
+    const { wb, unmatched } = buildTemplateWorkbook(filtered);
+    const buf = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const deptName = document.getElementById('deptSelect').value;
+    const safe = (deptName === '__ALL__' ? 'ALL' : deptName).replace(/[\\/:*?"<>|]/g, '_');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'OT_Template_' + safe + '_' + formatDateInput(new Date()) + '.xlsx';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    hideLov();
+    if (unmatched.hours > 0) {
+      alert('Export สำเร็จ\nมีโอที ' + unmatched.hours.toFixed(2) + ' ชม. ที่ไม่มีรหัส Express ใน Template (แสดงแยกไว้ใต้แถวรวมในไฟล์)');
+    }
+  } catch (e) {
+    hideLov();
+    showErr('สร้างไฟล์ Excel ไม่สำเร็จ: ' + e.message);
+  }
 }
 
 // ===== EXPORT SQL (ต้องเข้าสู่ระบบและอยู่ในรายชื่อที่ได้รับสิทธิ์) =====
