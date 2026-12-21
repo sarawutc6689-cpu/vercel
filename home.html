@@ -101,6 +101,11 @@ footer{padding-bottom:100px}
 .hint::after{content:"";position:absolute;right:-7px;top:50%;width:10px;height:10px;background:#fff;border:solid #e11d2e;border-width:2px 2px 0 0;transform:translateY(-50%) rotate(45deg)}
 .chat:not([hidden])~.hint{display:none}
 .icon.duo{display:flex;justify-content:center;align-items:center;gap:3px;font-size:.85rem}
+/* หนูแดง AI (มุมซ้ายล่าง) */
+.aibot{position:fixed;left:18px;bottom:18px;z-index:20;width:68px;height:62px;border:3px solid #fff;border-radius:18px;background:linear-gradient(135deg,#ff3347,#8d0a1d);color:#fff;font-weight:700;box-shadow:0 10px 26px rgba(0,0,0,.6);cursor:pointer}
+.aibot::before{content:"●";position:absolute;left:50%;bottom:100%;translate:-50% 3px;color:#ff3347;line-height:1}
+.chat.ai{right:auto;left:18px;width:min(440px,calc(100vw - 36px));max-height:min(620px,calc(100vh - 120px))}
+@media(max-width:560px){.hint{max-width:calc(100vw - 205px);font-size:.75rem;padding:6px 10px}}
 </style>
 </head>
 <body>
@@ -133,11 +138,18 @@ footer{padding-bottom:100px}
 <button type="button" class="hint" id="hint">สวัสดีครับ....ให้น้องล้อช่วยเหลืออะไรครับ</button>
 <button type="button" class="bot" id="bot" aria-label="เปิดผู้ช่วยตอบคำถาม"><i></i><i></i></button>
 
+<div class="chat ai" id="aiChat" role="dialog" aria-label="หนูแดง AI" hidden>
+  <div class="chat-head">หนูแดง AI<button type="button" id="aiClose" aria-label="ปิด">✕</button></div>
+  <div class="log" id="aiLog" aria-live="polite"><div class="msg">สวัสดีค่ะ หนูแดงเป็น AI อาจตอบผิดได้ กรุณาอย่าพิมพ์ข้อมูลส่วนตัวหรือความลับบริษัทนะคะ</div></div>
+  <form class="ask" id="aiAsk"><input id="aiQ" aria-label="ถามหนูแดง AI" placeholder="ถามหนูแดงได้ทุกเรื่อง..." maxlength="1000" autocomplete="off"><button id="aiSend">ส่ง</button></form>
+</div>
+<button type="button" class="aibot" id="aiBot" aria-label="เปิดหนูแดง AI">AI</button>
+
 <script>
 const SHEET_ID = '1xadpjbQOM4DlpcAjQNuIgdVzLFdPI32xnGCRDMHZylw';
 
 const departments = [
-  ['แผนกซ่อมบำรุงและไฟฟ้า','ซ่อมบำรุงอุปกรณ์ เครื่องจักร และระบบไฟฟ้า','https://sites.google.com/view/mouldmatema','tools'],
+  ['ฝ่ายวิศวกรรม','ซ่อมบำรุงอุปกรณ์ เครื่องจักร และระบบไฟฟ้า','https://sites.google.com/view/mouldmatema','tools'],
   ['แผนกเทคโนโลยีสารสนเทศ','ระบบไอที เครือข่าย พัฒนาซอฟต์แวร์ และสนับสนุนด้านเทคโนโลยี','https://mouldmate.vercel.app/IT/Home.html','laptop-code'],
   ['ฝ่ายทรัพยากรบุคคลและความปลอดภัย','งานบุคคล สวัสดิการ พัฒนาบุคลากร และธุรการ','https://mouldmate.vercel.app/HR/Main.html','users','helmet-safety'],
   ['ฝ่ายซัพพลายเชนและโลจิสติก','รับ-ส่งพัสดุเข้าโรงงาน','https://mouldmate.vercel.app/SC/Home.html','pallet'],
@@ -269,6 +281,41 @@ $('ask').onsubmit = e => {
   $('q').value = '';
 };
 say('สวัสดีครับ อยากทราบเรื่องอะไรเกี่ยวกับเว็บไซต์นี้?');
+
+// ===== หนูแดง AI =====
+function aiSay(text, me) {
+  const el = Object.assign(document.createElement('div'), {className:'msg' + (me ? ' me' : ''), textContent:text});
+  $('aiLog').append(el);
+  $('aiLog').scrollTop = $('aiLog').scrollHeight;
+  return el;
+}
+function toggleAi(open) {
+  $('aiChat').hidden = !open;
+  if (open) $('chat').hidden = true;
+  (open ? $('aiQ') : $('aiBot')).focus();
+}
+$('aiBot').onclick = () => toggleAi($('aiChat').hidden);
+$('aiClose').onclick = () => toggleAi(false);
+$('aiChat').onkeydown = e => { if (e.key === 'Escape') toggleAi(false); };
+[$('bot'), $('hint')].forEach(b => b.addEventListener('click', () => { $('aiChat').hidden = true; }));
+$('aiAsk').onsubmit = async e => {
+  e.preventDefault();
+  const message = $('aiQ').value.trim();
+  if (!message || $('aiSend').disabled) return;
+  aiSay(message, true);
+  $('aiQ').value = '';
+  $('aiSend').disabled = true;
+  const wait = aiSay('กำลังคิด...');
+  try {
+    const r = await fetch('/api/nudaeng', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message})});
+    if (r.status === 429) wait.textContent = 'ตอนนี้ใช้งานเกินโควตา ลองใหม่ภายหลังนะคะ';
+    else if (!r.ok) throw new Error([r.status, (await r.json().catch(() => ({}))).detail].filter(Boolean).join(' '));
+    else wait.textContent = (await r.json()).reply;
+  } catch (err) {
+    wait.textContent = 'หนูแดงยังตอบไม่ได้ตอนนี้ค่ะ ใช้น้องล้อหรือกดการ์ดแผนกได้เลยนะคะ (รหัส: ' + err.message + ')';
+  }
+  $('aiSend').disabled = false;
+};
 </script>
 </body>
 </html>
