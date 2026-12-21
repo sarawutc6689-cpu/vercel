@@ -100,6 +100,7 @@ footer{padding-bottom:100px}
 .hint{position:fixed;right:100px;bottom:30px;z-index:20;max-width:calc(100vw - 124px);padding:10px 16px;border:2px solid #e11d2e;border-radius:16px;background:#fff;color:#4a0610;font-size:.9rem;font-weight:500;box-shadow:0 8px 22px rgba(0,0,0,.5);cursor:pointer;animation:bob 3s ease-in-out infinite}
 .hint::after{content:"";position:absolute;right:-7px;top:50%;width:10px;height:10px;background:#fff;border:solid #e11d2e;border-width:2px 2px 0 0;transform:translateY(-50%) rotate(45deg)}
 .chat:not([hidden])~.hint{display:none}
+.icon.duo{display:flex;justify-content:center;align-items:center;gap:3px;font-size:.85rem}
 </style>
 </head>
 <body>
@@ -141,7 +142,7 @@ const departments = [
   ['ฝ่ายทรัพยากรบุคคลและความปลอดภัย','งานบุคคล สวัสดิการ พัฒนาบุคลากร และธุรการ','https://mouldmate.vercel.app/HR/Main.html','users','helmet-safety'],
   ['ฝ่ายซัพพลายเชนและโลจิสติก','รับ-ส่งพัสดุเข้าโรงงาน','https://mouldmate.vercel.app/SC/Home.html','pallet'],
   ['ฝ่ายบัญชีและการเงิน','ค้นหารหัสทรัพย์สิน เบิกเงินสดย่อย','','file-invoice-dollar'],
-  ['ฝ่ายเทคโนโลยีและคุณภาพ','ควบคุมและพัฒนาคุณภาพผลิตภัณฑ์','','clipboard-check'],
+  ['ฝ่ายเทคโนโลยีคุณภาพ','ควบคุมและพัฒนาคุณภาพผลิตภัณฑ์','','clipboard-check'],
   ['ฝ่ายผลิต','วางแผนและควบคุมกระบวนการผลิต','','industry']
 ];
 
@@ -150,10 +151,10 @@ const $ = id => document.getElementById(id);
 function renderDepts() {
   const q = $('search').value.trim().toLowerCase();
   const list = departments.filter(d => (d[0] + ' ' + d[1]).toLowerCase().includes(q));
-  $('depts').innerHTML = list.map(([name, desc, url, icon], i) => `
+  $('depts').innerHTML = list.map(([name, desc, url, ...icons], i) => `
     <${url ? `a href="${url}" target="_blank" rel="noopener"` : 'div'} class="dept${url ? '' : ' soon'}" style="--i:${i}">
       ${url ? '' : '<span class="card-badge">ยังไม่เปิดใช้</span>'}
-      <span class="icon"><i class="fas fa-${icon}"></i></span>
+      <span class="icon${icons.length > 1 ? ' duo' : ''}">${icons.map(n => `<i class="fas fa-${n}"></i>`).join('')}</span>
       <h3>${name}</h3><p>${desc}</p>
       <span class="go">${url ? 'เข้าสู่ระบบ <i class="fas fa-arrow-up-right-from-square"></i>' : '<i class="fas fa-lock"></i> เร็วๆ นี้'}</span>
     </${url ? 'a' : 'div'}>`).join('') || '<p class="empty">ไม่พบแผนกที่ค้นหา ลองใช้คำอื่น หรือลบคำค้นเพื่อดูทั้งหมด</p>';
@@ -186,7 +187,7 @@ $('depts').addEventListener('pointerout', e => {
 
 // ===== ผู้ช่วยตอบคำถาม (ไม่ใช้ AI) =====
 // คำค้นของแต่ละแผนก เรียงตามลำดับใน departments
-const deptKeys = [['ซ่อม','ไฟฟ้า','เครื่องจักร'], ['ไอที','คอม','เน็ต','สารสนเทศ','ซอฟต์แวร์'], ['บุคคล','ธุรการ','สวัสดิการ','hr'],
+const deptKeys = [['ซ่อม','ไฟฟ้า','เครื่องจักร'], ['ไอที','คอม','เน็ต','สารสนเทศ','ซอฟต์แวร์'], ['บุคคล','ธุรการ','สวัสดิการ','hr','ความปลอดภัย','เซฟตี้','safety'],
   ['พัสดุ','ซัพพลาย','โลจิสติก','ขนส่ง'], ['บัญชี','การเงิน','เบิก','ทรัพย์สิน'], ['คุณภาพ','qc'], ['ผลิต']];
 
 // แก้หรือเพิ่มคำถามคำตอบได้ที่นี่
