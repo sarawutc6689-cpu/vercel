@@ -128,7 +128,7 @@ footer{padding-bottom:100px}
   <div class="chat-head">น้องล้อ ผู้ช่วยประจำเว็บ<button type="button" id="close" aria-label="ปิด">✕</button></div>
   <div class="log" id="log" aria-live="polite"></div>
   <div class="chips" id="chips"></div>
-  <form class="ask" id="ask"><input id="q" aria-label="พิมพ์คำถาม" placeholder="พิมพ์คำถาม..." autocomplete="off"><button>ส่ง</button></form>
+  <form class="ask" id="ask"><input id="q" aria-label="พิมพ์คำถาม" placeholder="พิมพ์คำถาม หรือ โอที, พัสดุ, เบิก..." autocomplete="off"><button>ส่ง</button></form>
 </div>
 <button type="button" class="hint" id="hint">สวัสดีครับ....ให้น้องล้อช่วยเหลืออะไรครับ</button>
 <button type="button" class="bot" id="bot" aria-label="เปิดผู้ช่วยตอบคำถาม"><i></i><i></i></button>
@@ -137,7 +137,7 @@ footer{padding-bottom:100px}
 const SHEET_ID = '1xadpjbQOM4DlpcAjQNuIgdVzLFdPI32xnGCRDMHZylw';
 
 const departments = [
-  ['ฝ่ายวิศวกรรม','ซ่อมบำรุงอุปกรณ์ เครื่องจักร และระบบไฟฟ้า','https://sites.google.com/view/mouldmatema','tools'],
+  ['แผนกซ่อมบำรุงและไฟฟ้า','ซ่อมบำรุงอุปกรณ์ เครื่องจักร และระบบไฟฟ้า','https://sites.google.com/view/mouldmatema','tools'],
   ['แผนกเทคโนโลยีสารสนเทศ','ระบบไอที เครือข่าย พัฒนาซอฟต์แวร์ และสนับสนุนด้านเทคโนโลยี','https://mouldmate.vercel.app/IT/Home.html','laptop-code'],
   ['ฝ่ายทรัพยากรบุคคลและความปลอดภัย','งานบุคคล สวัสดิการ พัฒนาบุคลากร และธุรการ','https://mouldmate.vercel.app/HR/Main.html','users','helmet-safety'],
   ['ฝ่ายซัพพลายเชนและโลจิสติก','รับ-ส่งพัสดุเข้าโรงงาน','https://mouldmate.vercel.app/SC/Home.html','pallet'],
@@ -242,7 +242,11 @@ function answer(text) {
   const faq = faqs.find(f => f.q === text) || faqs.find(f => has(f.keys));
   if (faq) return say(faq.a());
   const d = departments[deptKeys.findIndex(has)];
-  if (d) return say(`${d[0]}\n${d[1]}${d[2] ? '' : '\n(ยังไม่เปิดใช้)'}`, false, d[2]);
+  if (d) {
+    if (!d[2]) return say(d[0] + ' ยังไม่เปิดใช้ครับ');
+    window.open(d[2], '_blank', 'noopener');
+    return say('กำลังเปิด ' + d[0] + '\nถ้าหน้าไม่ขึ้น ให้กดลิงก์ด้านล่าง', false, d[2]);
+  }
   say('ขออภัย ยังไม่มีคำตอบเรื่องนี้ ลองเลือกคำถามด้านล่าง หรือพิมพ์ชื่อแผนก');
 }
 
