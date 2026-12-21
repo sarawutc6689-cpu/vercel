@@ -198,7 +198,9 @@ const faqs = [
 // ===== คำสั่งลัด: พิมพ์คำแล้วเปิดหน้านั้นทันที =====
 const shortcuts = [
   // TODO: เปลี่ยน url เป็นลิงก์หน้าโอทีโดยตรง (ตอนนี้เป็นหน้าหลักฝ่ายบุคคล)
-  {name:'โอที (ฝ่ายบุคคล)', match:/โอที|ล่วงเวลา|\bot\b/i, url:'https://mouldmate.vercel.app/HR/Main.html'}
+  {name:'โอที (ฝ่ายบุคคล)', match:/โอที|ล่วงเวลา|\bot\b/i, url:'https://mouldmate.vercel.app/HR/OT/main.html'}
+  {name:'โอน (ฝ่ายบุคคล)', match:/โอน|ส่วนกลาง|\bot\b/i, url:'https://mouldmate.vercel.app/HR/Center-Staff/pool-index.html'}
+  {name:'ยืม (ฝ่ายบุคคล)', match:/ยืม|ย้าย|\bot\b/i, url:'https://mouldmate.vercel.app/HR/Transfer/login.html'}
 ];
 
 function say(text, me, url) {
