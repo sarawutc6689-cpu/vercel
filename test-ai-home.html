@@ -149,11 +149,11 @@ footer{padding-bottom:100px}
 const SHEET_ID = '1xadpjbQOM4DlpcAjQNuIgdVzLFdPI32xnGCRDMHZylw';
 
 const departments = [
-  ['แผนกซ่อมบำรุงและไฟฟ้า','ซ่อมบำรุงอุปกรณ์ เครื่องจักร และระบบไฟฟ้า','https://sites.google.com/view/mouldmatema','tools'],
+  ['ฝ่ายวิศวกรรม','ซ่อมบำรุงอุปกรณ์ เครื่องจักร และระบบไฟฟ้า','https://sites.google.com/view/mouldmatema','tools'],
   ['แผนกเทคโนโลยีสารสนเทศ','ระบบไอที เครือข่าย พัฒนาซอฟต์แวร์ และสนับสนุนด้านเทคโนโลยี','https://mouldmate.vercel.app/IT/Home.html','laptop-code'],
   ['ฝ่ายทรัพยากรบุคคลและความปลอดภัย','งานบุคคล สวัสดิการ พัฒนาบุคลากร และธุรการ','https://mouldmate.vercel.app/HR/Main.html','users','helmet-safety'],
   ['ฝ่ายซัพพลายเชนและโลจิสติก','รับ-ส่งพัสดุเข้าโรงงาน','https://mouldmate.vercel.app/SC/Home.html','pallet'],
-  ['ฝ่ายบัญชีและการเงิน','ค้นหารหัสทรัพย์สิน เบิกเงินสดย่อย','https://sarawutc6689-cpu.github.io/Mouldmate-Acc/Home.html','file-invoice-dollar'],
+  ['ฝ่ายบัญชีและการเงิน','ค้นหารหัสทรัพย์สิน เบิกเงินสดย่อย','','file-invoice-dollar'],
   ['ฝ่ายเทคโนโลยีคุณภาพ','ควบคุมและพัฒนาคุณภาพผลิตภัณฑ์','','clipboard-check'],
   ['ฝ่ายผลิต','วางแผนและควบคุมกระบวนการผลิต','','industry']
 ];
@@ -215,7 +215,18 @@ const faqs = [
 // ===== คำสั่งลัด: พิมพ์คำแล้วเปิดหน้านั้นทันที =====
 const shortcuts = [
   // TODO: เปลี่ยน url เป็นลิงก์หน้าโอทีโดยตรง (ตอนนี้เป็นหน้าหลักฝ่ายบุคคล)
-  {name:'โอที (ฝ่ายบุคคล)', match:/โอที|ล่วงเวลา|\bot\b/i, url:'https://mouldmate.vercel.app/HR/Main.html'}
+  {name:'โอที (ฝ่ายบุคคล)', match:/โอที|ล่วงเวลา|\bot\b/i, url:'https://mouldmate.vercel.app/HR/OT/main.html'},
+  {name:'โอน (ฝ่ายบุคคล)', match:/โอน|ส่วนกลาง|\bot\b/i, url:'https://mouldmate.vercel.app/HR/Center-Staff/pool-index.html'},
+  {name:'ยืม (ฝ่ายบุคคล)', match:/ยืม|ย้าย|\bot\b/i, url:'https://mouldmate.vercel.app/HR/Transfer/login.html'},
+  {name:'หนังสือรับรอง (ฝ่ายบุคคล)', match:/หนังสือ|ขอ|รับรอง|\bot\b/i, url:'https://mouldmate.vercel.app/HR/Form/landing.html'},
+  {name:'ตารางกะทำงาน (ฝ่ายบุคคล)', match:/ตาราง|กะทำงาน|\bot\b/i, url:'https://mouldmate.vercel.app/HR/Work-Shift/index.html'},
+  {name:'จองห้องประชุม (ฝ่ายบุคคล)', match:/จองห้อง|ประชุม|\bot\b/i, url:'https://mouldmate.vercel.app/HR/Reservation/index.html'},
+  {name:'แจ้งปัญหาไอที (ฝ่ายไอที)', match:/แจ้งซ่อม|แจ้งปัญหา|\bot\b/i, url:'https://mouldmate.vercel.app/IT/Helpdesk/index.html'},
+  {name:'แบบฟอร์มไอที (ฝ่ายไอที)', match:/แจ้งซ่อม|แจ้งปัญหา|บำรุงรักษา|pm|\bot\b/i, url:'https://mouldmate.vercel.app/IT/Form/Form.html'},
+  {name:'ยานยนต์ (ฝ่ายยานยนต์ )', match:/จองรถ|ปฏิทิน|รถเข้า|แจ้งซ่อมรถ|มอบงาน|\bot\b/i, url:'https://mouldmate.vercel.app/AMS/Main.html'},
+  {name:'พัสดุ (แผนกพัสดุ )', match:/ค้นหา|เบิกของ|รหัสเบิก|พัสดุ|\bot\b/i, url:'https://mouldmate.vercel.app/SC/ST/Home.html'},
+  {name:'โลจิสติก (แผนกขนส่ง )', match:/ฝากของ|ฝากกลับ|กลับโรงงาน|\bot\b/i, url:'https://mouldmate.vercel.app/SC/Logistic/Deposits/index.html'}
+
 ];
 
 function say(text, me, url) {
