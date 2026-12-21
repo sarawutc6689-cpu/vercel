@@ -43,6 +43,13 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);fon
 .rng{display:none;gap:12px;flex-wrap:nowrap}
 .btn-grp{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
 .btn-grp .btn-ref{padding:7px 12px}
+.dd{position:relative;display:flex}
+.dd .btn-ref{margin-left:0}
+.dd-menu{display:none;position:absolute;right:0;top:calc(100% + 6px);background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 28px rgba(15,23,42,.18);min-width:270px;padding:6px;z-index:300}
+.dd-menu.show{display:block}
+.dd-menu button{display:block;width:100%;text-align:left;padding:9px 12px;border:none;background:none;font-family:'Sarabun',sans-serif;font-size:13px;color:var(--text);border-radius:7px;cursor:pointer}
+.dd-menu button:hover{background:var(--primary-light);color:var(--primary)}
+.dd-menu small{display:block;font-size:11px;color:var(--text3);margin-top:1px}
 .period-tabs{display:flex}
 .pt{padding:7px 15px;border:1px solid var(--border2);background:var(--surface);cursor:pointer;font-family:'Sarabun',sans-serif;font-size:13px;color:var(--text2);transition:all .15s;font-weight:500}
 .pt:first-child{border-radius:7px 0 0 7px}
@@ -227,7 +234,13 @@ tbody td{padding:9px 12px;font-size:13px;vertical-align:middle}
     </div>
     <div class="btn-grp">
       <button class="btn-ref" onclick="reloadCurrent()">🔄 รีเฟรช</button>
-      <button class="btn-ref" style="background:#059669" onclick="exportExcelTemplate()" title="Export Excel ตามแบบ Template OT">⬇️ Excel</button>
+      <div class="dd" id="xlsDd">
+        <button class="btn-ref" style="background:#059669" onclick="toggleXlsMenu(event)">⬇️ Excel ▾</button>
+        <div class="dd-menu" id="xlsMenu">
+          <button onclick="pickXls('ot')">📊 รายงาน OT-บัญชี <small>รายงานโอทีต่อฝ่ายบัญชีและการเงิน</small></button>
+          <button onclick="pickXls('hr')">👥 รายงาน OT-บุคคล<small>รายงานโอทีต่อฝ่ายทรัพยากรบุคคล</small></button>
+        </div>
+      </div>
       <button class="btn-ref" style="background:#475569" onclick="requestExportSQL()">🔒 SQL</button>
       <button class="btn-ref" style="background:#dc2626" onclick="exportPDF()">🖨️ PDF</button>
     </div>
@@ -752,19 +765,86 @@ function buildTemplateWorkbook(rows) {
     // ชั่วโมงที่ไม่อยู่ใน Template (ไม่รวมในแถวรวมด้านบน)
     const RU = RT + 2;
     const lab = ws.getCell(RU, 2);
-    lab.value = 'ชม.โอทีที่ไม่มีรหัส Express ใน File Master (ไม่รวมในยอดรวมด้านบน)';
+    lab.value = 'ชม.โอทีที่ไม่มีรหัส Express ใน Template (ไม่รวมในยอดรวมด้านบน)';
     lab.font = { ...fTah, bold: true, color: { argb: 'FFC00000' } };
     for (let d = 1; d <= dim; d++) {
       const c = ws.getCell(RU, FIRST + d - 1);
       c.value = Math.round(un[d] * 100) / 100; c.font = fUPC; c.alignment = { horizontal: 'center' }; c.numFmt = OT_NUMFMT;
     }
     const nt = ws.getCell(RU + 1, 2);
-    nt.value = unDepts.size ? 'หน่วย/แผนกที่ไม่ตรง File Master: ' + [...unDepts].join(', ') : 'ไม่มีรายการนอก File Master';
+    nt.value = unDepts.size ? 'หน่วย/แผนกที่ไม่ตรง Template: ' + [...unDepts].join(', ') : 'ไม่มีรายการนอก Template';
     nt.font = { ...fTah, italic: true, color: { argb: 'FF595959' } };
 
     ws.views = [{ state: 'frozen', xSplit: 6, ySplit: 4 }];
   });
   return { wb, unmatched: unmatchedAll };
+}
+
+// ===== เมนู Excel =====
+function toggleXlsMenu(e) {
+  e.stopPropagation();
+  document.getElementById('xlsMenu').classList.toggle('show');
+}
+function pickXls(kind) {
+  document.getElementById('xlsMenu').classList.remove('show');
+  if (kind === 'hr') exportExcelHR(); else exportExcelTemplate();
+}
+document.addEventListener('click', () => document.getElementById('xlsMenu').classList.remove('show'));
+
+// ===== EXPORT EXCEL: Template HR (รายการโอที ต่อฝ่ายทรัพยากรบุคคล) =====
+function buildHRWorkbook(rows) {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Sheet1');
+  const thin = { style: 'thin' };
+  ws.getCell('A1').value = 'รายงานโอทีต่อฝ่ายทรัพยากรบคคล';
+  ws.getCell('A1').font = { bold: true, size: 14 };
+  ws.getCell('A2').value = 'เรียกรายงานวันที่';
+  ws.getCell('C2').value = new Date().toLocaleString('th-TH') + ' น.';
+  const heads = ['วันที่', 'รหัสพนักงาน', 'ชื่อ-นามสกุล', 'แผนก', 'รหัสหน่วยงาน', 'เวลาเริ่ม', 'เวลาสิ้นสุด',
+                 'ชั่วโมงโอที(รายการ)', 'ชั่วโมงโอทีรวม/เดือน', 'ชั่วโมงโอทีรวม/ปี', 'หมายเหตุ/งานที่ทำ'];
+  heads.forEach((t, i) => {
+    const c = ws.getCell(3, i + 1);
+    c.value = t; c.font = { bold: true };
+    c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    c.border = { bottom: thin };
+  });
+  [12, 12, 26, 30, 13, 10, 11, 18.4, 19.1, 15.7, 30].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+  const r2 = v => Math.round(v * 100) / 100;
+  rows.forEach(r => {
+    ws.addRow([
+      new Date(Date.UTC(r.date.getFullYear(), r.date.getMonth(), r.date.getDate())), // UTC กันวันเพี้ยนตามเขตเวลา
+      String(r.empId), r.name, r.department, r.unitCode || '',
+      r.start || '', r.end || '',
+      r2(r.otHrs), r2(r.monthWork), r2(r.yearWork), r.note || ''
+    ]);
+  });
+  ws.getColumn(1).numFmt = 'dd/mm/yyyy';
+  ws.getColumn(1).alignment = { horizontal: 'center' };
+  [8, 9, 10].forEach(c => { ws.getColumn(c).numFmt = '#,##0.00'; });
+  ws.views = [{ state: 'frozen', ySplit: 3 }];
+  ws.autoFilter = { from: { row: 3, column: 1 }, to: { row: 3, column: 11 } };
+  return wb;
+}
+
+async function exportExcelHR() {
+  if (!filtered.length) { noDataDialog(); return; }
+  if (!window.ExcelJS) { showDialog({ type: 'error', title: 'โหลดตัวสร้างไฟล์ Excel ไม่สำเร็จ', message: 'กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต แล้วรีเฟรชหน้าใหม่' }); return; }
+  showLov('กำลังสร้างไฟล์ Excel...');
+  try {
+    const buf = await buildHRWorkbook(filtered).xlsx.writeBuffer();
+    const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const deptName = document.getElementById('deptSelect').value;
+    const safe = (deptName === '__ALL__' ? 'ALL' : deptName).replace(/[\\/:*?"<>|]/g, '_');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'OT_HR_' + safe + '_' + formatDateInput(new Date()) + '.xlsx';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    hideLov();
+  } catch (e) {
+    hideLov();
+    showErr('สร้างไฟล์ Excel ไม่สำเร็จ: ' + e.message);
+  }
 }
 
 async function exportExcelTemplate() {
@@ -787,8 +867,8 @@ async function exportExcelTemplate() {
       showDialog({
         type: 'success',
         title: 'Export สำเร็จ',
-        message: 'ดาวน์โหลดไฟล์ Excel เรียบร้อยแล้ว แต่มีโอทีส่วนหนึ่งที่ไม่อยู่ในรายการแผนกของ File Master',
-        stat: { value: unmatched.hours.toFixed(2) + ' ชม.', label: 'โอทีที่ไม่มีรหัส Express ใน File Master' },
+        message: 'ดาวน์โหลดไฟล์ Excel เรียบร้อยแล้ว แต่มีโอทีส่วนหนึ่งที่ไม่อยู่ในรายการแผนกของ Template',
+        stat: { value: unmatched.hours.toFixed(2) + ' ชม.', label: 'โอทีที่ไม่มีรหัส Express ใน Template' },
         chips: [...unmatched.depts],
         note: 'ส่วนนี้แสดงแยกไว้ใต้แถวรวมในไฟล์ และไม่รวมในยอดรวมด้านบน'
       });
