@@ -265,6 +265,147 @@
       color: var(--secondary-color);
       text-decoration: underline;
     }
+
+        /* ===== Modal ยืนยันเข้าสู่ระบบเจ้าหน้าที่ ===== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(30, 41, 59, 0.55);
+            -webkit-backdrop-filter: blur(6px);
+            backdrop-filter: blur(6px);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.25s ease, visibility 0.25s ease;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-box {
+            width: 100%;
+            max-width: 400px;
+            padding: 0 32px 32px;
+            background: #fff;
+            border-radius: 20px;
+            border-top: 5px solid #2ecc71;
+            text-align: center;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.28);
+            transform: translateY(20px) scale(0.96);
+            transition: transform 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
+        }
+
+        .modal-overlay.show .modal-box {
+            transform: none;
+        }
+
+        .modal-icon {
+            width: 84px;
+            height: 84px;
+            margin: -42px auto 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 34px;
+            color: #fff;
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+            border: 6px solid #fff;
+            box-shadow: 0 6px 16px rgba(39, 174, 96, 0.35);
+        }
+
+        .modal-box h3 {
+            font-size: 22px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .modal-box p {
+            font-size: 16px;
+            color: #666;
+        }
+
+        .modal-box p strong {
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        .modal-note {
+            margin-top: 6px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 28px;
+        }
+
+        .m-btn {
+            flex: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 13px 18px;
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: 500;
+            line-height: 1.4;
+            border-radius: 50px;
+            border: none;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .m-btn:focus-visible {
+            outline: 3px solid rgba(46, 204, 113, 0.5);
+            outline-offset: 2px;
+        }
+
+        .m-cancel {
+            background: #f1f3f7;
+            color: #555;
+        }
+
+        .m-cancel:hover {
+            background: #e4e8ef;
+        }
+
+        .m-ok {
+            color: #fff;
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+            box-shadow: 0 4px 12px rgba(39, 174, 96, 0.3);
+        }
+
+        .m-ok:hover {
+            background: linear-gradient(135deg, #27ae60 0%, #219653 100%);
+            transform: translateY(-1px);
+        }
+
+        @media (max-width: 420px) {
+            .modal-box {
+                padding: 0 22px 26px;
+            }
+            .modal-actions {
+                flex-direction: column-reverse;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .modal-overlay,
+            .modal-box,
+            .m-btn {
+                transition: none;
+            }
+        }
     </style>
 </head>
 <body>
@@ -316,32 +457,88 @@
         </div>
     </footer>
 
+    <!-- Modal ยืนยันเข้าสู่ระบบเจ้าหน้าที่ -->
+    <div class="modal-overlay" id="staffModal" role="dialog" aria-modal="true"
+         aria-labelledby="staffModalTitle" aria-describedby="staffModalDesc" aria-hidden="true">
+        <div class="modal-box">
+            <div class="modal-icon"><i class="fas fa-user-shield"></i></div>
+            <h3 id="staffModalTitle">เข้าสู่ระบบเจ้าหน้าที่</h3>
+            <div id="staffModalDesc">
+                <p>หน้านี้สำหรับ<strong>เจ้าหน้าที่คลังพัสดุ</strong>เท่านั้น</p>
+                <p class="modal-note">คุณแน่ใจว่าต้องการเข้าสู่ระบบเจ้าหน้าที่?</p>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="m-btn m-cancel" id="staffCancel">ยกเลิก</button>
+                <a class="m-btn m-ok" id="staffOk" href="https://mouldmate.vercel.app/SC/ST/login.html" target="_blank" rel="noopener">
+                    <i class="fas fa-sign-in-alt"></i> เข้าสู่ระบบ
+                </a>
+            </div>
+        </div>
+    </div>
+
     <script>
-        // เพิ่มเอฟเฟกต์เมื่อโหลดหน้าเว็บ
         document.addEventListener('DOMContentLoaded', function() {
+            // เพิ่มเอฟเฟกต์เมื่อโหลดหน้าเว็บ
             const cards = document.querySelectorAll('.button-card');
-            
+
             cards.forEach((card, index) => {
                 card.style.opacity = '0';
                 card.style.transform = 'translateY(20px)';
-                
+
                 setTimeout(() => {
                     card.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
                     card.style.opacity = '1';
                     card.style.transform = 'translateY(0)';
                 }, 300 + (index * 200));
             });
-            
-            // เพิ่มการยืนยันเมื่อคลิกปุ่มเจ้าหน้าที่
-            const staffBtn = document.querySelector('.btn-staff');
-            if(staffBtn) {
-                staffBtn.addEventListener('click', function(e) {
-                    const confirmed = confirm("หน้านี้สำหรับเจ้าหน้าที่คลังพัสดุเท่านั้น\nคุณแน่ใจว่าต้องการเข้าสู่ระบบเจ้าหน้าที่?");
-                    if(!confirmed) {
-                        e.preventDefault();
-                    }
-                });
+
+            // ---------- Modal ยืนยันเมื่อคลิกปุ่มเจ้าหน้าที่ ----------
+            const staffBtn  = document.querySelector('.btn-staff');
+            const modal     = document.getElementById('staffModal');
+            const okBtn     = document.getElementById('staffOk');
+            const cancelBtn = document.getElementById('staffCancel');
+            if (!staffBtn || !modal) return;
+
+            okBtn.href = staffBtn.href;          // ใช้ลิงก์เดียวกับปุ่มเดิม
+            let lastFocus = null;
+
+            function openModal() {
+                lastFocus = document.activeElement;
+                modal.classList.add('show');
+                modal.setAttribute('aria-hidden', 'false');
+                document.body.style.overflow = 'hidden';
+                setTimeout(function() { cancelBtn.focus(); }, 30);
             }
+
+            function closeModal() {
+                modal.classList.remove('show');
+                modal.setAttribute('aria-hidden', 'true');
+                document.body.style.overflow = '';
+                if (lastFocus) lastFocus.focus();
+            }
+
+            staffBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                openModal();
+            });
+
+            cancelBtn.addEventListener('click', closeModal);
+            okBtn.addEventListener('click', function() { closeModal(); });   // ปล่อยให้ลิงก์เปิดแท็บใหม่ตามปกติ
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) closeModal();                         // คลิกพื้นหลังเพื่อปิด
+            });
+
+            document.addEventListener('keydown', function(e) {
+                if (!modal.classList.contains('show')) return;
+                if (e.key === 'Escape') { closeModal(); return; }
+                if (e.key === 'Tab') {                                         // ให้ Tab วนอยู่ในกล่อง
+                    const f = [cancelBtn, okBtn];
+                    const i = f.indexOf(document.activeElement);
+                    if (i === -1) { e.preventDefault(); f[0].focus(); }
+                    else if (e.shiftKey && i === 0) { e.preventDefault(); f[f.length - 1].focus(); }
+                    else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+                }
+            });
         });
     </script>
 </body>
