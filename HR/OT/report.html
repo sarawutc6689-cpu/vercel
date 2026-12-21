@@ -752,14 +752,14 @@ function buildTemplateWorkbook(rows) {
     // ชั่วโมงที่ไม่อยู่ใน Template (ไม่รวมในแถวรวมด้านบน)
     const RU = RT + 2;
     const lab = ws.getCell(RU, 2);
-    lab.value = 'ชม.โอทีที่ไม่มีรหัส Express ใน Template (ไม่รวมในยอดรวมด้านบน)';
+    lab.value = 'ชม.โอทีที่ไม่มีรหัส Express ใน File Master (ไม่รวมในยอดรวมด้านบน)';
     lab.font = { ...fTah, bold: true, color: { argb: 'FFC00000' } };
     for (let d = 1; d <= dim; d++) {
       const c = ws.getCell(RU, FIRST + d - 1);
       c.value = Math.round(un[d] * 100) / 100; c.font = fUPC; c.alignment = { horizontal: 'center' }; c.numFmt = OT_NUMFMT;
     }
     const nt = ws.getCell(RU + 1, 2);
-    nt.value = unDepts.size ? 'หน่วย/แผนกที่ไม่ตรง Template: ' + [...unDepts].join(', ') : 'ไม่มีรายการนอก Template';
+    nt.value = unDepts.size ? 'หน่วย/แผนกที่ไม่ตรง File Master: ' + [...unDepts].join(', ') : 'ไม่มีรายการนอก File Master';
     nt.font = { ...fTah, italic: true, color: { argb: 'FF595959' } };
 
     ws.views = [{ state: 'frozen', xSplit: 6, ySplit: 4 }];
@@ -787,8 +787,8 @@ async function exportExcelTemplate() {
       showDialog({
         type: 'success',
         title: 'Export สำเร็จ',
-        message: 'ดาวน์โหลดไฟล์ Excel เรียบร้อยแล้ว แต่มีโอทีส่วนหนึ่งที่ไม่อยู่ในรายการแผนกของ Template',
-        stat: { value: unmatched.hours.toFixed(2) + ' ชม.', label: 'โอทีที่ไม่มีรหัส Express ใน Template' },
+        message: 'ดาวน์โหลดไฟล์ Excel เรียบร้อยแล้ว แต่มีโอทีส่วนหนึ่งที่ไม่อยู่ในรายการแผนกของ File Master',
+        stat: { value: unmatched.hours.toFixed(2) + ' ชม.', label: 'โอทีที่ไม่มีรหัส Express ใน File Master' },
         chips: [...unmatched.depts],
         note: 'ส่วนนี้แสดงแยกไว้ใต้แถวรวมในไฟล์ และไม่รวมในยอดรวมด้านบน'
       });
