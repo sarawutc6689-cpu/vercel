@@ -106,6 +106,8 @@ footer{padding-bottom:100px}
 .aibot::before{content:"●";position:absolute;left:50%;bottom:100%;translate:-50% 3px;color:#ff3347;line-height:1}
 .chat.ai{right:auto;left:18px;width:min(440px,calc(100vw - 36px));max-height:min(620px,calc(100vh - 120px))}
 @media(max-width:560px){.hint{max-width:calc(100vw - 205px);font-size:.75rem;padding:6px 10px}}
+.aihint{position:fixed;left:18px;bottom:100px;z-index:19;padding:8px 14px;border:2px solid #e11d2e;border-radius:16px 16px 16px 4px;background:#fff;color:#4a0610;font-size:.85rem;font-weight:500;box-shadow:0 8px 22px rgba(0,0,0,.5);cursor:pointer;animation:bob 3s ease-in-out infinite}
+body:has(.chat:not([hidden])) .aihint{display:none}
 </style>
 </head>
 <body>
@@ -143,6 +145,7 @@ footer{padding-bottom:100px}
   <div class="log" id="aiLog" aria-live="polite"><div class="msg">สวัสดีค่ะ หนูแดงเป็น AI อาจตอบผิดได้ กรุณาอย่าพิมพ์ข้อมูลส่วนตัวหรือความลับบริษัทนะคะ</div></div>
   <form class="ask" id="aiAsk"><input id="aiQ" aria-label="ถามหนูแดง AI" placeholder="ถามหนูแดงได้ทุกเรื่อง..." maxlength="1000" autocomplete="off"><button id="aiSend">ส่ง</button></form>
 </div>
+<button type="button" class="aihint" id="aiHint">น้องหนูแดง เป็น AI ค่ะ</button>
 <button type="button" class="aibot" id="aiBot" aria-label="เปิดหนูแดง AI">AI</button>
 
 <script>
@@ -295,6 +298,7 @@ function toggleAi(open) {
   (open ? $('aiQ') : $('aiBot')).focus();
 }
 $('aiBot').onclick = () => toggleAi($('aiChat').hidden);
+$('aiHint').onclick = () => toggleAi(true);
 $('aiClose').onclick = () => toggleAi(false);
 $('aiChat').onkeydown = e => { if (e.key === 'Escape') toggleAi(false); };
 [$('bot'), $('hint')].forEach(b => b.addEventListener('click', () => { $('aiChat').hidden = true; }));
