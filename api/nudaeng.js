@@ -15,6 +15,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   const message = String(req.body?.message || '').trim();
   if (!message || message.length > 1000) return res.status(400).json({ error: 'message' });
+  if (!process.env.GEMINI_API_KEY) return res.status(502).json({ error: 'ai', detail: 'no-key' });
   try {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
       method: 'POST',
@@ -26,7 +27,7 @@ export default async function handler(req, res) {
     });
     if (!r.ok) {
       console.error('Gemini', r.status, await r.text());
-      return res.status(r.status === 429 ? 429 : 502).json({ error: 'ai' });
+      return res.status(r.status === 429 ? 429 : 502).json({ error: 'ai', detail: 'gemini-' + r.status });
     }
     const data = await r.json();
     const reply = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
