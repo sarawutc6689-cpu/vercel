@@ -195,6 +195,12 @@ const faqs = [
   {q:'ใครพัฒนาระบบ', keys:['พัฒนาระบบ','ใครทำ','ผู้พัฒนา'], a:() => 'พัฒนาระบบโดย Sarawut.C'}
 ];
 
+// ===== คำสั่งลัด: พิมพ์คำแล้วเปิดหน้านั้นทันที =====
+const shortcuts = [
+  // TODO: เปลี่ยน url เป็นลิงก์หน้าโอทีโดยตรง (ตอนนี้เป็นหน้าหลักฝ่ายบุคคล)
+  {name:'โอที (ฝ่ายบุคคล)', match:/โอที|ล่วงเวลา|\bot\b/i, url:'https://mouldmate.vercel.app/HR/Main.html'}
+];
+
 function say(text, me, url) {
   const el = document.createElement('div');
   el.className = 'msg' + (me ? ' me' : '');
@@ -211,6 +217,11 @@ function answer(text) {
   say(text, true);
   const t = text.toLowerCase();
   const has = keys => keys.some(k => t.includes(k));
+  const go = shortcuts.find(c => c.match.test(text));
+  if (go) {
+    window.open(go.url, '_blank', 'noopener');
+    return say('กำลังเปิด ' + go.name + '\nถ้าหน้าไม่ขึ้น ให้กดลิงก์ด้านล่าง', false, go.url);
+  }
   const faq = faqs.find(f => f.q === text) || faqs.find(f => has(f.keys));
   if (faq) return say(faq.a());
   const d = departments[deptKeys.findIndex(has)];
