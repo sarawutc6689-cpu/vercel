@@ -25,8 +25,8 @@
   <script src="assets/config.js"></script>
   <script src="assets/app.js"></script>
   <script>
-    var next = new URLSearchParams(location.search).get('next') || 'index.html';
-    if (!/^(index|add|edit|delete)\.html$/.test(next)) next = 'Portal.html';
+    var next = new URLSearchParams(location.search).get('next') || 'Portal.html';
+    if (!/^(index|add|edit|delete)\.html$/.test(next)) next = 'index.html';
     initPage().then(function (s) { if (s) location.replace(next); });
     $('form').addEventListener('submit', async function (e) {
       e.preventDefault();
