@@ -30,7 +30,7 @@ const db = supabase.createClient('https://yokznhnxudkoopywyxqq.supabase.co','eyJ
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const say = t => $('msg').textContent = t;
-const ROLES = ['pending','requester','manager','auditor','accountant','approver'];
+const ROLES = ['pending','requester','inspector','manager','auditor','accountant','approver'];
 
 function filter(){
   const t = $('find').value.trim().toLowerCase();
