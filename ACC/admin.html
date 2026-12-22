@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>จัดการผู้ใช้</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;padding:16px;background:#eef1ee;color:#172b2a;font:15px/1.6 'IBM Plex Sans Thai',sans-serif}
+input,select,button{font:inherit;padding:6px;border:1px solid #b9c6c2;border-radius:4px}
+button{background:#0d5c55;color:#fff;cursor:pointer}.scroll{overflow-x:auto;background:#fff}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #b9c6c2;padding:8px;text-align:left}
+#msg,#err{font-weight:600}dialog{width:min(420px,92vw);border:1px solid #b9c6c2}dialog label{display:block;margin-bottom:8px}dialog input:not([type=checkbox]),dialog select{display:block;width:100%;box-sizing:border-box}button.no{background:#a3263a}#err{color:#a3263a}#find{width:100%;max-width:420px;margin-bottom:8px}
+</style></head><body>
+<p><a href="./">← กลับหน้าหลัก</a></p><h1>จัดการรายชื่อและ role</h1>
+<p id="msg" role="status"></p>
+<input id="find" type="search" autocomplete="off" placeholder="ค้นหาชื่อ แผนก รหัสพนักงาน หรือ role" aria-label="ค้นหาผู้ใช้">
+<p><button id="add">+ เพิ่มผู้ใช้</button></p>
+<div class="scroll"><table><thead><tr><th>ชื่อ</th><th>อีเมล</th><th>รหัสพนักงาน</th><th>role</th><th>แผนก</th><th>ผู้ดูแล</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<datalist id="emps"></datalist>
+<dialog id="box"><h2 id="title"></h2>
+<label>อีเมล<input id="email" type="email" autocomplete="off"></label>
+<label>รหัสผ่าน<input id="pass" type="password" autocomplete="new-password"></label>
+<label>รหัสพนักงาน<input id="emp" list="emps" autocomplete="off"></label>
+<label>role<select id="role"></select></label>
+<label>แผนก (เติมให้เองถ้าใส่รหัสพนักงาน)<input id="dept"></label>
+<label><input id="adm" type="checkbox"> ผู้ดูแลระบบ</label>
+<p id="err" role="alert"></p><button id="save">บันทึก</button> <button id="cancel" class="no">ยกเลิก</button></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ใช้ค่าเดียวกับ index.html
+const db = supabase.createClient('https://YOUR-PROJECT.supabase.co','YOUR-ANON-KEY');
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const say = t => $('msg').textContent = t;
+const ROLES = ['pending','requester','manager','auditor','accountant','approver'];
+
+function filter(){
+  const t = $('find').value.trim().toLowerCase();
+  for(const tr of $('rows').children) tr.hidden = !tr.dataset.text.includes(t);
+}
+let users = [], editing = null;
+async function api(body){
+  const {data,error} = await db.functions.invoke('admin-users',{body});
+  if(!error) return data;
+  const d = await error.context?.json?.().catch(()=>null);
+  throw new Error(d?.error ?? error.message);
+}
+async function load(){
+  try{
+    const {data,error} = await db.from('profiles').select('*').order('full_name');
+    if(error) throw error;
+    const auth = new Map((await api({action:'list'})).users.map(u=>[u.id,u]));
+    users = data.map(p=>({...p,...auth.get(p.id)}));
+  }catch(e){ return say(e.message); }
+  $('rows').innerHTML = users.map(u=>`<tr data-id="${u.id}" data-text="${esc([u.full_name,u.email,u.emp_code,u.role,u.dept_code].join(' ').toLowerCase())}">
+    <td>${esc(u.full_name)}</td><td>${esc(u.email)}</td><td>${esc(u.emp_code)}</td>
+    <td>${u.banned?'ปิดใช้งาน':esc(u.role)}</td><td>${esc(u.dept_code)}</td><td>${u.is_admin?'✓':''}</td>
+    <td><button data-do="edit">แก้ไข</button> ${u.banned?'<button data-do="enable">เปิดใช้</button>':'<button class="no" data-do="delete">ลบ</button>'}</td></tr>`).join('');
+  filter();
+}
+function open_(u){
+  editing = u; $('title').textContent = u ? 'แก้ไขผู้ใช้' : 'เพิ่มผู้ใช้';
+  $('email').value = u?.email ?? ''; $('pass').value = '';
+  $('pass').placeholder = u ? 'เว้นว่าง = ไม่เปลี่ยน' : 'อย่างน้อย 8 ตัวอักษร';
+  $('emp').value = u?.emp_code ?? ''; $('role').value = u?.role ?? 'requester';
+  $('dept').value = u?.dept_code ?? ''; $('adm').checked = !!u?.is_admin;
+  $('err').textContent = ''; $('box').showModal();
+}
+$('role').innerHTML = ROLES.map(r=>`<option>${r}</option>`).join('');
+$('add').onclick = () => open_(null);
+$('cancel').onclick = () => $('box').close();
+$('save').onclick = async()=>{
+  $('save').disabled = true;
+  try{
+    const {id} = await api({action:editing?'update':'create',id:editing?.id,
+      email:$('email').value.trim(),password:$('pass').value});
+    if(!editing) editing = {id};  // ถ้าขั้นถัดไปพลาด กดบันทึกซ้ำจะเป็นการแก้ไข
+    const {error} = await db.rpc('admin_update_profile',{p_id:id,p_emp:$('emp').value,
+      p_role:$('role').value,p_dept:$('dept').value,p_admin:$('adm').checked});
+    if(error) throw error;
+    $('box').close(); say('บันทึกแล้ว'); load();
+  }catch(e){ $('err').textContent = e.message; }
+  finally{ $('save').disabled = false; }
+};
+$('rows').onclick = async e => {
+  const act = e.target.dataset.do; if(!act) return;
+  const u = users.find(x=>x.id===e.target.closest('tr').dataset.id);
+  if(act==='edit') return open_(u);
+  if(act==='delete' && !confirm(`ลบผู้ใช้ ${u.full_name} (${u.email})?`)) return;
+  e.target.disabled = true;
+  try{
+    const r = await api({action:act,id:u.id});
+    say(r.disabled ? 'ผู้ใช้มีประวัติใบคำขอ จึงปิดใช้งานแทนการลบ' : act==='delete' ? 'ลบแล้ว' : 'เปิดใช้แล้ว กรุณากำหนด role ใหม่');
+    load();
+  }catch(err){ say(err.message); e.target.disabled = false; }
+};
+$('find').oninput = filter;
+(async()=>{
+  const {data:{session}} = await db.auth.getSession();
+  if(!session) return say('กรุณาเข้าสู่ระบบที่หน้าหลักก่อน');
+  const {data:admin,error} = await db.rpc('am_admin');
+  if(error || !admin) return say(error ? error.message : 'เฉพาะผู้ดูแลระบบ');
+  const {data} = await db.from('employees').select('code,name').eq('active',true).order('code');
+  $('emps').innerHTML = (data??[]).map(x=>`<option value="${esc(x.code)}">${esc(x.name)}</option>`).join('');
+  load();
+})();
+</script></body></html>
