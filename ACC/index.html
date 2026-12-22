@@ -22,7 +22,7 @@ li{padding:6px;border-right:1px solid var(--line)}li.ok{color:var(--main);font-w
 <div id="app" hidden>
 <p><span id="who"></span> <button id="out">ออกจากระบบ</button> <button id="sync" hidden>ซิงก์พนักงาน</button></p>
 <section><h2>ขอตัดจำหน่าย</h2>
-<input id="q" placeholder="ค้นหารหัสหรือชื่อสินทรัพย์" aria-label="ค้นหาสินทรัพย์"><div id="found"></div>
+<input id="q" autocomplete="off" placeholder="ค้นหารหัสหรือชื่อสินทรัพย์" aria-label="ค้นหาสินทรัพย์"><div id="found"></div>
 <div class="scroll" id="cart"></div>
 <textarea id="reason" placeholder="สาเหตุที่ขอตัดจำหน่าย" aria-label="สาเหตุ"></textarea>
 <label>รูปถ่าย (ถ้ามี)<input id="photo" type="file" accept="image/*"></label>
@@ -52,15 +52,24 @@ function table(items, removable){
 }
 const drawCart = () => $('cart').innerHTML = table([...cart.values()], true);
 
-$('q').oninput = () => { clearTimeout(timer); timer = setTimeout(async()=>{
-  const t = $('q').value.replace(/[,()%*"\\]/g,' ').trim();
+let shown = 8, seq = 0;
+async function search(){
+  const t = $('q').value.replace(/[,()%*"\\]/g,' ').trim(), my = ++seq;
   if(t.length<2) return $('found').innerHTML='';
-  const {data,error} = await db.from('assets').select('*').eq('status','Active')
-    .or(`asset_no.ilike.%${t}%,description.ilike.%${t}%`).limit(8);
-  if(fail(error)) return;
-  $('found').innerHTML = data.map(a=>`<p><button data-add="${esc(a.asset_no)}">เพิ่ม</button> ${esc(a.asset_no)} ${esc(a.description)}</p>`).join('') || '<p>ไม่พบสินทรัพย์</p>';
-  $('found').onclick = e => { const a = data.find(x=>x.asset_no===e.target.dataset.add); if(a){cart.set(a.asset_no,a); drawCart();} };
-},300)};
+  const {data,error,count} = await db.from('assets').select('*',{count:'exact'}).eq('status','Active')
+    .or(`asset_no.ilike.%${t}%,description.ilike.%${t}%`).order('asset_no').limit(shown);
+  if(my!==seq || fail(error)) return;  // ทิ้งผลของคำค้นเก่า
+  $('found').innerHTML = !data.length ? '<p>ไม่พบสินทรัพย์</p>' :
+    `<p>พบทั้งหมด ${count} รายการ แสดง ${data.length} รายการ</p>` + data.map(a=>
+    `<p><button data-add="${esc(a.asset_no)}">เพิ่ม</button> ${esc(a.asset_no)} ${esc(a.description)}<br>
+    <small>แผนก ${esc(a.dept_code||'-')} · สถานที่ ${esc(a.location||'-')} · ราคาทุน ${baht(a.cost)} บาท</small></p>`).join('')
+    + (data.length<count ? '<p><button data-more="1">ดูเพิ่ม</button></p>' : '');
+  $('found').onclick = e => {
+    if(e.target.dataset.more){ e.target.disabled = true; shown += 20; return search(); }
+    const a = data.find(x=>x.asset_no===e.target.dataset.add); if(a){cart.set(a.asset_no,a); drawCart();}
+  };
+}
+$('q').oninput = () => { clearTimeout(timer); shown = 8; seq++; timer = setTimeout(search,300); };
 $('cart').onclick = e => { if(e.target.dataset.rm){cart.delete(e.target.dataset.rm); drawCart();} };
 
 $('send').onclick = async()=>{
@@ -88,7 +97,7 @@ async function upload(file){
 
 async function load(){
   const {data,error} = await db.from('requests')
-    .select('*,profiles(full_name),request_items(*),approvals(*,profiles(full_name))').order('id',{ascending:false}).limit(50);
+    .select('*,profiles(full_name),request_items(*),approvals(*,profiles(full_name))').order('id',{ascending:false}).limit(500);
   if(fail(error)) return;
   $('list').innerHTML = data.map(r=>{
     const at = r.status==='done'?5:STEPS.indexOf(r.status);
