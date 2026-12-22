@@ -35,7 +35,7 @@ li{padding:6px;border-right:1px solid var(--line)}li.ok{color:var(--main);font-w
 // ใส่ค่าจาก Supabase > Project Settings > API (ใช้ anon/publishable key เท่านั้น ห้ามใช้ service_role)
 const db = supabase.createClient('https://yokznhnxudkoopywyxqq.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlva3puaG54dWRrb29weXd5eHFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MDUzNTksImV4cCI6MjExMzQ4MTM1OX0.LCh2nIHv6nECdqeLnXGDbXycbuinI9NnvNqvaBsMMJ8');
 // URL ของ Apps Script web app (ลงท้ายด้วย /exec)
-const DRIVE_URL = 'https://script.google.com/macros/s/AKfycbxxRr7RlVnVP6TeQQLVveCAbQ_3ovlO850BnupRh56ENvV1IEdAZXrHni3kZ9VHZ4yetw/exec';
+const DRIVE_URL = 'YOUR-APPS-SCRIPT-URL';
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const baht = n => Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2});
@@ -104,7 +104,7 @@ async function load(){
     const at = STEPS.indexOf(r.status);
     const ok = s => r.approvals.some(a=>a.step===s && a.action==='approve');
     const mine = me.roles.includes(r.status) && r.status!=='disposal' && r.requester!==me.id && (r.status!=='manager'||r.dept_code===me.dept_code) && (r.status!=='inspector'||r.inspector===me.id);
-    return `<article data-id="${r.id}"><strong>ใบที่ ${r.id}</strong> แผนก ${esc(r.dept_code)} โดย ${esc(r.profiles?.full_name)}
+    return `<article data-id="${r.id}"><strong>เลขที่ ${esc(r.doc_no ?? r.id)}</strong> วันที่ ${new Date(r.created_at).toLocaleDateString('th-TH')} แผนก ${esc(r.dept_code)} โดย ${esc(r.profiles?.full_name)}
     ${r.status==='rejected'?'<span class="rej">ไม่อนุมัติ</span>':''}
     <ol>${NAMES.map((n,i)=>`<li class="${ok(STEPS[i])?'ok':i===at?'now':''}">${ok(STEPS[i])?'✓ ':''}${n}</li>`).join('')}</ol>
     <p>สาเหตุ: ${esc(r.reason)}<br>ช่างผู้ตรวจสอบ: ${esc(r.insp?.full_name ?? '-')}</p><div class="scroll">${table(r.request_items)}</div>
