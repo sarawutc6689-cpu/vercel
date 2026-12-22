@@ -1,146 +1,62 @@
 <!doctype html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ระบบตัดจำหน่ายสินทรัพย์</title>
+<title>จัดการผู้ใช้</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#eef1ee;--paper:#fff;--ink:#172b2a;--line:#b9c6c2;--main:#0d5c55;--stamp:#a3263a}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'IBM Plex Sans Thai',sans-serif}
-main{max-width:860px;margin:auto;padding:16px}h1{font-size:1.4rem}
-section,article{background:var(--paper);border:1px solid var(--line);padding:16px;margin-bottom:16px}
-input,textarea,select,button{font:inherit;padding:8px;border:1px solid var(--line);border-radius:4px;max-width:100%}
-input,textarea,select{width:100%;margin-bottom:8px}button{background:var(--main);color:#fff;cursor:pointer}
-button.no{background:var(--stamp)}:focus-visible{outline:3px solid #e0a100}
-.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;margin:8px 0}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:left}
-ol{display:grid;grid-template-columns:repeat(5,1fr);list-style:none;padding:0;border:1px solid var(--line);font-size:.8rem;text-align:center}
-li{padding:6px;border-right:1px solid var(--line)}li.ok{color:var(--main);font-weight:600}li.now{background:#fdf0c4}
-.rej{color:var(--stamp);font-weight:600}
-</style></head><body><main>
-<h1>ระบบตัดจำหน่ายสินทรัพย์และอุปกรณ์</h1>
-<p id="msg" class="rej" role="alert"></p>
-<section id="login"><input id="email" type="email" placeholder="อีเมล" aria-label="อีเมล">
-<input id="pass" type="password" placeholder="รหัสผ่าน" aria-label="รหัสผ่าน"><button id="in">เข้าสู่ระบบ</button></section>
-<div id="app" hidden>
-<p><span id="who"></span> <button id="out">ออกจากระบบ</button> <button id="sync" hidden>ซิงก์พนักงาน</button></p>
-<section><h2>ขอตัดจำหน่าย</h2>
-<input id="q" autocomplete="off" placeholder="ค้นหารหัสหรือชื่อสินทรัพย์" aria-label="ค้นหาสินทรัพย์"><div id="found"></div>
-<div class="scroll" id="cart"></div>
-<textarea id="reason" placeholder="สาเหตุที่ขอตัดจำหน่าย" aria-label="สาเหตุ"></textarea>
-<label>รูปถ่าย (ถ้ามี)<input id="photo" type="file" accept="image/*"></label>
-<button id="send">ส่งคำขอ</button></section>
-<h2>ใบคำขอ</h2><div id="list"></div></div>
-</main>
+body{margin:0;padding:16px;background:#eef1ee;color:#172b2a;font:15px/1.6 'IBM Plex Sans Thai',sans-serif}
+input,select,button{font:inherit;padding:6px;border:1px solid #b9c6c2;border-radius:4px}
+button{background:#0d5c55;color:#fff;cursor:pointer}.scroll{overflow-x:auto;background:#fff}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #b9c6c2;padding:8px;text-align:left}
+#msg{font-weight:600}#find{width:100%;max-width:420px;margin-bottom:8px}
+</style></head><body>
+<p><a href="./">← กลับหน้าหลัก</a></p><h1>จัดการรายชื่อและ role</h1>
+<p id="msg" role="status"></p>
+<input id="find" type="search" autocomplete="off" placeholder="ค้นหาชื่อ แผนก รหัสพนักงาน หรือ role" aria-label="ค้นหาผู้ใช้">
+<div class="scroll"><table><thead><tr><th>ชื่อ</th><th>รหัสพนักงาน</th><th>role</th><th>แผนก</th><th>ผู้ดูแล</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<datalist id="emps"></datalist>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-// ใส่ค่าจาก Supabase > Project Settings > API (ใช้ anon/publishable key เท่านั้น ห้ามใช้ service_role)
-const db = supabase.createClient('https://yokznhnxudkoopywyxqq.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlva3puaG54dWRrb29weXd5eHFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MDUzNTksImV4cCI6MjExMzQ4MTM1OX0.LCh2nIHv6nECdqeLnXGDbXycbuinI9NnvNqvaBsMMJ8');
-// URL ของ Apps Script web app (ลงท้ายด้วย /exec)
-const DRIVE_URL = 'https://script.google.com/macros/s/AKfycbxxRr7RlVnVP6TeQQLVveCAbQ_3ovlO850BnupRh56ENvV1IEdAZXrHni3kZ9VHZ4yetw/exec';
+// ใช้ค่าเดียวกับ index.html
+const db = supabase.createClient('https://YOUR-PROJECT.supabase.co','YOUR-ANON-KEY');
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const baht = n => Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2});
-const years = d => d ? Math.floor((Date.now()-new Date(d))/31557600000) : '-';
-const STEPS = ['manager','auditor','accountant','approver','disposal'];
-const NAMES = ['ผู้จัดการ','ผู้ตรวจสอบ','บัญชี','ผู้อนุมัติ','จำหน่ายจริง'];
-let me, cart = new Map(), timer;
-const fail = e => { $('msg').textContent = e ? e.message : ''; return !!e; };
+const say = t => $('msg').textContent = t;
+const ROLES = ['pending','requester','manager','auditor','accountant','approver'];
 
-function table(items, removable){
-  if(!items.length) return '';
-  return `<table><tr><th>รหัส</th><th>รายการ</th><th>แผนก / สถานที่</th><th>ราคาทุน</th><th>ปีที่ใช้</th></tr>${items.map(a=>
-  `<tr><td>${esc(a.asset_no)}</td><td>${esc(a.description)}</td><td>${esc(a.dept_code)} ${esc(a.location)}</td><td>${baht(a.cost)}</td><td>${years(a.date_acquired)}</td>${removable?`<td><button class="no" data-rm="${esc(a.asset_no)}">ลบ</button></td>`:''}</tr>`).join('')}
-  <tr><th colspan="3">รวม ${items.length} รายการ</th><th>${baht(items.reduce((s,a)=>s+Number(a.cost),0))}</th></tr></table>`;
+function filter(){
+  const t = $('find').value.trim().toLowerCase();
+  for(const tr of $('rows').children) tr.hidden = !tr.dataset.text.includes(t);
 }
-const drawCart = () => $('cart').innerHTML = table([...cart.values()], true);
-
-let shown = 8, seq = 0;
-async function search(){
-  const t = $('q').value.replace(/[,()%*"\\]/g,' ').trim(), my = ++seq;
-  if(t.length<2) return $('found').innerHTML='';
-  const {data,error,count} = await db.from('assets').select('*',{count:'exact'}).eq('status','Active')
-    .or(`asset_no.ilike.%${t}%,description.ilike.%${t}%`).order('asset_no').limit(shown);
-  if(my!==seq || fail(error)) return;  // ทิ้งผลของคำค้นเก่า
-  $('found').innerHTML = !data.length ? '<p>ไม่พบสินทรัพย์</p>' :
-    `<p>พบทั้งหมด ${count} รายการ แสดง ${data.length} รายการ</p>` + data.map(a=>
-    `<p><button data-add="${esc(a.asset_no)}">เพิ่ม</button> ${esc(a.asset_no)} ${esc(a.description)}<br>
-    <small>แผนก ${esc(a.dept_code||'-')} · สถานที่ ${esc(a.location||'-')} · ราคาทุน ${baht(a.cost)} บาท</small></p>`).join('')
-    + (data.length<count ? '<p><button data-more="1">ดูเพิ่ม</button></p>' : '');
-  $('found').onclick = e => {
-    if(e.target.dataset.more){ e.target.disabled = true; shown += 20; return search(); }
-    const a = data.find(x=>x.asset_no===e.target.dataset.add); if(a){cart.set(a.asset_no,a); drawCart();}
-  };
-}
-$('q').oninput = () => { clearTimeout(timer); shown = 8; seq++; timer = setTimeout(search,300); };
-$('cart').onclick = e => { if(e.target.dataset.rm){cart.delete(e.target.dataset.rm); drawCart();} };
-
-$('send').onclick = async()=>{
-  $('send').disabled = true;
-  try{
-    let path = null; const f = $('photo').files[0];
-    if(f) path = await upload(f);
-    const {error} = await db.rpc('create_request',{p_reason:$('reason').value,p_assets:[...cart.keys()],p_photo:path});
-    if(fail(error)) return;
-    cart.clear(); drawCart(); $('reason').value=$('photo').value=$('q').value=''; $('found').innerHTML='';
-    await load();
-  } catch(e) { fail(e); } finally { $('send').disabled = false; }
-};
-
-async function upload(file){
-  if(file.size > 5*1024*1024) throw new Error('รูปต้องไม่เกิน 5 MB');
-  const data = await new Promise((ok,no)=>{ const r = new FileReader(); r.onload=()=>ok(r.result.split(',')[1]); r.onerror=no; r.readAsDataURL(file); });
-  const {data:{session}} = await db.auth.getSession();
-  const res = await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain'},
-    body:JSON.stringify({token:session.access_token,type:file.type,data})});
-  const out = await res.json();
-  if(out.error) throw new Error(out.error);
-  return out.id;
-}
-
 async function load(){
-  const {data,error} = await db.from('requests')
-    .select('*,profiles(full_name),request_items(*),approvals(*,profiles(full_name))').order('id',{ascending:false}).limit(500);
-  if(fail(error)) return;
-  $('list').innerHTML = data.map(r=>{
-    const at = r.status==='done'?5:STEPS.indexOf(r.status);
-    const passed = r.approvals.filter(a=>a.action==='approve').length;
-    const mine = r.status===me.role && r.status!=='disposal' && r.requester!==me.id && (me.role!=='manager'||r.dept_code===me.dept_code);
-    return `<article data-id="${r.id}"><strong>ใบที่ ${r.id}</strong> แผนก ${esc(r.dept_code)} โดย ${esc(r.profiles?.full_name)}
-    ${r.status==='rejected'?'<span class="rej">ไม่อนุมัติ</span>':''}
-    <ol>${NAMES.map((n,i)=>`<li class="${i<passed?'ok':i===at?'now':''}">${i<passed?'✓ ':''}${n}</li>`).join('')}</ol>
-    <p>สาเหตุ: ${esc(r.reason)}</p><div class="scroll">${table(r.request_items)}</div>
-    ${r.approvals.sort((a,b)=>a.id-b.id).map(a=>`<div>${esc(a.profiles?.full_name)} ${a.action==='approve'?'ผ่าน':'ไม่อนุมัติ'} ${new Date(a.created_at).toLocaleDateString('th-TH')} ${esc(a.comment)}</div>`).join('')}
-    ${r.photo_path?`<p><button data-photo="${esc(r.photo_path)}">ดูรูป</button></p>`:''}
-    ${mine?'<input name="c" placeholder="ความเห็น (จำเป็นเมื่อไม่อนุมัติ)"><button data-ok="1">อนุมัติ</button> <button class="no" data-ok="0">ไม่อนุมัติ</button>':''}
-    ${r.status==='disposal'&&me.role==='accountant'?'<select name="m"><option>ขาย</option><option>ทำลาย</option><option>บริจาค</option></select><input name="a" type="number" min="0" placeholder="ราคาขาย (ไม่มีใส่ 0)"><input name="d" type="date"><button data-dis="1">บันทึกการจำหน่าย</button>':''}
-    </article>`}).join('') || '<p>ยังไม่มีใบคำขอ</p>';
+  const {data,error} = await db.from('profiles').select('*').order('full_name');
+  if(error) return say(error.message);
+  $('rows').innerHTML = data.map(p=>`<tr data-id="${p.id}" data-text="${esc([p.full_name,p.emp_code,p.role,p.dept_code].join(' ').toLowerCase())}">
+    <td>${esc(p.full_name)}</td>
+    <td><input name="emp" list="emps" size="10" value="${esc(p.emp_code)}" aria-label="รหัสพนักงาน"></td>
+    <td><select name="role" aria-label="role">${ROLES.map(r=>`<option ${r===p.role?'selected':''}>${r}</option>`).join('')}</select></td>
+    <td><input name="dept" value="${esc(p.dept_code)}" aria-label="แผนก"></td>
+    <td><input name="adm" type="checkbox" ${p.is_admin?'checked':''} aria-label="ผู้ดูแล"></td>
+    <td><button>บันทึก</button></td></tr>`).join('');
+  filter();
 }
-$('list').onclick = async e => {
-  const b = e.target.closest('button'); if(!b) return;
-  if(b.dataset.photo){ window.open(`https://drive.google.com/file/d/${encodeURIComponent(b.dataset.photo)}/view`,'_blank','noopener'); return; }
-  const box = b.closest('article'), v = n => box.querySelector(`[name=${n}]`).value, id = Number(box.dataset.id);
-  b.disabled = true;
-  const {error} = b.dataset.dis
-    ? await db.rpc('dispose',{p_id:id,p_method:v('m'),p_amount:v('a')===''?null:Number(v('a')),p_date:v('d')||null})
-    : await db.rpc('act',{p_id:id,p_approve:b.dataset.ok==='1',p_comment:v('c')});
-  if(fail(error)) b.disabled = false; else load();
+$('rows').onclick = async e => {
+  if(e.target.tagName!=='BUTTON') return;
+  const tr = e.target.closest('tr'), el = n => tr.querySelector(`[name=${n}]`);
+  e.target.disabled = true;
+  const {error} = await db.rpc('admin_update_profile',{p_id:tr.dataset.id,p_emp:el('emp').value,
+    p_role:el('role').value,p_dept:el('dept').value,p_admin:el('adm').checked});
+  e.target.disabled = false;
+  if(error) return say(error.message);
+  say('บันทึกแล้ว'); load();  // โหลดใหม่เพื่อแสดงชื่อ/แผนกที่เติมจากรหัสพนักงาน
 };
-
-async function start(){
+$('find').oninput = filter;
+(async()=>{
   const {data:{session}} = await db.auth.getSession();
-  $('login').hidden = !!session; $('app').hidden = !session;
-  if(!session) return;
-  const {data,error} = await db.from('profiles').select('*').eq('id',session.user.id).single();
-  if(fail(error)) return;
-  me = data; $('sync').hidden = !me.is_admin; $('who').textContent = `${me.full_name} (${me.role}, แผนก ${me.dept_code ?? '-'})`;
+  if(!session) return say('กรุณาเข้าสู่ระบบที่หน้าหลักก่อน');
+  const {data:admin,error} = await db.rpc('am_admin');
+  if(error || !admin) return say(error ? error.message : 'เฉพาะผู้ดูแลระบบ');
+  const {data} = await db.from('employees').select('code,name').eq('active',true).order('code');
+  $('emps').innerHTML = (data??[]).map(x=>`<option value="${esc(x.code)}">${esc(x.name)}</option>`).join('');
   load();
-}
-$('in').onclick = async()=>{ const {error} = await db.auth.signInWithPassword({email:$('email').value,password:$('pass').value}); if(!fail(error)) start(); };
-$('sync').onclick = async()=>{
-  $('sync').disabled = true;
-  const {data,error} = await db.functions.invoke('sync-employees');
-  $('sync').disabled = false;
-  if(error){ const d = await error.context?.json?.().catch(()=>null); return fail(new Error(d?.error ?? error.message)); }
-  fail(null); alert(`ซิงก์แล้ว ${data.synced} คน ปิดสถานะ ${data.deactivated} คน`); start();
-};
-$('out').onclick = async()=>{ await db.auth.signOut(); location.reload(); };
-start();
+})();
 </script></body></html>
