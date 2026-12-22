@@ -103,7 +103,7 @@ async function load(){
   $('list').innerHTML = data.map(r=>{
     const at = STEPS.indexOf(r.status);
     const ok = s => r.approvals.some(a=>a.step===s && a.action==='approve');
-    const mine = r.status===me.role && r.status!=='disposal' && r.requester!==me.id && (me.role!=='manager'||r.dept_code===me.dept_code) && (me.role!=='inspector'||r.inspector===me.id);
+    const mine = me.roles.includes(r.status) && r.status!=='disposal' && r.requester!==me.id && (r.status!=='manager'||r.dept_code===me.dept_code) && (r.status!=='inspector'||r.inspector===me.id);
     return `<article data-id="${r.id}"><strong>ใบที่ ${r.id}</strong> แผนก ${esc(r.dept_code)} โดย ${esc(r.profiles?.full_name)}
     ${r.status==='rejected'?'<span class="rej">ไม่อนุมัติ</span>':''}
     <ol>${NAMES.map((n,i)=>`<li class="${ok(STEPS[i])?'ok':i===at?'now':''}">${ok(STEPS[i])?'✓ ':''}${n}</li>`).join('')}</ol>
@@ -111,7 +111,7 @@ async function load(){
     ${r.approvals.sort((a,b)=>a.id-b.id).map(a=>`<div>${esc(a.profiles?.full_name)} ${a.action==='approve'?'ผ่าน':'ไม่อนุมัติ'} ${new Date(a.created_at).toLocaleDateString('th-TH')} ${esc(a.comment)}</div>`).join('')}
     ${r.photo_path?`<p><button data-photo="${esc(r.photo_path)}">ดูรูป</button></p>`:''}
     ${mine?'<input name="c" placeholder="ความเห็น (ช่างต้องใส่ทุกครั้ง ขั้นอื่นใส่เมื่อไม่อนุมัติ)"><button data-ok="1">อนุมัติ</button> <button class="no" data-ok="0">ไม่อนุมัติ</button>':''}
-    ${r.status==='disposal'&&me.role==='accountant'?'<select name="m"><option>ขาย</option><option>ทำลาย</option><option>บริจาค</option></select><input name="a" type="number" min="0" placeholder="ราคาขาย (ไม่มีใส่ 0)"><input name="d" type="date"><button data-dis="1">บันทึกการจำหน่าย</button>':''}
+    ${r.status==='disposal'&&me.roles.includes('accountant')?'<select name="m"><option>ขาย</option><option>ทำลาย</option><option>บริจาค</option></select><input name="a" type="number" min="0" placeholder="ราคาขาย (ไม่มีใส่ 0)"><input name="d" type="date"><button data-dis="1">บันทึกการจำหน่าย</button>':''}
     </article>`}).join('') || '<p>ยังไม่มีใบคำขอ</p>';
 }
 $('list').onclick = async e => {
@@ -131,8 +131,8 @@ async function start(){
   if(!session) return;
   const {data,error} = await db.from('profiles').select('*').eq('id',session.user.id).single();
   if(fail(error)) return;
-  me = data; $('sync').hidden = !me.is_admin; $('who').textContent = `${me.full_name} (${me.role}, แผนก ${me.dept_code ?? '-'})`;
-  const t = await db.from('profiles').select('id,full_name,dept_code').eq('role','inspector').neq('id',me.id).order('full_name');
+  me = data; $('sync').hidden = !me.is_admin; $('who').textContent = `${me.full_name} (${me.roles.join(', ') || 'pending'}, แผนก ${me.dept_code ?? '-'})`;
+  const t = await db.from('profiles').select('id,full_name,dept_code').contains('roles',['inspector']).neq('id',me.id).order('full_name');
   if(fail(t.error)) return;
   $('insp').innerHTML = '<option value="">-- เลือกช่าง --</option>' +
     t.data.map(x=>`<option value="${x.id}">${esc(x.full_name)} (${esc(x.dept_code ?? '-')})</option>`).join('');
