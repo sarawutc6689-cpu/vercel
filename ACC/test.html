@@ -17,7 +17,7 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #b9c6c2;
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // ใช้ค่าเดียวกับ index.html
-const db = supabase.createClient('https://YOUR-PROJECT.supabase.co','YOUR-ANON-KEY');
+const db = supabase.createClient('https://yokznhnxudkoopywyxqq.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlva3puaG54dWRrb29weXd5eHFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MDUzNTksImV4cCI6MjExMzQ4MTM1OX0.LCh2nIHv6nECdqeLnXGDbXycbuinI9NnvNqvaBsMMJ8');
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const say = t => $('msg').textContent = t;
