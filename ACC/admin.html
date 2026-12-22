@@ -7,9 +7,9 @@ body{margin:0;padding:16px;background:#eef1ee;color:#172b2a;font:15px/1.6 'IBM P
 input,select,button{font:inherit;padding:6px;border:1px solid #b9c6c2;border-radius:4px}
 button{background:#0d5c55;color:#fff;cursor:pointer}.scroll{overflow-x:auto;background:#fff}
 table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #b9c6c2;padding:8px;text-align:left}
-#msg,#err{font-weight:600}dialog{width:min(420px,92vw);border:1px solid #b9c6c2}dialog label{display:block;margin-bottom:8px}dialog input:not([type=checkbox]),dialog select{display:block;width:100%;box-sizing:border-box}button.no{background:#a3263a}#err{color:#a3263a}#find{width:100%;max-width:420px;margin-bottom:8px}
+#msg,#err{font-weight:600}dialog{width:min(420px,92vw);border:1px solid #b9c6c2}dialog label{display:block;margin-bottom:8px}dialog input:not([type=checkbox]){display:block;width:100%;box-sizing:border-box}button.no{background:#a3263a}#err{color:#a3263a}#find{width:100%;max-width:420px;margin-bottom:8px}
 </style></head><body>
-<p><a href="index.html">← กลับหน้าหลัก</a></p><h1>จัดการรายชื่อและ role</h1>
+<p><a href="./">← กลับหน้าหลัก</a></p><h1>จัดการรายชื่อและ role</h1>
 <p id="msg" role="status"></p>
 <input id="find" type="search" autocomplete="off" placeholder="ค้นหาชื่อ แผนก รหัสพนักงาน หรือ role" aria-label="ค้นหาผู้ใช้">
 <p><button id="add">+ เพิ่มผู้ใช้</button></p>
@@ -19,7 +19,7 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #b9c6c2;
 <label>อีเมล<input id="email" type="email" autocomplete="off"></label>
 <label>รหัสผ่าน<input id="pass" type="password" autocomplete="new-password"></label>
 <label>รหัสพนักงาน<input id="emp" list="emps" autocomplete="off"></label>
-<label>role<select id="role"></select></label>
+<fieldset id="role"><legend>role (เลือกได้หลายข้อ ไม่เลือกเลย = ปิดสิทธิ์)</legend></fieldset>
 <label>แผนก (เติมให้เองถ้าใส่รหัสพนักงาน)<input id="dept"></label>
 <label><input id="adm" type="checkbox"> ผู้ดูแลระบบ</label>
 <p id="err" role="alert"></p><button id="save">บันทึก</button> <button id="cancel" class="no">ยกเลิก</button></dialog>
@@ -30,7 +30,7 @@ const db = supabase.createClient('https://yokznhnxudkoopywyxqq.supabase.co','eyJ
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const say = t => $('msg').textContent = t;
-const ROLES = ['pending','requester','inspector','manager','auditor','accountant','approver'];
+const ROLES = ['requester','inspector','manager','auditor','accountant','approver'];
 
 function filter(){
   const t = $('find').value.trim().toLowerCase();
@@ -50,9 +50,9 @@ async function load(){
     const auth = new Map((await api({action:'list'})).users.map(u=>[u.id,u]));
     users = data.map(p=>({...p,...auth.get(p.id)}));
   }catch(e){ return say(e.message); }
-  $('rows').innerHTML = users.map(u=>`<tr data-id="${u.id}" data-text="${esc([u.full_name,u.email,u.emp_code,u.role,u.dept_code].join(' ').toLowerCase())}">
+  $('rows').innerHTML = users.map(u=>`<tr data-id="${u.id}" data-text="${esc([u.full_name,u.email,u.emp_code,...u.roles,u.dept_code].join(' ').toLowerCase())}">
     <td>${esc(u.full_name)}</td><td>${esc(u.email)}</td><td>${esc(u.emp_code)}</td>
-    <td>${u.banned?'ปิดใช้งาน':esc(u.role)}</td><td>${esc(u.dept_code)}</td><td>${u.is_admin?'✓':''}</td>
+    <td>${u.banned?'ปิดใช้งาน':esc(u.roles.join(', ')||'pending')}</td><td>${esc(u.dept_code)}</td><td>${u.is_admin?'✓':''}</td>
     <td><button data-do="edit">แก้ไข</button> ${u.banned?'<button data-do="enable">เปิดใช้</button>':'<button class="no" data-do="delete">ลบ</button>'}</td></tr>`).join('');
   filter();
 }
@@ -60,11 +60,11 @@ function open_(u){
   editing = u; $('title').textContent = u ? 'แก้ไขผู้ใช้' : 'เพิ่มผู้ใช้';
   $('email').value = u?.email ?? ''; $('pass').value = '';
   $('pass').placeholder = u ? 'เว้นว่าง = ไม่เปลี่ยน' : 'อย่างน้อย 8 ตัวอักษร';
-  $('emp').value = u?.emp_code ?? ''; $('role').value = u?.role ?? 'requester';
+  $('emp').value = u?.emp_code ?? ''; $('role').querySelectorAll('input').forEach(c => c.checked = (u?.roles ?? ['requester']).includes(c.value));
   $('dept').value = u?.dept_code ?? ''; $('adm').checked = !!u?.is_admin;
   $('err').textContent = ''; $('box').showModal();
 }
-$('role').innerHTML = ROLES.map(r=>`<option>${r}</option>`).join('');
+$('role').insertAdjacentHTML('beforeend', ROLES.map(r=>`<label><input type="checkbox" value="${r}"> ${r}</label>`).join(''));
 $('add').onclick = () => open_(null);
 $('cancel').onclick = () => $('box').close();
 $('save').onclick = async()=>{
@@ -74,7 +74,7 @@ $('save').onclick = async()=>{
       email:$('email').value.trim(),password:$('pass').value});
     if(!editing) editing = {id};  // ถ้าขั้นถัดไปพลาด กดบันทึกซ้ำจะเป็นการแก้ไข
     const {error} = await db.rpc('admin_update_profile',{p_id:id,p_emp:$('emp').value,
-      p_role:$('role').value,p_dept:$('dept').value,p_admin:$('adm').checked});
+      p_roles:[...$('role').querySelectorAll('input:checked')].map(c=>c.value),p_dept:$('dept').value,p_admin:$('adm').checked});
     if(error) throw error;
     $('box').close(); say('บันทึกแล้ว'); load();
   }catch(e){ $('err').textContent = e.message; }
