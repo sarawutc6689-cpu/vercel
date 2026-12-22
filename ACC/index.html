@@ -11,7 +11,7 @@ input,textarea,select,button{font:inherit;padding:8px;border:1px solid var(--lin
 input,textarea,select{width:100%;margin-bottom:8px}button{background:var(--main);color:#fff;cursor:pointer}
 button.no{background:var(--stamp)}:focus-visible{outline:3px solid #e0a100}
 .scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;margin:8px 0}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:left}
-ol{display:grid;grid-template-columns:repeat(5,1fr);list-style:none;padding:0;border:1px solid var(--line);font-size:.8rem;text-align:center}
+ol{display:grid;grid-template-columns:repeat(6,1fr);list-style:none;padding:0;border:1px solid var(--line);font-size:.8rem;text-align:center}
 li{padding:6px;border-right:1px solid var(--line)}li.ok{color:var(--main);font-weight:600}li.now{background:#fdf0c4}
 .rej{color:var(--stamp);font-weight:600}
 </style></head><body><main>
@@ -26,21 +26,22 @@ li{padding:6px;border-right:1px solid var(--line)}li.ok{color:var(--main);font-w
 <div class="scroll" id="cart"></div>
 <textarea id="reason" placeholder="สาเหตุที่ขอตัดจำหน่าย" aria-label="สาเหตุ"></textarea>
 <label>รูปถ่าย (ถ้ามี)<input id="photo" type="file" accept="image/*"></label>
+<label>ช่างผู้ตรวจสอบ<select id="insp"></select></label>
 <button id="send">ส่งคำขอ</button></section>
 <h2>ใบคำขอ</h2><div id="list"></div></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // ใส่ค่าจาก Supabase > Project Settings > API (ใช้ anon/publishable key เท่านั้น ห้ามใช้ service_role)
-const db = supabase.createClient('https://yokznhnxudkoopywyxqq.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlva3puaG54dWRrb29weXd5eHFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MDUzNTksImV4cCI6MjExMzQ4MTM1OX0.LCh2nIHv6nECdqeLnXGDbXycbuinI9NnvNqvaBsMMJ8');
+const db = supabase.createClient('https://YOUR-PROJECT.supabase.co','YOUR-ANON-KEY');
 // URL ของ Apps Script web app (ลงท้ายด้วย /exec)
-const DRIVE_URL = 'https://script.google.com/macros/s/AKfycbxxRr7RlVnVP6TeQQLVveCAbQ_3ovlO850BnupRh56ENvV1IEdAZXrHni3kZ9VHZ4yetw/exec';
+const DRIVE_URL = 'YOUR-APPS-SCRIPT-URL';
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const baht = n => Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2});
 const years = d => d ? Math.floor((Date.now()-new Date(d))/31557600000) : '-';
-const STEPS = ['manager','auditor','accountant','approver','disposal'];
-const NAMES = ['ผู้จัดการ','ผู้ตรวจสอบ','บัญชี','ผู้อนุมัติ','จำหน่ายจริง'];
+const STEPS = ['inspector','manager','auditor','accountant','approver','disposal'];
+const NAMES = ['ช่างตรวจ','ผู้จัดการ','ผู้ตรวจสอบ','บัญชี','ผู้อนุมัติ','จำหน่ายจริง'];
 let me, cart = new Map(), timer;
 const fail = e => { $('msg').textContent = e ? e.message : ''; return !!e; };
 
@@ -77,7 +78,7 @@ $('send').onclick = async()=>{
   try{
     let path = null; const f = $('photo').files[0];
     if(f) path = await upload(f);
-    const {error} = await db.rpc('create_request',{p_reason:$('reason').value,p_assets:[...cart.keys()],p_photo:path});
+    const {error} = await db.rpc('create_request',{p_reason:$('reason').value,p_assets:[...cart.keys()],p_photo:path,p_inspector:$('insp').value||null});
     if(fail(error)) return;
     cart.clear(); drawCart(); $('reason').value=$('photo').value=$('q').value=''; $('found').innerHTML='';
     await load();
@@ -97,19 +98,19 @@ async function upload(file){
 
 async function load(){
   const {data,error} = await db.from('requests')
-    .select('*,profiles(full_name),request_items(*),approvals(*,profiles(full_name))').order('id',{ascending:false}).limit(500);
+    .select('*,profiles!requests_requester_fkey(full_name),insp:profiles!requests_inspector_fkey(full_name),request_items(*),approvals(*,profiles(full_name))').order('id',{ascending:false}).limit(500);
   if(fail(error)) return;
   $('list').innerHTML = data.map(r=>{
-    const at = r.status==='done'?5:STEPS.indexOf(r.status);
-    const passed = r.approvals.filter(a=>a.action==='approve').length;
-    const mine = r.status===me.role && r.status!=='disposal' && r.requester!==me.id && (me.role!=='manager'||r.dept_code===me.dept_code);
+    const at = STEPS.indexOf(r.status);
+    const ok = s => r.approvals.some(a=>a.step===s && a.action==='approve');
+    const mine = r.status===me.role && r.status!=='disposal' && r.requester!==me.id && (me.role!=='manager'||r.dept_code===me.dept_code) && (me.role!=='inspector'||r.inspector===me.id);
     return `<article data-id="${r.id}"><strong>ใบที่ ${r.id}</strong> แผนก ${esc(r.dept_code)} โดย ${esc(r.profiles?.full_name)}
     ${r.status==='rejected'?'<span class="rej">ไม่อนุมัติ</span>':''}
-    <ol>${NAMES.map((n,i)=>`<li class="${i<passed?'ok':i===at?'now':''}">${i<passed?'✓ ':''}${n}</li>`).join('')}</ol>
-    <p>สาเหตุ: ${esc(r.reason)}</p><div class="scroll">${table(r.request_items)}</div>
+    <ol>${NAMES.map((n,i)=>`<li class="${ok(STEPS[i])?'ok':i===at?'now':''}">${ok(STEPS[i])?'✓ ':''}${n}</li>`).join('')}</ol>
+    <p>สาเหตุ: ${esc(r.reason)}<br>ช่างผู้ตรวจสอบ: ${esc(r.insp?.full_name ?? '-')}</p><div class="scroll">${table(r.request_items)}</div>
     ${r.approvals.sort((a,b)=>a.id-b.id).map(a=>`<div>${esc(a.profiles?.full_name)} ${a.action==='approve'?'ผ่าน':'ไม่อนุมัติ'} ${new Date(a.created_at).toLocaleDateString('th-TH')} ${esc(a.comment)}</div>`).join('')}
     ${r.photo_path?`<p><button data-photo="${esc(r.photo_path)}">ดูรูป</button></p>`:''}
-    ${mine?'<input name="c" placeholder="ความเห็น (จำเป็นเมื่อไม่อนุมัติ)"><button data-ok="1">อนุมัติ</button> <button class="no" data-ok="0">ไม่อนุมัติ</button>':''}
+    ${mine?'<input name="c" placeholder="ความเห็น (ช่างต้องใส่ทุกครั้ง ขั้นอื่นใส่เมื่อไม่อนุมัติ)"><button data-ok="1">อนุมัติ</button> <button class="no" data-ok="0">ไม่อนุมัติ</button>':''}
     ${r.status==='disposal'&&me.role==='accountant'?'<select name="m"><option>ขาย</option><option>ทำลาย</option><option>บริจาค</option></select><input name="a" type="number" min="0" placeholder="ราคาขาย (ไม่มีใส่ 0)"><input name="d" type="date"><button data-dis="1">บันทึกการจำหน่าย</button>':''}
     </article>`}).join('') || '<p>ยังไม่มีใบคำขอ</p>';
 }
@@ -131,6 +132,10 @@ async function start(){
   const {data,error} = await db.from('profiles').select('*').eq('id',session.user.id).single();
   if(fail(error)) return;
   me = data; $('sync').hidden = !me.is_admin; $('who').textContent = `${me.full_name} (${me.role}, แผนก ${me.dept_code ?? '-'})`;
+  const t = await db.from('profiles').select('id,full_name,dept_code').eq('role','inspector').neq('id',me.id).order('full_name');
+  if(fail(t.error)) return;
+  $('insp').innerHTML = '<option value="">-- เลือกช่าง --</option>' +
+    t.data.map(x=>`<option value="${x.id}">${esc(x.full_name)} (${esc(x.dept_code ?? '-')})</option>`).join('');
   load();
 }
 $('in').onclick = async()=>{ const {error} = await db.auth.signInWithPassword({email:$('email').value,password:$('pass').value}); if(!fail(error)) start(); };
