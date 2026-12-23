@@ -15,6 +15,16 @@ ol{display:grid;grid-template-columns:repeat(6,1fr);list-style:none;padding:0;bo
 li{padding:6px;border-right:1px solid var(--line)}li.ok{color:var(--main);font-weight:600}li.now{background:#fdf0c4}
 .rej{color:var(--stamp);font-weight:600}
 #msg{position:sticky;top:0;background:var(--paper);z-index:1;margin:0}#msg:not(:empty){padding:8px;border:2px solid var(--stamp)}
+dialog{width:min(420px,92vw);padding:0;border:0;border-radius:14px;background:var(--paper);color:var(--ink);box-shadow:0 20px 50px #0005}
+dialog::backdrop{background:#0b1f1dbb}
+dialog[open]{animation:pop .18s ease-out}@keyframes pop{from{opacity:0;transform:translateY(12px)}}
+@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
+.mhead{border-top:6px solid var(--stamp);padding:20px 24px 0;text-align:center}
+.icon{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#f8e4e8;color:var(--stamp);font-size:26px}
+.mhead h2{margin:8px 0 0;font-size:1.2rem}.mhead p{margin:0;opacity:.7}
+.mbody{padding:16px 24px 20px}.mbody textarea{min-height:96px;border-radius:8px}
+.mfoot{display:flex;gap:10px}.mfoot button{flex:1;border-radius:8px;padding:10px}
+button.ghost{background:var(--paper);color:var(--ink)}button:disabled{opacity:.45;cursor:not-allowed}
 </style></head><body><main>
 <h1>ระบบตัดจำหน่ายสินทรัพย์และอุปกรณ์</h1>
 <p id="msg" class="rej" role="alert"></p>
@@ -31,6 +41,12 @@ li{padding:6px;border-right:1px solid var(--line)}li.ok{color:var(--main);font-w
 <button id="send">ส่งคำขอ</button></section>
 <h2>ใบคำขอ</h2><div id="list"></div></div>
 </main>
+<dialog id="rej" aria-labelledby="rejTitle">
+<div class="mhead"><span class="icon" aria-hidden="true">✕</span><h2 id="rejTitle">ไม่อนุมัติใบคำขอ</h2><p id="rejNo"></p></div>
+<div class="mbody"><label>เหตุผลที่ไม่อนุมัติ <span class="rej">*</span><textarea id="rejText" placeholder="เช่น ยังซ่อมใช้งานต่อได้"></textarea></label>
+<p>เมื่อยืนยันแล้ว ใบนี้จะถูกปิด</p>
+<div class="mfoot"><button class="ghost" id="rejCancel">ยกเลิก</button><button class="no" id="rejOk">ยืนยันไม่อนุมัติ</button></div></div>
+</dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // ใส่ค่าจาก Supabase > Project Settings > API (ใช้ anon/publishable key เท่านั้น ห้ามใช้ service_role)
@@ -134,18 +150,30 @@ async function load(){
     ${r.status==='disposal'&&me.roles.includes('accountant')?'<select name="m"><option>ขาย</option><option>ทำลาย</option><option>บริจาค</option></select><input name="a" type="number" min="0" placeholder="ราคาขาย (ไม่มีใส่ 0)"><input name="d" type="date"><button data-dis="1">บันทึกการจำหน่าย</button>':''}
     </article>`}).join('') || '<p>ยังไม่มีใบคำขอ</p>';
 }
+// คืนค่าเหตุผล หรือ null ถ้ายกเลิก
+function askReason(title, text){
+  const d = $('rej'), t = $('rejText');
+  $('rejNo').textContent = title; t.value = text; d.returnValue = '';
+  const check = () => $('rejOk').disabled = !t.value.trim();
+  t.oninput = check; check();
+  $('rejOk').onclick = () => d.close('ok');
+  $('rejCancel').onclick = () => d.close();
+  d.showModal(); t.focus();
+  return new Promise(done => d.addEventListener('close', () => done(d.returnValue==='ok' ? t.value.trim() : null), {once:true}));
+}
 $('list').onclick = async e => {
   const b = e.target.closest('button'); if(!b) return;
   if(b.dataset.photo){ window.open(`https://drive.google.com/file/d/${encodeURIComponent(b.dataset.photo)}/view`,'_blank','noopener'); return; }
   const box = b.closest('article'), v = n => box.querySelector(`[name=${n}]`).value, id = Number(box.dataset.id);
-  if(b.dataset.ok==='0' && !v('c').trim()){
-    alert('กรุณาใส่เหตุผลที่ไม่อนุมัติ ในช่องความเห็น');
-    return box.querySelector('[name=c]').focus();
+  let comment = b.dataset.dis ? '' : v('c');
+  if(b.dataset.ok==='0'){
+    comment = await askReason(box.querySelector('strong').textContent, comment);
+    if(comment===null) return;
   }
   b.disabled = true;
   const {error} = b.dataset.dis
     ? await db.rpc('dispose',{p_id:id,p_method:v('m'),p_amount:v('a')===''?null:Number(v('a')),p_date:v('d')||null})
-    : await db.rpc('act',{p_id:id,p_approve:b.dataset.ok==='1',p_comment:v('c')});
+    : await db.rpc('act',{p_id:id,p_approve:b.dataset.ok==='1',p_comment:comment});
   if(fail(error)) b.disabled = false; else load();
 };
 
