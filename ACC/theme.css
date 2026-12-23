@@ -1,9 +1,9 @@
 :root{--bg:#f2f7fd;--paper:#fff;--ink:#14304f;--mute:#5b7390;--line:#d6e4f5;--main:#1668d9;--deep:#0b4aa8;--stamp:#c22f4a;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.65 'IBM Plex Sans Thai',sans-serif}
-.top{background:linear-gradient(120deg,var(--deep),#2f8cf0);color:#fff;padding:22px 16px}
-.top div{max-width:960px;margin:auto}.top h1{margin:0;font-size:1.35rem}.top small{opacity:.85}.top a{color:#fff}
-main{width:100%;max-width:960px;margin:0 auto;padding:20px 16px;flex:1}
+.top{background:linear-gradient(120deg,var(--deep),#2f8cf0);color:#fff;padding:22px clamp(12px,2vw,32px)}
+.top div{max-width:none;margin:auto}.top h1{margin:0;font-size:1.35rem}.top small{opacity:.85}.top a{color:#fff}
+main{width:100%;max-width:none;margin:0 auto;padding:20px clamp(12px,2vw,32px);flex:1}
 h2{font-size:1.1rem;color:var(--deep);margin:4px 0 12px}
 section,article,.scroll.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px;box-shadow:0 4px 18px #1668d914}
 input,textarea,select,button{font:inherit;color:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:9px;max-width:100%;background:#fff}
