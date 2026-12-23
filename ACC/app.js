@@ -112,6 +112,7 @@ async function load(){
     ${r.photo_path?`<p>${r.photo_path.split(',').map((id,i)=>`<button data-photo="${esc(id)}">ดูรูป ${i+1}</button>`).join(' ')}</p>`:''}
     ${mine?'<input name="c" placeholder="ความเห็น (ช่างต้องใส่ทุกครั้ง ขั้นอื่นใส่เมื่อไม่อนุมัติ)"><button data-ok="1">อนุมัติ</button> <button class="no" data-ok="0">ไม่อนุมัติ</button>':''}
     ${r.status==='disposal'&&me.roles.includes('accountant')?'<select name="m"><option>ขาย</option><option>ทำลาย</option><option>บริจาค</option></select><input name="a" type="number" min="0" placeholder="ราคาขาย (ไม่มีใส่ 0)"><input name="d" type="date"><button data-dis="1">บันทึกการจำหน่าย</button>':''}
+    <p><a href="fom.html?id=${r.id}">พิมพ์ใบ FOM 001 CBG</a></p>
     </article>`}).join('') || '<p>ยังไม่มีใบคำขอ</p>';
 }
 // คืนค่าเหตุผล หรือ null ถ้ายกเลิก
