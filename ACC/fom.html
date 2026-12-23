@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FOM 001 CBG</title><link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#e8eef6;color:#000;font:12px/1.5 Sarabun,sans-serif}
+.bar,footer{text-align:center;padding:10px;color:#345}button{font:inherit;padding:8px 18px;background:#1668d9;color:#fff;border:0;border-radius:8px}
+#pages{overflow-x:auto}.page{width:190mm;min-height:275mm;margin:0 auto 12px;background:#fff;padding:8mm;display:flex;flex-direction:column}
+h1{text-align:center;font-size:16px;margin:0}.row{display:flex;justify-content:space-between;gap:8px;margin:6px 0}
+table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border:1px solid #000;padding:2px 3px;height:22px;font-size:10.5px;overflow-wrap:anywhere;vertical-align:middle}
+.c{text-align:center}.r{text-align:right}.line{display:inline-block;border-bottom:1px dotted #000;min-width:150px;text-align:center;padding:0 6px}
+.sec{border-top:1px solid #000;padding-top:6px;margin-top:8px}.sign{text-align:center;min-width:200px}.code{margin-top:auto;font-size:10px}
+@page{size:A4;margin:5mm}
+@media print{body{background:#fff}.bar,footer{display:none}.page{margin:0;width:auto;min-height:280mm;padding:4mm;break-after:page}.page:last-child{break-after:auto}#pages{overflow:visible}}
+</style></head><body>
+<div class="bar"><button onclick="window.print()">พิมพ์ / บันทึกเป็น PDF</button> <a href="track.html">กลับ</a><p id="msg" role="alert"></p></div>
+<div id="pages"></div>
+<footer>แบบฟอร์มการขอตัดทรัพย์สิน | ใช้ภายในบริษัทเท่านั้น | พัฒนาโดย Sarawut.C</footer>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const db = supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.ANON_KEY);
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const day = d => d ? new Date(d).toLocaleDateString('th-TH') : '……../……./……';
+const baht = n => Number(n).toLocaleString('th-TH',{minimumFractionDigits:2});
+const line = (v,w=150) => `<span class="line" style="min-width:${w}px">${esc(v) || '&nbsp;'}</span>`;
+const box = on => on ? '☑' : '☐';
+
+function draw(r, acc){
+  const items = r.request_items ?? [], by = s => (r.approvals ?? []).find(a=>a.step===s);
+  const insp=by('inspector'), mgr=by('manager'), aud=by('auditor'), accA=by('accountant'), app=by('approver');
+  const ok = a => a?.action==='approve', name = a => a?.profiles?.full_name ?? '';
+  const sign = (label,a,after='') => `<div class="sign">${label} ${line(name(a))} ${after}<br>( ${line(name(a))} )<br>${day(a?.created_at)}</div>`;
+  const total = acc && items.length ? baht(items.reduce((s,i)=>s+Number(i.cost||0),0)) : '';
+  const N = 14, pages = Math.max(1, Math.ceil(items.length/N));
+  $('pages').innerHTML = Array.from({length:pages},(_,p)=>{
+    const last = p===pages-1;
+    const trs = Array.from({length:N},(_,k)=>{ const n=p*N+k, i=items[n];
+      if(!i) return '<tr>'+'<td></td>'.repeat(9)+'</tr>';
+      const age = i.date_acquired ? Math.floor((new Date(r.created_at)-new Date(i.date_acquired))/31557600000) : '';
+      return `<tr><td class="c">${n+1}</td><td>${esc(i.asset_no)}</td><td>${esc(i.description)}</td><td class="c">1</td><td class="r">${acc?baht(i.cost||0):''}</td><td class="c">${esc(i.dept_code)}</td><td>${esc(i.location)}</td><td class="c">${i.date_acquired?day(i.date_acquired):''}</td><td class="c">${age}</td></tr>`; }).join('');
+    return `<div class="page"><h1>ใบขอตัดจำหน่ายสินทรัพย์และอุปกรณ์</h1>
+    <div class="row"><span></span><span>เลขที่ ${line(r.doc_no,120)} ${pages>1?`หน้า ${p+1}/${pages}`:''}</span></div>
+    <div class="row"><span>หน่วยงานที่ขอ ${line(r.dept_code,260)}</span><span>วันที่ ${line(r.created_at?day(r.created_at):'',120)}</span></div>
+    <table><colgroup>${[7,15,23,6,11,10,10,11,7].map(w=>`<col style="width:${w}%">`).join('')}</colgroup>
+    <tr>${['ลำดับที่','รหัสสินทรัพย์','รายการทรัพย์สิน','จำนวน','มูลค่า (บาท)','Department code','Location','วันที่ได้มา','จำนวนปีที่ใช้งาน'].map(t=>`<th>${t}</th>`).join('')}</tr>${trs}
+    <tr><th colspan="3">รวม</th><th>${last&&items.length?items.length:''}</th><th class="r">${last?total:''}</th><th colspan="4"></th></tr></table>
+    ${last?`<p>สาเหตุที่ขอตัดจำหน่าย ${line(r.reason,480)}</p>
+    <div class="row"><span>ความเห็นผู้ตรวจสอบสินทรัพย์ ${line(insp?.comment,280)}</span><span class="sign">${line(name(insp))}<br>ผู้ตรวจสอบ<br>${day(insp?.created_at)}</span></div>
+    <p>เอกสารประกอบ &nbsp; ${box(r.photo_path)} รูปถ่าย &nbsp; ${box(false)} อื่นๆ ${line('',200)}</p>
+    <div class="row">${sign('ผู้ขอตัดจำหน่าย',r.created_at?{profiles:r.profiles,created_at:r.created_at}:null)}${sign('ผู้อนุมัติ',mgr,'(ผู้จัดการแผนก)')}</div>
+    <div class="sec">${box(ok(aud))} สอบทานทรัพย์สินดังกล่าวแล้ว
+    <div class="row"><span>ความเห็น ${line([aud?.comment,accA?.comment].filter(Boolean).join(' / '),250)}<br>ผู้ควบคุมสินทรัพย์ถาวร ${line(name(aud))} ${day(aud?.created_at)}</span>${sign('',accA,'(แผนกบัญชี)')}</div></div>
+    <div class="sec">${box(ok(app))} อนุมัติ &nbsp; ${box(app&&!ok(app))} ไม่อนุมัติ
+    <div class="row"><span>ความเห็น ${line(app?.comment,300)}</span><span class="sign">${line(name(app))}<br>ผู้อนุมัติ<br>${day(app?.created_at)}</span></div></div>
+    ${r.status==='rejected'?'<h1>ใบคำขอนี้ไม่ได้รับอนุมัติ</h1>':''}`:''}
+    <div class="code">FOM 001 CBG Rev.01 ( 03 / 08 / 23 )</div></div>`;
+  }).join('');
+}
+(async()=>{
+  const id = Number(new URLSearchParams(location.search).get('id'));
+  if(!id) return draw({}, false);  // ไม่ระบุใบ = ฟอร์มเปล่า
+  const {data:{session}} = await db.auth.getSession();
+  if(!session) return location.replace('./');
+  const me = await db.from('profiles').select('roles').eq('id',session.user.id).single();
+  const q = await db.from('requests').select('*,profiles!requests_requester_fkey(full_name),request_items(request_id,asset_no,description,dept_code,location,date_acquired),approvals(*,profiles(full_name))').eq('id',id).single();
+  if(me.error || q.error) return $('msg').textContent = (me.error || q.error).message;
+  const r = q.data, acc = me.data.roles.includes('accountant');
+  if(acc){
+    const c = await db.rpc('item_costs',{p_ids:[id]});
+    if(c.error) return $('msg').textContent = c.error.message;
+    r.request_items.forEach(i => i.cost = c.data.find(x=>x.asset_no===i.asset_no)?.cost);
+  }
+  document.title = r.doc_no || 'FOM 001 CBG';
+  draw(r, acc);
+})();
+</script></body></html>
