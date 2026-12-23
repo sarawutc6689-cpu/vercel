@@ -33,3 +33,12 @@ li.ok{background:var(--main);color:#fff;font-weight:600}li.now{background:#d9ebf
 /* หน้า admin */
 #find{max-width:420px}dialog label{display:block;margin-bottom:8px}#err{color:var(--stamp);font-weight:600}
 fieldset{border:1px solid var(--line);border-radius:9px;margin:0 0 10px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.top nav a{padding:5px 14px;border-radius:99px;text-decoration:none;border:1px solid #ffffff55}
+.top nav a.on{background:#fff;color:var(--deep);font-weight:600}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.filters>*{flex:1 1 180px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.stats div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px}.stats small{display:block;color:var(--mute)}.stats b{font-size:1.5rem;color:var(--deep)}
+@media print{.top nav,.filters{display:none}.top{background:none;color:#000}.card{box-shadow:none;border:0;padding:0}body{background:#fff;font-size:11px}}
+#notes{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:18px}#notes:empty{display:none}
+.note{min-width:140px;padding:22px 16px 16px;background:#fff3a6;color:#4a3d00;font-weight:600;text-align:center;text-decoration:none;box-shadow:2px 6px 10px #0000002e;transform:rotate(-2deg)}
+.note:nth-child(even){transform:rotate(1.5deg)}
