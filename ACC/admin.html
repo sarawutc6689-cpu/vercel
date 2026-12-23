@@ -2,18 +2,15 @@
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>จัดการผู้ใช้</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
-<style>
-body{margin:0;padding:16px;background:#eef1ee;color:#172b2a;font:15px/1.6 'IBM Plex Sans Thai',sans-serif}
-input,select,button{font:inherit;padding:6px;border:1px solid #b9c6c2;border-radius:4px}
-button{background:#0d5c55;color:#fff;cursor:pointer}.scroll{overflow-x:auto;background:#fff}
-table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #b9c6c2;padding:8px;text-align:left}
-#msg,#err{font-weight:600}dialog{width:min(420px,92vw);border:1px solid #b9c6c2}dialog label{display:block;margin-bottom:8px}dialog input:not([type=checkbox]){display:block;width:100%;box-sizing:border-box}button.no{background:#a3263a}#err{color:#a3263a}#find{width:100%;max-width:420px;margin-bottom:8px}
-</style></head><body>
-<p><a href="./">← กลับหน้าหลัก</a></p><h1>จัดการรายชื่อและ role</h1>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="theme.css"></head><body>
+<header class="top"><div><h1>จัดการรายชื่อและ role</h1><a href="./">← กลับหน้าหลัก</a></div></header>
+<main>
 <p id="msg" role="status"></p>
 <input id="find" type="search" autocomplete="off" placeholder="ค้นหาชื่อ แผนก รหัสพนักงาน หรือ role" aria-label="ค้นหาผู้ใช้">
 <p><button id="add">+ เพิ่มผู้ใช้</button></p>
-<div class="scroll"><table><thead><tr><th>ชื่อ</th><th>อีเมล</th><th>รหัสพนักงาน</th><th>role</th><th>แผนก</th><th>ผู้ดูแล</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="scroll card"><table><thead><tr><th>ชื่อ</th><th>อีเมล</th><th>รหัสพนักงาน</th><th>role</th><th>แผนก</th><th>ผู้ดูแล</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+</main>
 <datalist id="emps"></datalist>
 <dialog id="box"><h2 id="title"></h2>
 <label>อีเมล<input id="email" type="email" autocomplete="off"></label>
@@ -23,10 +20,12 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #b9c6c2;
 <label>แผนก (เติมให้เองถ้าใส่รหัสพนักงาน)<input id="dept"></label>
 <label><input id="adm" type="checkbox"> ผู้ดูแลระบบ</label>
 <p id="err" role="alert"></p><button id="save">บันทึก</button> <button id="cancel" class="no">ยกเลิก</button></dialog>
+<footer>แบบฟอร์มการขอตัดทรัพย์สิน | ใช้ภายในบริษัทเท่านั้น | พัฒนาโดย Sarawut.C</footer>
+<script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // ใช้ค่าเดียวกับ index.html
-const db = supabase.createClient('https://yokznhnxudkoopywyxqq.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlva3puaG54dWRrb29weXd5eHFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MDUzNTksImV4cCI6MjExMzQ4MTM1OX0.LCh2nIHv6nECdqeLnXGDbXycbuinI9NnvNqvaBsMMJ8');
+const db = supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.ANON_KEY);
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const say = t => $('msg').textContent = t;
