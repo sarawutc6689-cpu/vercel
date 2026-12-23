@@ -25,7 +25,7 @@ li{padding:6px;border-right:1px solid var(--line)}li.ok{color:var(--main);font-w
 <input id="q" autocomplete="off" placeholder="ค้นหารหัสหรือชื่อสินทรัพย์" aria-label="ค้นหาสินทรัพย์"><div id="found"></div>
 <div class="scroll" id="cart"></div>
 <textarea id="reason" placeholder="สาเหตุที่ขอตัดจำหน่าย" aria-label="สาเหตุ"></textarea>
-<label>รูปถ่าย (ถ้ามี)<input id="photo" type="file" accept="image/*"></label>
+<label>รูปถ่าย 1-4 รูป (จำเป็น รูปละไม่เกิน 5 MB)<input id="photo" type="file" accept="image/*" multiple></label>
 <label>ช่างผู้ตรวจสอบ<select id="insp"></select></label>
 <button id="send">ส่งคำขอ</button></section>
 <h2>ใบคำขอ</h2><div id="list"></div></div>
@@ -83,8 +83,14 @@ $('cart').onclick = e => { if(e.target.dataset.rm){cart.delete(e.target.dataset.
 $('send').onclick = async()=>{
   $('send').disabled = true;
   try{
-    let path = null; const f = $('photo').files[0];
-    if(f) path = await upload(f);
+    let path = null; const files = [...$('photo').files];
+    if(!cart.size || !$('reason').value.trim() || !$('insp').value) throw new Error('เลือกสินทรัพย์ ใส่สาเหตุ และเลือกช่างให้ครบ');
+    if(files.length<1 || files.length>4) throw new Error('ต้องแนบรูปถ่าย 1-4 รูป');
+    if(files.some(f=>f.size > 5*1024*1024)) throw new Error('รูปแต่ละรูปต้องไม่เกิน 5 MB');
+    const ids = [];
+    for(const f of files) ids.push(await upload(f));
+    path = ids.join(',');
+    fail(null);
     const {error} = await db.rpc('create_request',{p_reason:$('reason').value,p_assets:[...cart.keys()],p_photo:path,p_inspector:$('insp').value||null});
     if(fail(error)) return;
     cart.clear(); drawCart(); $('reason').value=$('photo').value=$('q').value=''; $('found').innerHTML='';
@@ -122,7 +128,7 @@ async function load(){
     <ol>${NAMES.map((n,i)=>`<li class="${ok(STEPS[i])?'ok':i===at?'now':''}">${ok(STEPS[i])?'✓ ':''}${n}</li>`).join('')}</ol>
     <p>สาเหตุ: ${esc(r.reason)}<br>ช่างผู้ตรวจสอบ: ${esc(r.insp?.full_name ?? '-')}${r.inspector===r.requester?' <span class="rej">(ผู้ขอตรวจเอง)</span>':''}</p><div class="scroll">${table(r.request_items)}</div>
     ${r.approvals.sort((a,b)=>a.id-b.id).map(a=>`<div>${esc(a.profiles?.full_name)} ${a.action==='approve'?'ผ่าน':'ไม่อนุมัติ'} ${new Date(a.created_at).toLocaleDateString('th-TH')} ${esc(a.comment)}</div>`).join('')}
-    ${r.photo_path?`<p><button data-photo="${esc(r.photo_path)}">ดูรูป</button></p>`:''}
+    ${r.photo_path?`<p>${r.photo_path.split(',').map((id,i)=>`<button data-photo="${esc(id)}">ดูรูป ${i+1}</button>`).join(' ')}</p>`:''}
     ${mine?'<input name="c" placeholder="ความเห็น (ช่างต้องใส่ทุกครั้ง ขั้นอื่นใส่เมื่อไม่อนุมัติ)"><button data-ok="1">อนุมัติ</button> <button class="no" data-ok="0">ไม่อนุมัติ</button>':''}
     ${r.status==='disposal'&&me.roles.includes('accountant')?'<select name="m"><option>ขาย</option><option>ทำลาย</option><option>บริจาค</option></select><input name="a" type="number" min="0" placeholder="ราคาขาย (ไม่มีใส่ 0)"><input name="d" type="date"><button data-dis="1">บันทึกการจำหน่าย</button>':''}
     </article>`}).join('') || '<p>ยังไม่มีใบคำขอ</p>';
