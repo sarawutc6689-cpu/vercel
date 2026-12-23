@@ -2,36 +2,14 @@
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ระบบตัดจำหน่ายสินทรัพย์</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#eef1ee;--paper:#fff;--ink:#172b2a;--line:#b9c6c2;--main:#0d5c55;--stamp:#a3263a}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'IBM Plex Sans Thai',sans-serif}
-main{max-width:860px;margin:auto;padding:16px}h1{font-size:1.4rem}
-section,article{background:var(--paper);border:1px solid var(--line);padding:16px;margin-bottom:16px}
-input,textarea,select,button{font:inherit;padding:8px;border:1px solid var(--line);border-radius:4px;max-width:100%}
-input,textarea,select{width:100%;margin-bottom:8px}button{background:var(--main);color:#fff;cursor:pointer}
-button.no{background:var(--stamp)}:focus-visible{outline:3px solid #e0a100}
-.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;margin:8px 0}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:left}
-ol{display:grid;grid-template-columns:repeat(6,1fr);list-style:none;padding:0;border:1px solid var(--line);font-size:.8rem;text-align:center}
-li{padding:6px;border-right:1px solid var(--line)}li.ok{color:var(--main);font-weight:600}li.now{background:#fdf0c4}
-.rej{color:var(--stamp);font-weight:600}
-#msg{position:sticky;top:0;background:var(--paper);z-index:1;margin:0}#msg:not(:empty){padding:8px;border:2px solid var(--stamp)}
-dialog{width:min(420px,92vw);padding:0;border:0;border-radius:14px;background:var(--paper);color:var(--ink);box-shadow:0 20px 50px #0005}
-dialog::backdrop{background:#0b1f1dbb}
-dialog[open]{animation:pop .18s ease-out}@keyframes pop{from{opacity:0;transform:translateY(12px)}}
-@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
-.mhead{border-top:6px solid var(--stamp);padding:20px 24px 0;text-align:center}
-.icon{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#f8e4e8;color:var(--stamp);font-size:26px}
-.mhead h2{margin:8px 0 0;font-size:1.2rem}.mhead p{margin:0;opacity:.7}
-.mbody{padding:16px 24px 20px}.mbody textarea{min-height:96px;border-radius:8px}
-.mfoot{display:flex;gap:10px}.mfoot button{flex:1;border-radius:8px;padding:10px}
-button.ghost{background:var(--paper);color:var(--ink)}button:disabled{opacity:.45;cursor:not-allowed}
-</style></head><body><main>
-<h1>ระบบตัดจำหน่ายสินทรัพย์และอุปกรณ์</h1>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="theme.css"></head><body><header class="top"><div><h1>ระบบตัดจำหน่ายสินทรัพย์และอุปกรณ์</h1><small>FOM 001 CBG</small></div></header>
+<main>
 <p id="msg" class="rej" role="alert"></p>
 <section id="login"><input id="email" type="email" placeholder="อีเมล" aria-label="อีเมล">
 <input id="pass" type="password" placeholder="รหัสผ่าน" aria-label="รหัสผ่าน"><button id="in">เข้าสู่ระบบ</button></section>
 <div id="app" hidden>
-<p><span id="who"></span> <button id="out">ออกจากระบบ</button> <button id="sync" hidden>ซิงก์พนักงาน</button></p>
+<p class="userbar"><span id="who"></span> <button id="out">ออกจากระบบ</button> <button id="sync" hidden>ซิงก์พนักงาน</button></p>
 <section><h2>ขอตัดจำหน่าย</h2>
 <input id="q" autocomplete="off" placeholder="ค้นหารหัสหรือชื่อสินทรัพย์" aria-label="ค้นหาสินทรัพย์"><div id="found"></div>
 <div class="scroll" id="cart"></div>
@@ -47,12 +25,14 @@ button.ghost{background:var(--paper);color:var(--ink)}button:disabled{opacity:.4
 <p>เมื่อยืนยันแล้ว ใบนี้จะถูกปิด</p>
 <div class="mfoot"><button class="ghost" id="rejCancel">ยกเลิก</button><button class="no" id="rejOk">ยืนยันไม่อนุมัติ</button></div></div>
 </dialog>
+<footer>แบบฟอร์มการขอตัดทรัพย์สิน | ใช้ภายในบริษัทเท่านั้น | พัฒนาโดย Sarawut.C</footer>
+<script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // ใส่ค่าจาก Supabase > Project Settings > API (ใช้ anon/publishable key เท่านั้น ห้ามใช้ service_role)
-const db = supabase.createClient('https://yokznhnxudkoopywyxqq.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlva3puaG54dWRrb29weXd5eHFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MDUzNTksImV4cCI6MjExMzQ4MTM1OX0.LCh2nIHv6nECdqeLnXGDbXycbuinI9NnvNqvaBsMMJ8');
+const db = supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.ANON_KEY);
 // URL ของ Apps Script web app (ลงท้ายด้วย /exec)
-const DRIVE_URL = 'YOUR-APPS-SCRIPT-URL';
+const DRIVE_URL = CONFIG.DRIVE_URL;
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const baht = n => Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2});
