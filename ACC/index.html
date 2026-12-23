@@ -45,11 +45,12 @@ const NAMES = ['ช่างตรวจ','ผู้จัดการ','ผู�
 let me, cart = new Map(), timer;
 const fail = e => { $('msg').textContent = e ? e.message : ''; return !!e; };
 
+const isAcc = () => !!me?.roles.includes('accountant');
 function table(items, removable){
   if(!items.length) return '';
-  return `<table><tr><th>รหัส</th><th>รายการ</th><th>แผนก / สถานที่</th><th>ราคาทุน</th><th>ปีที่ใช้</th></tr>${items.map(a=>
-  `<tr><td>${esc(a.asset_no)}</td><td>${esc(a.description)}</td><td>${esc(a.dept_code)} ${esc(a.location)}</td><td>${baht(a.cost)}</td><td>${years(a.date_acquired)}</td>${removable?`<td><button class="no" data-rm="${esc(a.asset_no)}">ลบ</button></td>`:''}</tr>`).join('')}
-  <tr><th colspan="3">รวม ${items.length} รายการ</th><th>${baht(items.reduce((s,a)=>s+Number(a.cost),0))}</th></tr></table>`;
+  return `<table><tr><th>รหัส</th><th>รายการ</th><th>แผนก / สถานที่</th>${isAcc()?'<th>ราคาทุน</th>':''}<th>ปีที่ใช้</th></tr>${items.map(a=>
+  `<tr><td>${esc(a.asset_no)}</td><td>${esc(a.description)}</td><td>${esc(a.dept_code)} ${esc(a.location)}</td>${isAcc()?`<td>${baht(a.cost)}</td>`:''}<td>${years(a.date_acquired)}</td>${removable?`<td><button class="no" data-rm="${esc(a.asset_no)}">ลบ</button></td>`:''}</tr>`).join('')}
+  <tr><th colspan="3">รวม ${items.length} รายการ</th>${isAcc()?`<th>${baht(items.reduce((s,a)=>s+Number(a.cost),0))}</th>`:''}</tr></table>`;
 }
 const drawCart = () => $('cart').innerHTML = table([...cart.values()], true);
 
@@ -57,13 +58,19 @@ let shown = 8, seq = 0;
 async function search(){
   const t = $('q').value.replace(/[,()%*"\\]/g,' ').trim(), my = ++seq;
   if(t.length<2) return $('found').innerHTML='';
-  const {data,error,count} = await db.from('assets').select('*',{count:'exact'}).eq('status','Active')
+  const {data,error,count} = await db.from('assets').select('asset_no,description,dept_code,location,date_acquired',{count:'exact'}).eq('status','Active')
     .or(`asset_no.ilike.%${t}%,description.ilike.%${t}%`).order('asset_no').limit(shown);
   if(my!==seq || fail(error)) return;  // ทิ้งผลของคำค้นเก่า
+  if(isAcc() && data.length){
+    const c = await db.rpc('asset_costs',{p_assets:data.map(a=>a.asset_no)});
+    if(my!==seq || fail(c.error)) return;
+    const m = new Map(c.data.map(x=>[x.asset_no,x.cost]));
+    data.forEach(a => a.cost = m.get(a.asset_no));
+  }
   $('found').innerHTML = !data.length ? '<p>ไม่พบสินทรัพย์</p>' :
     `<p>พบทั้งหมด ${count} รายการ แสดง ${data.length} รายการ</p>` + data.map(a=>
     `<p><button data-add="${esc(a.asset_no)}">เพิ่ม</button> ${esc(a.asset_no)} ${esc(a.description)}<br>
-    <small>แผนก ${esc(a.dept_code||'-')} · สถานที่ ${esc(a.location||'-')} · ราคาทุน ${baht(a.cost)} บาท</small></p>`).join('')
+    <small>แผนก ${esc(a.dept_code||'-')} · สถานที่ ${esc(a.location||'-')}${isAcc()?` · ราคาทุน ${baht(a.cost)} บาท`:''}</small></p>`).join('')
     + (data.length<count ? '<p><button data-more="1">ดูเพิ่ม</button></p>' : '');
   $('found').onclick = e => {
     if(e.target.dataset.more){ e.target.disabled = true; shown += 20; return search(); }
@@ -98,8 +105,14 @@ async function upload(file){
 
 async function load(){
   const {data,error} = await db.from('requests')
-    .select('*,profiles!requests_requester_fkey(full_name),insp:profiles!requests_inspector_fkey(full_name),request_items(*),approvals(*,profiles(full_name))').order('id',{ascending:false}).limit(500);
+    .select('*,profiles!requests_requester_fkey(full_name),insp:profiles!requests_inspector_fkey(full_name),request_items(request_id,asset_no,description,dept_code,location,date_acquired),approvals(*,profiles(full_name))').order('id',{ascending:false}).limit(500);
   if(fail(error)) return;
+  if(isAcc() && data.length){
+    const c = await db.rpc('item_costs',{p_ids:data.map(r=>r.id)});
+    if(fail(c.error)) return;
+    const m = new Map(c.data.map(x=>[x.request_id+'|'+x.asset_no, x.cost]));
+    data.forEach(r => r.request_items.forEach(i => i.cost = m.get(r.id+'|'+i.asset_no)));
+  }
   $('list').innerHTML = data.map(r=>{
     const at = STEPS.indexOf(r.status);
     const ok = s => r.approvals.some(a=>a.step===s && a.action==='approve');
