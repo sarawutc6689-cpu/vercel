@@ -82,7 +82,7 @@ async function notes(){
   const {data,error} = await db.from('requests').select('doc_no')
     .not('status','in','(done,rejected)').order('id',{ascending:false}).limit(100);
   if(fail(error)) return;
-  $('notes').innerHTML = data.map(r=>`<a class="note" href="track.html">${esc(r.doc_no)}</a>`).join('');
+  $('notes').innerHTML = (data.length ? '<h2>เลขที่เอกสารคงค้าง</h2>' : '') + data.map(r=>`<a class="note" href="track.html">${esc(r.doc_no)}</a>`).join('');
 }
 
 async function load(){
