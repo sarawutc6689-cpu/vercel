@@ -72,8 +72,8 @@ table{width:100%;border-collapse:collapse}td{padding:6px;border-bottom:1px solid
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // ===== ตั้งค่า 2 บรรทัดนี้ =====
-const SUPABASE_KEY='ใส่_ANON_หรือ_PUBLISHABLE_KEY';
-const GAS_URL='ใส่_URL_ของ_Apps_Script_ที่ลงท้าย_/exec';
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlva3puaG54dWRrb29weXd5eHFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MDUzNTksImV4cCI6MjExMzQ4MTM1OX0.LCh2nIHv6nECdqeLnXGDbXycbuinI9NnvNqvaBsMMJ8';
+const GAS_URL='https://script.google.com/macros/s/AKfycbywS_-lkBv6Ul7QdXmeizgHmNCzWjyqRelMHADW-mirMKA4B7FOaxtHGBPDbBe0N9U0/exec';
 const db=supabase.createClient('https://yokznhnxudkoopywyxqq.supabase.co',SUPABASE_KEY);
 const $=id=>document.getElementById(id), num=id=>Math.max(0,+$(id).value||0);
 const money=n=>Number(n).toLocaleString('th-TH',{minimumFractionDigits:2});
