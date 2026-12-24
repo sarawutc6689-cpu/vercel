@@ -87,10 +87,10 @@ th{text-align:left;padding:8px 4px;background:var(--sky);color:var(--navy)}#m_ap
 <section id="admin" class="card" hidden>
 <div id="m_login" class="g"><label>อีเมลผู้ดูแล<input id="m_email" type="email"></label><label>รหัสผ่าน<input id="m_pw" type="password"></label><div><button id="m_go">เข้าสู่ระบบ</button></div></div>
 <div id="m_body" hidden>
-<h2>ผู้อนุมัติ</h2><div class="g"><label>อนุมัติแผนก<select id="m_dept"></select></label><label>ขั้น<select id="m_step"><option value="1">1 หัวหน้าแผนก</option><option value="2">2 ผู้จัดการฝ่าย</option></select></label><label>รหัสพนักงานผู้อนุมัติ<input id="m_code"></label><div><button id="m_add">เพิ่ม</button></div></div>
+<h2>ผู้อนุมัติ</h2><div class="g"><label>อนุมัติแผนก<select id="m_dept"></select></label><label>ขั้น<select id="m_step"><option value="1">1 หัวหน้าแผนก</option><option value="2">2 ผู้จัดการฝ่าย</option></select></label><label>รหัสพนักงานผู้อนุมัติ<input id="m_code"></label><div><button id="m_add">เพิ่ม</button><button id="m_cancel" hidden>ยกเลิก</button></div></div>
 <label>ค้นหา (ฝ่าย / รหัส / ชื่อ)<input id="m_find"></label><table id="m_ap"></table>
 <h2>เปลี่ยนชื่อแผนก</h2><div class="g"><label>แผนก<select id="m_rdept"></select></label><label>ชื่อใหม่<input id="m_rname"></label><div><button id="m_rename">บันทึกชื่อ</button></div></div>
-<h2>ฝ่ายบัญชี</h2><div class="g"><label>อีเมล<input id="m_acc" type="email"></label><div><button id="m_addacc">เพิ่ม</button></div></div><table id="m_accs"></table>
+<h2>ฝ่ายบัญชี</h2><div class="g"><label>อีเมล<input id="m_acc" type="email"></label><div><button id="m_addacc">เพิ่ม</button><button id="m_cancelacc" hidden>ยกเลิก</button></div></div><table id="m_accs"></table>
 </div></section>
 <section id="acc" class="card" hidden>
 <div id="login" class="g"><label>อีเมล<input id="email" type="email"></label><label>รหัสผ่าน<input id="pw" type="password"></label><div><button id="signin">เข้าสู่ระบบ</button></div></div>
@@ -298,9 +298,10 @@ async function manage(p_action='list',p_dept=null,p_step=null,p_val=null){
   const {data,error}=await db.rpc('pc_manage',{p_action,p_dept,p_step,p_val});if(error) throw error;
   adm=data;$('m_login').hidden=true;$('m_body').hidden=false;drawAdmin();
 }
-function line(table,cells,remove){
+function line(table,cells,remove,edit){
   const tr=table.insertRow();cells.forEach(t=>tr.insertCell().textContent=t);
-  el('button','ลบ',tr.insertCell()).onclick=()=>run(async()=>{if(confirm('ลบ '+cells.join(' ')+' ?')) await remove()});
+  const act=tr.insertCell();el('button','แก้ไข',act).onclick=edit;
+  el('button','ลบ',act).onclick=()=>run(async()=>{if(confirm('ลบ '+cells.join(' ')+' ?')) await remove()});
 }
 function drawAdmin(){
   const name=c=>adm.depts[c]&&adm.depts[c]!==c?`${adm.depts[c]} (${c})`:c;
@@ -313,17 +314,34 @@ function drawAdmin(){
   const body=$('m_ap').createTBody();
   adm.approvers.filter(a=>`${a.dept_code} ${name(a.dept_code)} ${a.code} ${a.name}`.toLowerCase().includes(f))
     .sort((x,y)=>x.code.localeCompare(y.code)||x.dept_code.localeCompare(y.dept_code))
-    .forEach(a=>line(body,[a.code,a.name||'(ไม่พบชื่อ)',a.step==1?'หัวหน้าแผนก':'ผู้จัดการฝ่าย',name(a.dept_code)],()=>manage('del_ap',a.dept_code,a.step,a.code)));
-  adm.acc.forEach(m=>line($('m_accs'),[m],()=>manage('del_acc',null,null,m)));
+    .forEach(a=>line(body,[a.code,a.name||'(ไม่พบชื่อ)',a.step==1?'หัวหน้าแผนก':'ผู้จัดการฝ่าย',name(a.dept_code)],()=>manage('del_ap',a.dept_code,a.step,a.code),()=>{
+      oldAp=a;$('m_dept').value=a.dept_code;$('m_step').value=a.step;$('m_code').value=a.code;editMode('m_add','m_cancel',true);$('m_code').focus()}));
+  adm.acc.forEach(m=>line($('m_accs'),[m],()=>manage('del_acc',null,null,m),()=>{
+    oldAcc=m;$('m_acc').value=m;editMode('m_addacc','m_cancelacc',true);$('m_acc').focus()}));
 }
 $('m_go').onclick=()=>run(async()=>{
   const {error}=await db.auth.signInWithPassword({email:$('m_email').value,password:$('m_pw').value});
   if(error) throw error;await manage();
 });
 $('m_find').oninput=drawAdmin;
-$('m_add').onclick=()=>run(()=>manage('add_ap',$('m_dept').value,+$('m_step').value,$('m_code').value));
-$('m_rename').onclick=()=>run(async()=>{await manage('rename',$('m_rdept').value,null,$('m_rname').value);$('m_rname').value=''});
-$('m_addacc').onclick=()=>run(()=>manage('add_acc',null,null,$('m_acc').value));
+let oldAp,oldAcc;
+function editMode(save,cancel,on){$(save).textContent=on?'บันทึกการแก้ไข':'เพิ่ม';$(cancel).hidden=!on}
+const endAp=()=>{oldAp=null;$('m_code').value='';editMode('m_add','m_cancel',false)};
+const endAcc=()=>{oldAcc=null;$('m_acc').value='';editMode('m_addacc','m_cancelacc',false)};
+$('m_cancel').onclick=endAp;$('m_cancelacc').onclick=endAcc;
+// เพิ่มค่าใหม่ให้สำเร็จก่อน แล้วจึงลบค่าเดิม
+$('m_add').onclick=()=>run(async()=>{
+  const d=$('m_dept').value,st=+$('m_step').value,c=$('m_code').value.trim(),o=oldAp;
+  await manage('add_ap',d,st,c);
+  if(o&&(o.dept_code!==d||o.step!==st||o.code!==c)) await manage('del_ap',o.dept_code,o.step,o.code);
+  endAp();
+});
+$('m_addacc').onclick=()=>run(async()=>{
+  const m=$('m_acc').value.trim().toLowerCase(),o=oldAcc;
+  await manage('add_acc',null,null,m);
+  if(o&&o!==m) await manage('del_acc',null,null,o);
+  endAcc();
+});
 const route=()=>{const h=location.hash.slice(1)||'req';$('print').replaceChildren();
   for(const id of ['req','acc','approve','status','admin']) $(id).hidden=id!==h;
   document.querySelectorAll('nav a').forEach(l=>l.classList.toggle('on',(l.hash.slice(1)||'req')===h))};
