@@ -30,6 +30,7 @@ table{width:100%;border-collapse:collapse}td{padding:7px 4px;border-bottom:1px s
 .no,.wide{grid-column:1/-1}.side{position:sticky;top:16px}}
 footer{text-align:center;padding:14px;background:var(--navy);color:#fff;font-size:.9rem}
 #print{display:none}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 16px;max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:12px}.checks label{font-weight:400;margin:0}.checks input{width:auto;margin-right:8px}
 th{text-align:left;padding:8px 4px;background:var(--sky);color:var(--navy)}#m_ap td,#m_accs td{text-align:left}
 .dur>div{background:var(--sky);border-radius:8px;padding:8px 12px;font-size:.85rem}.dur b{display:block;font-size:1.3rem;color:var(--navy)}
 @media print{@page{size:A4;margin:10mm}body{background:#fff;color:#000;font-size:12.5px}main,.top,footer{display:none!important}body{display:block;min-height:0}
@@ -87,7 +88,9 @@ th{text-align:left;padding:8px 4px;background:var(--sky);color:var(--navy)}#m_ap
 <section id="admin" class="card" hidden>
 <div id="m_login" class="g"><label>อีเมลผู้ดูแล<input id="m_email" type="email"></label><label>รหัสผ่าน<input id="m_pw" type="password"></label><div><button id="m_go">เข้าสู่ระบบ</button></div></div>
 <div id="m_body" hidden>
-<h2>ผู้อนุมัติ</h2><div class="g"><label>อนุมัติแผนก<select id="m_dept"></select></label><label>ขั้น<select id="m_step"><option value="1">1 หัวหน้าแผนก</option><option value="2">2 ผู้จัดการฝ่าย</option></select></label><label>รหัสพนักงานผู้อนุมัติ<input id="m_code"></label><div><button id="m_add">เพิ่ม</button><button id="m_cancel" hidden>ยกเลิก</button></div></div>
+<h2>ผู้อนุมัติ</h2><div class="g"><label>รหัสพนักงานผู้อนุมัติ<input id="m_code"></label><label>ระดับ<select id="m_step"><option value="2">ผู้จัดการฝ่าย</option><option value="1">หัวหน้าแผนก</option></select></label><label>ชื่อ<input id="m_name" readonly></label></div>
+<p>ติ๊กเลือกแผนกที่รับผิดชอบ (เลือกแล้ว <b id="m_count">0</b>)</p><div id="m_checks" class="checks"></div>
+<button id="m_add">บันทึกผู้อนุมัติ</button><button id="m_cancel">ล้างฟอร์ม</button>
 <label>ค้นหา (ฝ่าย / รหัส / ชื่อ)<input id="m_find"></label><table id="m_ap"></table>
 <h2>เปลี่ยนชื่อแผนก</h2><div class="g"><label>แผนก<select id="m_rdept"></select></label><label>ชื่อใหม่<input id="m_rname"></label><div><button id="m_rename">บันทึกชื่อ</button></div></div>
 <h2>ฝ่ายบัญชี</h2><div class="g"><label>อีเมล<input id="m_acc" type="email"></label><div><button id="m_addacc">เพิ่ม</button><button id="m_cancelacc" hidden>ยกเลิก</button></div></div><table id="m_accs"></table>
@@ -305,36 +308,59 @@ function line(table,cells,remove,edit){
 }
 function drawAdmin(){
   const name=c=>adm.depts[c]&&adm.depts[c]!==c?`${adm.depts[c]} (${c})`:c;
-  for(const id of ['m_dept','m_rdept']){const old=$(id).value;
+  for(const id of ['m_rdept']){const old=$(id).value;
     $(id).replaceChildren(...Object.keys(adm.depts).sort().map(c=>new Option(name(c),c)));if(old) $(id).value=old;}
   $('m_ap').replaceChildren();$('m_accs').replaceChildren();
   const f=$('m_find').value.trim().toLowerCase();
   const head=$('m_ap').createTHead().insertRow();
   ['รหัสพนักงาน','ชื่อ','ระดับ','อนุมัติแผนก',''].forEach(t=>el('th',t,head));
   const body=$('m_ap').createTBody();
-  adm.approvers.filter(a=>`${a.dept_code} ${name(a.dept_code)} ${a.code} ${a.name}`.toLowerCase().includes(f))
-    .sort((x,y)=>x.code.localeCompare(y.code)||x.dept_code.localeCompare(y.dept_code))
-    .forEach(a=>line(body,[a.code,a.name||'(ไม่พบชื่อ)',a.step==1?'หัวหน้าแผนก':'ผู้จัดการฝ่าย',name(a.dept_code)],()=>manage('del_ap',a.dept_code,a.step,a.code),()=>{
-      oldAp=a;$('m_dept').value=a.dept_code;$('m_step').value=a.step;$('m_code').value=a.code;editMode('m_add','m_cancel',true);$('m_code').focus()}));
+  const people={};
+  adm.approvers.forEach(a=>(people[a.code+'|'+a.step]??={...a,depts:[]}).depts.push(a.dept_code));
+  Object.values(people).filter(p=>`${p.code} ${p.name} ${p.depts.map(name).join(' ')}`.toLowerCase().includes(f))
+    .sort((x,y)=>x.code.localeCompare(y.code))
+    .forEach(p=>line(body,[p.code,p.name||'(ไม่พบชื่อ)',p.step==1?'หัวหน้าแผนก':'ผู้จัดการฝ่าย',p.depts.map(name).join(', ')],
+      async()=>{for(const d of p.depts) await manage('del_ap',d,p.step,p.code);pick()},
+      ()=>{$('m_code').value=p.code;$('m_step').value=p.step;pick();$('m_code').scrollIntoView({block:'center'})}));
   adm.acc.forEach(m=>line($('m_accs'),[m],()=>manage('del_acc',null,null,m),()=>{
     oldAcc=m;$('m_acc').value=m;editMode('m_addacc','m_cancelacc',true);$('m_acc').focus()}));
 }
 $('m_go').onclick=()=>run(async()=>{
   const {error}=await db.auth.signInWithPassword({email:$('m_email').value,password:$('m_pw').value});
-  if(error) throw error;await manage();
+  if(error) throw error;await manage();await pick();
 });
 $('m_find').oninput=drawAdmin;
-let oldAp,oldAcc;
+let oldAcc;
 function editMode(save,cancel,on){$(save).textContent=on?'บันทึกการแก้ไข':'เพิ่ม';$(cancel).hidden=!on}
-const endAp=()=>{oldAp=null;$('m_code').value='';editMode('m_add','m_cancel',false)};
+const current=(c,st)=>adm.approvers.filter(a=>a.code===c&&a.step===st).map(a=>a.dept_code);
+const count=()=>$('m_count').textContent=$('m_checks').querySelectorAll(':checked').length;
+async function pick(){
+  const c=$('m_code').value.trim(),have=current(c,+$('m_step').value);
+  $('m_checks').replaceChildren(...Object.entries(adm.depts).sort((a,b)=>a[1].localeCompare(b[1],'th')).map(([code,n])=>{
+    const l=document.createElement('label'),box=document.createElement('input');
+    box.type='checkbox';box.value=code;box.checked=have.includes(code);box.onchange=count;
+    l.append(box,n===code?code:` ${n} (${code})`);return l;
+  }));
+  count();
+  let n=adm.approvers.find(a=>a.code===c)?.name;
+  if(!n&&c){const {data}=await db.rpc('pc_get_employee',{p_code:c});n=data?.[0]?.full_name}
+  if($('m_code').value.trim()===c) $('m_name').value=n||(c?'ไม่พบรหัสพนักงาน':'');
+}
+$('m_code').onchange=$('m_step').onchange=()=>pick();
+$('m_cancel').onclick=()=>{$('m_code').value='';pick()};
 const endAcc=()=>{oldAcc=null;$('m_acc').value='';editMode('m_addacc','m_cancelacc',false)};
-$('m_cancel').onclick=endAp;$('m_cancelacc').onclick=endAcc;
-// เพิ่มค่าใหม่ให้สำเร็จก่อน แล้วจึงลบค่าเดิม
+$('m_cancelacc').onclick=endAcc;
+// เพิ่มแผนกที่ติ๊กใหม่ก่อน แล้วจึงลบแผนกที่เอาติ๊กออก
 $('m_add').onclick=()=>run(async()=>{
-  const d=$('m_dept').value,st=+$('m_step').value,c=$('m_code').value.trim(),o=oldAp;
-  await manage('add_ap',d,st,c);
-  if(o&&(o.dept_code!==d||o.step!==st||o.code!==c)) await manage('del_ap',o.dept_code,o.step,o.code);
-  endAp();
+  const c=$('m_code').value.trim(),st=+$('m_step').value;
+  const want=[...$('m_checks').querySelectorAll(':checked')].map(b=>b.value),had=current(c,st);
+  if(!c) throw Error('กรอกรหัสพนักงาน');
+  const add=want.filter(d=>!had.includes(d)),del=had.filter(d=>!want.includes(d));
+  if(!add.length&&!del.length) throw Error('ไม่มีรายการเปลี่ยนแปลง');
+  if(del.length&&!confirm('นำออกจากแผนก: '+del.join(', ')+' ?')) return;
+  for(const d of add) await manage('add_ap',d,st,c);
+  for(const d of del) await manage('del_ap',d,st,c);
+  await pick();alert('บันทึกแล้ว');
 });
 $('m_addacc').onclick=()=>run(async()=>{
   const m=$('m_acc').value.trim().toLowerCase(),o=oldAcc;
