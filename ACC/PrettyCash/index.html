@@ -35,7 +35,7 @@ footer{text-align:center;padding:14px;background:var(--navy);color:#fff;font-siz
 #print{display:block;border:1px solid #000;padding:14px}#print header{text-align:center;border-bottom:1px solid #000;position:relative;min-height:70px}
 #print header img{position:absolute;left:0;top:0;width:80px}#print b{font-weight:400;border-bottom:1px dotted #000;padding:0 6px}
 #print .sig img{height:34px;width:120px;object-fit:contain;vertical-align:bottom}}
-</style></head><body><header class="top"><h1>ใบเบิกเงินสดย่อย</h1><nav><a href="#">ผู้ขอเบิก</a><a href="#acc">ฝ่ายบัญชี</a></nav></header>
+</style></head><body><header class="top"><h1>ใบเบิกเงินสดย่อย</h1><nav><a href="#">ผู้ขอเบิก</a><a href="#acc">ฝ่ายบัญชี</a><a href="#approve">อนุมัติ / ใบของฉัน</a><a href="#status">ติดตามสถานะ</a></nav></header>
 <main>
 <section id="req">
 <p class="no">เลขที่งาน <b id="docNo"></b></p>
@@ -76,10 +76,13 @@ footer{text-align:center;padding:14px;background:var(--navy);color:#fff;font-siz
 </div>
 <div class="card wide"><h2>ลายเซ็น</h2><div id="pads"></div>
 <button id="save">ส่งใบเบิก</button>
-<div id="done" hidden><p></p><button onclick="print()">พิมพ์ / บันทึก PDF</button><button onclick="location.reload()">สร้างใบใหม่</button></div>
+<div id="done" hidden><p></p><a href="#approve">ติดตามและพิมพ์เมื่ออนุมัติครบ</a><br><button onclick="location.reload()">สร้างใบใหม่</button></div>
 </div>
 </section>
 
+<section id="approve" class="card" hidden><h2>อนุมัติ / ใบเบิกของฉัน</h2>
+<div class="g"><label>รหัสพนักงาน<input id="a_code"></label><label>วันเริ่มงาน (วว/ดด/ปปปป)<input id="a_start" type="password"></label><div><button id="a_go">ยืนยันตัวตน</button></div></div><div id="a_list"></div></section>
+<section id="status" class="card" hidden><h2>ติดตามสถานะเอกสาร</h2><label>เลขที่งาน หรือ รหัสพนักงาน<input id="s_q"></label><button id="s_go">ค้นหา</button><div id="s_list"></div></section>
 <section id="acc" class="card" hidden>
 <div id="login" class="g"><label>อีเมล<input id="email" type="email"></label><label>รหัสผ่าน<input id="pw" type="password"></label><div><button id="signin">เข้าสู่ระบบ</button></div></div>
 <div id="accBody" hidden><label>เลือกใบเบิก<select id="list"></select></label><div id="detail"></div>
@@ -158,7 +161,7 @@ function pad(parent,title){
   box.querySelector('button').onclick=clear;clear();
   return{used:()=>used,clear,data:()=>c.toDataURL('image/png')};
 }
-const pads=['ผู้เบิก','หัวหน้าแผนก','ผู้จัดการฝ่าย'].map(t=>pad($('pads'),'ลายเซ็น'+t));
+const pads=['ผู้เบิก'].map(t=>pad($('pads'),'ลายเซ็น'+t));
 const accPad=pad($('accPad'),'ลายเซ็นฝ่ายบัญชี');
 
 async function upload(p,name){
@@ -181,35 +184,31 @@ $('emp_code').onchange=async()=>{
 $('save').onclick=()=>run(async()=>{
   update();
   if(!$('emp_name').value||!$('purpose').value.trim()||!$('area').value||!calc.ok||!rates.some(r=>r.job_position===$('position').value)) throw Error('กรอกพนักงาน วัตถุประสงค์ สถานที่ และวันเวลาให้ถูกต้อง');
-  if(!pads.every(p=>p.used())) throw Error('ต้องเซ็นให้ครบทั้ง 3 ช่อง');
-  const [a,b,c]=await Promise.all(pads.map((p,i)=>upload(p,`${docNo}_${['requester','head','manager'][i]}.png`)));
-  const row={doc_no:docNo,start_at:calc.s.toISOString().slice(0,19),end_at:calc.e.toISOString().slice(0,19),sig_requester:a,sig_head:b,sig_manager:c,total:calc.total,details:{position:$('position').value,days:calc.days,allow_rate:num('allow_rate'),accom_rate:num('accom_rate')},
-    sig_img:{user:pads[0].data(),head:pads[1].data(),manager:pads[2].data()}};
+  if(!pads.every(p=>p.used())) throw Error('กรุณาเซ็นชื่อผู้เบิก');
+  const [a]=await Promise.all(pads.map((p,i)=>upload(p,`${docNo}_${'requester'}.png`)));
+  const row={doc_no:docNo,start_at:calc.s.toISOString().slice(0,19),end_at:calc.e.toISOString().slice(0,19),sig_requester:a,total:calc.total,details:{position:$('position').value,days:calc.days,allow_rate:num('allow_rate'),accom_rate:num('accom_rate')},
+    sig_img:{user:pads[0].data()}};
   ['emp_code','emp_name','department','division','purpose','area'].forEach(k=>row[k]=$(k).value.trim());
   ['car_from','car_to','km','taxi_from','taxi_to','toll_from','toll_to','fl_from','fl_to','nights','other_note'].forEach(k=>row.details[k]=$(k).value);
   Object.keys(NAMES).forEach(k=>row[k]=calc[k]);
   const {error}=await db.from('pc_requests').insert(row);if(error) throw error;
-  render({...row,created_at:new Date().toISOString()});
   $('save').hidden=true;$('done').hidden=false;$('done').firstChild.textContent='ส่งใบเบิกแล้ว เลขที่ '+docNo;
 });
 
 let items=[];
 const th=s=>new Date(s).toLocaleString('th-TH',{hour12:false});
 function show(){
-  const r=items[$('list').value],box=$('detail');box.replaceChildren();$('accSign').hidden=!r||!!r.sig_acc;accPad.clear();
-  if(!r) return;
+  const r=items[$('list').value],box=$('detail');box.replaceChildren();$('accSign').hidden=!r||!!r.sig_acc||r.status!=='อนุมัติแล้ว';accPad.clear();
+  if(!r){$('print').replaceChildren();return}
   render(r);
-  const btn=document.createElement('button');btn.textContent='พิมพ์ / บันทึก PDF';btn.onclick=()=>print();box.append(btn);
+  const btn=document.createElement('button');btn.textContent='พิมพ์ / บันทึก PDF';btn.onclick=()=>print();if(r.status==='อนุมัติแล้ว') box.append(btn);else{$('print').replaceChildren();}
   const p=t=>{const el=document.createElement('p');el.textContent=t;box.append(el)};
+  p(`สถานะ: ${r.status}`);
   p(`${r.doc_no} | ${r.emp_name} (${r.department} / ${r.division})`);
   p(`${r.purpose} | ${r.area}`);
   p(`วันที่ปฏิบัติงาน ${th(r.start_at)} ถึง ${th(r.end_at)}`);
   const t=document.createElement('table');rows(t,r);box.append(t);
   p(`ผลรวม ${money(r.total)} บาท`);
-  [['ผู้เบิก',r.sig_requester],['หัวหน้าแผนก',r.sig_head],['ผู้จัดการฝ่าย',r.sig_manager],['บัญชี',r.sig_acc]].forEach(([n,u])=>{
-    if(!u?.startsWith('https://drive.google.com/')) return;
-    const a=document.createElement('a');a.href=u;a.target='_blank';a.textContent='ดูลายเซ็น'+n+'  ';box.append(a);
-  });
 }
 async function loadList(){
   const {data,error}=await db.from('pc_requests').select('*').order('created_at',{ascending:false}).limit(100);
@@ -236,6 +235,7 @@ function render(r){
   const tm=x=>new Date(x).toLocaleTimeString('th-TH',{hour12:false});
   const img=u=>/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(u)?`<img src="${u}">`:'................................';
   const sig=(u,role,date)=>`<p class="sig">ลงชื่อ ${img(u)} ${role} &emsp; ลงวันที่ ${date?v(day(date)):'........................'}</p>`;
+  const ok=(n,c,t,role)=>`<p>ลงชื่อ ${n?v(n+' ('+c+') อนุมัติในระบบ'):v('-')} ${role} &emsp; ลงวันที่ ${t?v(day(t)):v('-')}</p>`;
   const trip=(n,a,b,x)=>`<p>○ ${n} จาก ${v(d[a]||'-')} ถึง ${v(d[b]||'-')} = ${v(money(x))} บาท (แนบใบเสร็จ)</p>`;
   $('print').innerHTML=`<header><img src="${LOGO}"><p>บริษัท โมลด์เมท จำกัด และบริษัทในกลุ่ม Tokai<br>เอกสารแบบขออนุมัติเดินทำงานและเงินทดรองจ่าย กรณีเดินทางในประเทศ</p></header>
   <p>เรียน กรรมการผู้จัดการ/ ผู้จัดการฝ่ายการเงินและบัญชี <span style="float:right">เลขที่ ${v(r.doc_no)}</span></p>
@@ -247,11 +247,50 @@ function render(r){
   <p>○ ค่าเบี้ยเลี้ยง วันละ ${v(money(d.allow_rate||0))} บาท จำนวนวัน ${v(d.days)} วัน = ${v(money(r.allowance))} บาท</p>
   <p>○ ค่าใช้จ่ายอื่นๆ ${v(d.other_note||'-')} = ${v(money(r.other))} บาท (แนบใบเสร็จ)</p><hr>
   <p style="text-align:center">รวมจำนวนเงินค่าใช้จ่ายทั้งหมด = ${v(money(r.total))} บาท</p>
-  ${sig(g.user,'ผู้ปฏิบัติงาน',r.created_at)}${sig(g.head,'หัวหน้าแผนก',r.created_at)}${sig(g.manager,'ผู้จัดการฝ่าย',r.created_at)}
+  ${sig(g.user,'ผู้ปฏิบัติงาน',r.created_at)}${ok(r.head_name,r.head_code,r.head_at,'หัวหน้าแผนก')}${ok(r.mgr_name,r.mgr_code,r.mgr_at,'ผู้จัดการฝ่าย')}
   <p><strong>ส่วนงานฝ่ายบัญชี</strong></p>${sig(g.acc,'ผู้ตรวจสอบฝ่ายบัญชี',r.acc_at)}${sig('','กรรมการผู้จัดการ')}
   <p>หมายเหตุ-การเดินทาง 12 ชม.ขึ้นไปให้นับเป็น 1 วันทำการ</p>`;
 }
-const route=()=>{const a=location.hash==='#acc';$('req').hidden=a;$('acc').hidden=!a;document.querySelectorAll('nav a').forEach((l,i)=>l.classList.toggle('on',i==+a))};
+const el=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
+const when=t=>t?new Date(t).toLocaleString('th-TH',{hour12:false}):'';
+function card(d,box){
+  const c=el('div','',box);c.className='card';
+  el('h2',`${d.doc_no} : ${d.acc_at?'บัญชีตรวจแล้ว':d.status}`,c);
+  el('p',`${d.emp_name} | ยอดรวม ${money(d.total)} บาท`,c);
+  el('p',`ส่งใบเบิก ${when(d.created_at)}`,c);
+  if(d.head_at) el('p',`หัวหน้าแผนก: ${d.head_name} ${when(d.head_at)}`,c);
+  if(d.mgr_at) el('p',`ผู้จัดการฝ่าย: ${d.mgr_name} ${when(d.mgr_at)}`,c);
+  if(d.acc_at) el('p',`ฝ่ายบัญชี ${when(d.acc_at)}`,c);
+  return c;
+}
+let me;
+async function loadMine(){
+  const {data,error}=await db.rpc('pc_my',me);if(error) throw error;
+  const box=$('a_list');box.replaceChildren();$('print').replaceChildren();
+  if(!data) throw Error('รหัสพนักงานหรือวันเริ่มงานไม่ถูกต้อง (ผิดเกิน 5 ครั้งให้รอ 15 นาที)');
+  if(!data.length) el('p','ไม่มีเอกสาร',box);
+  for(const d of data){
+    const c=card(d,box),x=d.details||{};
+    el('p',`${d.purpose} | ${d.area} | ${when(d.start_at)} ถึง ${when(d.end_at)}`,c);
+    rows(el('table','',c),d);
+    el('p',`ค่าพาหนะ ${x.car_from||'-'} ถึง ${x.car_to||'-'} (${x.km||0} กม.) | อื่นๆ: ${x.other_note||'-'}`,c);
+    if(d.can_approve) for(const [label,ok] of [['อนุมัติ',true],['ไม่อนุมัติ',false]]) el('button',label,c).onclick=()=>run(async()=>{
+      if(!confirm(label+' '+d.doc_no+' ?')) return;
+      const {data:m,error:e}=await db.rpc('pc_act',{...me,p_doc:d.doc_no,p_ok:ok});
+      if(e) throw e;if(m!=='ok') throw Error(m);await loadMine();
+    });
+    if(d.status==='อนุมัติแล้ว') el('button','พิมพ์ / บันทึก PDF',c).onclick=()=>{render(d);setTimeout(()=>print(),200)};
+  }
+}
+$('a_go').onclick=()=>run(async()=>{me={p_code:$('a_code').value.trim(),p_start:fmtDate($('a_start').value)||''};await loadMine()});
+$('s_go').onclick=()=>run(async()=>{
+  const {data,error}=await db.rpc('pc_status',{p_q:$('s_q').value});if(error) throw error;
+  $('s_list').replaceChildren();data.forEach(d=>card(d,$('s_list')));
+  if(!data.length) el('p','ไม่พบเอกสาร',$('s_list'));
+});
+const route=()=>{const h=location.hash.slice(1)||'req';$('print').replaceChildren();
+  for(const id of ['req','acc','approve','status']) $(id).hidden=id!==h;
+  document.querySelectorAll('nav a').forEach(l=>l.classList.toggle('on',(l.hash.slice(1)||'req')===h))};
 onhashchange=route;route();
 $('req').addEventListener('input',update);
 for(const [id,f] of [['d1',fmtDate],['d2',fmtDate],['t1',fmtTime],['t2',fmtTime]]) $(id).addEventListener('change',()=>{$(id).value=f($(id).value)||$(id).value;update()});
