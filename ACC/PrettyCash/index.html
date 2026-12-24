@@ -4,30 +4,42 @@
 <title>ใบเบิกเงินสดย่อย</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#e8efe9;--paper:#fff;--ink:#17261f;--line:#b9cbbf;--accent:#1d6b4a}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101813;--paper:#18231d;--ink:#e4eee8;--line:#3a5245;--accent:#4fb387}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sarabun,sans-serif}
-main{max-width:760px;margin:auto;padding:16px;background:var(--paper)}
-h1{margin:0;border-bottom:4px double var(--accent);font-size:1.6rem}h2{font-size:1.1rem;color:var(--accent);border-bottom:1px solid var(--line);margin-top:28px}
-nav a{color:var(--accent);margin-right:16px}
-.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
-label{display:block;font-size:.9rem}
-input,select,textarea,button{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--ink)}
-button{width:auto;background:var(--accent);color:#fff;border:0;cursor:pointer;margin:6px 6px 0 0}
-canvas{width:100%;background:#fff;border:1px dashed var(--accent);touch-action:none}
-table{width:100%;border-collapse:collapse}td{padding:6px;border-bottom:1px solid var(--line)}td+td{text-align:right}
-.total{font-size:1.5rem;font-weight:700;text-align:right}[hidden]{display:none}
+:root{color-scheme:light;--blue:#1565d8;--navy:#0b3a82;--sky:#eaf3ff;--line:#c9dcf5;--ink:#132a4a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--sky);color:var(--ink);font:16px/1.5 Sarabun,sans-serif}
+.top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding:16px 3vw;background:linear-gradient(110deg,var(--navy),var(--blue));color:#fff}
+h1{margin:0;font-size:1.6rem}nav a{display:inline-block;color:#fff;text-decoration:none;padding:6px 16px;border:1px solid #ffffff80;border-radius:20px;margin-left:8px}
+nav a.on{background:#fff;color:var(--navy);font-weight:700}
+main{flex:1;width:100%;padding:20px 3vw}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:1.1rem;color:var(--blue)}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+label{display:block;font-size:.9rem;font-weight:600;margin-bottom:8px}
+input,select,textarea{width:100%;font:inherit;font-weight:400;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+input[readonly]{background:var(--sky)}
+:focus-visible{outline:3px solid #7fb2ff;outline-offset:1px}
+button{font:inherit;font-weight:600;padding:10px 22px;border:0;border-radius:8px;background:var(--blue);color:#fff;cursor:pointer;margin:6px 8px 0 0}
+#pads{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+#pads button,#accPad button{background:var(--sky);color:var(--blue);padding:5px 14px}
+canvas{width:100%;background:#fff;border:2px dashed var(--line);border-radius:8px;touch-action:none}
+#accPad{max-width:600px}
+table{width:100%;border-collapse:collapse}td{padding:7px 4px;border-bottom:1px solid var(--line)}td+td{text-align:right}
+.total{font-size:1.7rem;font-weight:700;color:var(--navy);text-align:right;margin:12px 0 0}
+.no{margin:0 0 12px}.no b{background:#fff;color:var(--blue);padding:4px 12px;border-radius:8px}
+@media(min-width:1000px){#req{display:grid;grid-template-columns:2fr 1fr;gap:0 16px;align-items:start}
+.no,.wide{grid-column:1/-1}.side{position:sticky;top:16px}}
+footer{text-align:center;padding:14px;background:var(--navy);color:#fff;font-size:.9rem}
 #print{display:none}
-@media print{@page{size:A4;margin:10mm}body{background:#fff;color:#000;font-size:12.5px}main{display:none}
+@media print{@page{size:A4;margin:10mm}body{background:#fff;color:#000;font-size:12.5px}main,.top,footer{display:none!important}body{display:block;min-height:0}
 #print{display:block;border:1px solid #000;padding:14px}#print header{text-align:center;border-bottom:1px solid #000;position:relative;min-height:70px}
 #print header img{position:absolute;left:0;top:0;width:80px}#print b{font-weight:400;border-bottom:1px dotted #000;padding:0 6px}
 #print .sig img{height:34px;width:120px;object-fit:contain;vertical-align:bottom}}
-</style></head><body><main>
-<h1>ใบเบิกเงินสดย่อย</h1>
-<nav><a href="#">ผู้ขอเบิก</a><a href="#acc">ฝ่ายบัญชี</a></nav>
-
+</style></head><body><header class="top"><h1>ใบเบิกเงินสดย่อย</h1><nav><a href="#">ผู้ขอเบิก</a><a href="#acc">ฝ่ายบัญชี</a></nav></header>
+<main>
 <section id="req">
-<p>เลขที่งาน <b id="docNo"></b></p>
+<p class="no">เลขที่งาน <b id="docNo"></b></p>
+<div>
+<div class="card"><h2>ข้อมูลผู้ขอเบิกและการเดินทาง</h2>
 <div class="g">
 <label>รหัสพนักงาน<input id="emp_code"></label>
 <label>ชื่อ-นามสกุล<input id="emp_name" readonly></label>
@@ -44,30 +56,35 @@ table{width:100%;border-collapse:collapse}td{padding:6px;border-bottom:1px solid
 <label>วันที่สิ้นสุด<input id="d2" placeholder="02/07/2569"></label>
 <label>เวลาสิ้นสุด<input id="t2" placeholder="13:00:00"></label>
 </div>
-<h2>ค่าพาหนะ (กม. ละ 5 บาท)</h2><div class="g">
-<label>จาก<input id="car_from"></label><label>ถึง<input id="car_to"></label><label>ระยะทาง (กม.)<input id="km" type="number" min="0"></label></div>
-<h2>ค่าแท็กซี่</h2><div class="g">
-<label>จาก<input id="taxi_from"></label><label>ถึง<input id="taxi_to"></label><label>รวม (บาท)<input id="taxi" type="number" min="0"></label></div>
-<h2>ค่าทางด่วน</h2><div class="g">
-<label>จาก<input id="toll_from"></label><label>ถึง<input id="toll_to"></label><label>รวม (บาท)<input id="toll" type="number" min="0"></label></div>
-<h2>ค่าตั๋วเครื่องบิน</h2><div class="g">
-<label>จาก<input id="fl_from"></label><label>ถึง<input id="fl_to"></label><label>รวม (บาท)<input id="flight" type="number" min="0"></label></div>
-<h2>ที่พักและอื่น ๆ</h2><div class="g">
+</div>
+<div class="card"><h2>ค่าพาหนะ (กม. ละ 5 บาท)</h2><div class="g">
+<label>จาก<input id="car_from"></label><label>ถึง<input id="car_to"></label><label>ระยะทาง (กม.)<input id="km" type="number" min="0"></label></div></div>
+<div class="card"><h2>ค่าแท็กซี่</h2><div class="g">
+<label>จาก<input id="taxi_from"></label><label>ถึง<input id="taxi_to"></label><label>รวม (บาท)<input id="taxi" type="number" min="0"></label></div></div>
+<div class="card"><h2>ค่าทางด่วน</h2><div class="g">
+<label>จาก<input id="toll_from"></label><label>ถึง<input id="toll_to"></label><label>รวม (บาท)<input id="toll" type="number" min="0"></label></div></div>
+<div class="card"><h2>ค่าตั๋วเครื่องบิน</h2><div class="g">
+<label>จาก<input id="fl_from"></label><label>ถึง<input id="fl_to"></label><label>รวม (บาท)<input id="flight" type="number" min="0"></label></div></div>
+<div class="card"><h2>ที่พักและอื่น ๆ</h2><div class="g">
 <label>จำนวนคืน/วันที่พัก<input id="nights" type="number" min="0"></label>
 <label>ค่าใช้จ่ายอื่น ๆ (บาท)<input id="other" type="number" min="0"></label>
-<label>รายละเอียดอื่น ๆ<input id="other_note"></label></div>
-<h2>สรุป</h2><p id="period"></p><table id="sum"></table><p class="total" id="total"></p>
-<h2>ลายเซ็น</h2><div id="pads"></div>
+<label>รายละเอียดอื่น ๆ<input id="other_note"></label></div></div>
+</div>
+<div class="card side"><h2>สรุป</h2><p id="period"></p><table id="sum"></table><p class="total" id="total"></p>
+</div>
+<div class="card wide"><h2>ลายเซ็น</h2><div id="pads"></div>
 <button id="save">ส่งใบเบิก</button>
 <div id="done" hidden><p></p><button onclick="print()">พิมพ์ / บันทึก PDF</button><button onclick="location.reload()">สร้างใบใหม่</button></div>
+</div>
 </section>
 
-<section id="acc" hidden>
+<section id="acc" class="card" hidden>
 <div id="login" class="g"><label>อีเมล<input id="email" type="email"></label><label>รหัสผ่าน<input id="pw" type="password"></label><div><button id="signin">เข้าสู่ระบบ</button></div></div>
 <div id="accBody" hidden><label>เลือกใบเบิก<select id="list"></select></label><div id="detail"></div>
 <div id="accSign"><div id="accPad"></div><button id="accSave">บันทึกลายเซ็นบัญชี</button></div></div>
 </section>
 </main>
+<footer>แบบฟอร์มขอเบิกเงินส่วนย่อย | ใช้ภายในบริษัทเท่านั้น | พัฒนาโดย Sarawut.C</footer>
 <div id="print"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -218,7 +235,7 @@ function render(r){
   <p><strong>ส่วนงานฝ่ายบัญชี</strong></p>${sig(g.acc,'ผู้ตรวจสอบฝ่ายบัญชี',r.acc_at)}${sig('','กรรมการผู้จัดการ')}
   <p>หมายเหตุ-การเดินทาง 12 ชม.ขึ้นไปให้นับเป็น 1 วันทำการ</p>`;
 }
-const route=()=>{const a=location.hash==='#acc';$('req').hidden=a;$('acc').hidden=!a};
+const route=()=>{const a=location.hash==='#acc';$('req').hidden=a;$('acc').hidden=!a;document.querySelectorAll('nav a').forEach((l,i)=>l.classList.toggle('on',i==+a))};
 onhashchange=route;route();
 $('req').addEventListener('input',update);
 newDoc();update();
