@@ -35,7 +35,7 @@ footer{text-align:center;padding:14px;background:var(--navy);color:#fff;font-siz
 #print{display:block;border:1px solid #000;padding:14px}#print header{text-align:center;border-bottom:1px solid #000;position:relative;min-height:70px}
 #print header img{position:absolute;left:0;top:0;width:80px}#print b{font-weight:400;border-bottom:1px dotted #000;padding:0 6px}
 #print .sig img{height:34px;width:120px;object-fit:contain;vertical-align:bottom}}
-</style></head><body><header class="top"><h1>ใบเบิกเงินสดย่อย</h1><nav><a href="#">ผู้ขอเบิก</a><a href="#acc">ฝ่ายบัญชี</a><a href="#approve">อนุมัติ / ใบของฉัน</a><a href="#status">ติดตามสถานะ</a></nav></header>
+</style></head><body><header class="top"><h1>ใบเบิกเงินสดย่อย</h1><nav><a href="#">ผู้ขอเบิก</a><a href="#acc">ฝ่ายบัญชี</a><a href="#approve">อนุมัติ / ใบของฉัน</a><a href="#status">ติดตามสถานะ</a><a href="#admin">ผู้ดูแลระบบ</a></nav></header>
 <main>
 <section id="req">
 <p class="no">เลขที่งาน <b id="docNo"></b></p>
@@ -83,6 +83,13 @@ footer{text-align:center;padding:14px;background:var(--navy);color:#fff;font-siz
 <section id="approve" class="card" hidden><h2>อนุมัติ / ใบเบิกของฉัน</h2>
 <div class="g"><label>รหัสพนักงาน<input id="a_code"></label><label>วันเริ่มงาน (วว/ดด/ปปปป)<input id="a_start" type="password"></label><div><button id="a_go">ยืนยันตัวตน</button></div></div><div id="a_list"></div></section>
 <section id="status" class="card" hidden><h2>ติดตามสถานะเอกสาร</h2><label>เลขที่งาน หรือ รหัสพนักงาน<input id="s_q"></label><button id="s_go">ค้นหา</button><div id="s_list"></div></section>
+<section id="admin" class="card" hidden>
+<div id="m_login" class="g"><label>อีเมลผู้ดูแล<input id="m_email" type="email"></label><label>รหัสผ่าน<input id="m_pw" type="password"></label><div><button id="m_go">เข้าสู่ระบบ</button></div></div>
+<div id="m_body" hidden>
+<h2>ผู้อนุมัติ</h2><div class="g"><label>รหัสฝ่าย<input id="m_dept" list="m_depts"><datalist id="m_depts"></datalist></label><label>ขั้น<select id="m_step"><option value="1">1 หัวหน้าแผนก</option><option value="2">2 ผู้จัดการฝ่าย</option></select></label><label>รหัสพนักงานผู้อนุมัติ<input id="m_code"></label><div><button id="m_add">เพิ่ม</button></div></div>
+<label>ค้นหา (ฝ่าย / รหัส / ชื่อ)<input id="m_find"></label><table id="m_ap"></table>
+<h2>ฝ่ายบัญชี</h2><div class="g"><label>อีเมล<input id="m_acc" type="email"></label><div><button id="m_addacc">เพิ่ม</button></div></div><table id="m_accs"></table>
+</div></section>
 <section id="acc" class="card" hidden>
 <div id="login" class="g"><label>อีเมล<input id="email" type="email"></label><label>รหัสผ่าน<input id="pw" type="password"></label><div><button id="signin">เข้าสู่ระบบ</button></div></div>
 <div id="accBody" hidden><label>เลือกใบเบิก<select id="list"></select></label><div id="detail"></div>
@@ -284,8 +291,32 @@ $('s_go').onclick=()=>run(async()=>{
   $('s_list').replaceChildren();data.forEach(d=>card(d,$('s_list')));
   if(!data.length) el('p','ไม่พบเอกสาร',$('s_list'));
 });
+let adm;
+async function manage(p_action='list',p_dept=null,p_step=null,p_val=null){
+  const {data,error}=await db.rpc('pc_manage',{p_action,p_dept,p_step,p_val});if(error) throw error;
+  adm=data;$('m_login').hidden=true;$('m_body').hidden=false;drawAdmin();
+}
+function line(table,cells,remove){
+  const tr=table.insertRow();cells.forEach(t=>tr.insertCell().textContent=t);
+  el('button','ลบ',tr.insertCell()).onclick=()=>run(async()=>{if(confirm('ลบ '+cells.join(' ')+' ?')) await remove()});
+}
+function drawAdmin(){
+  $('m_depts').replaceChildren(...adm.depts.map(d=>new Option(d)));
+  $('m_ap').replaceChildren();$('m_accs').replaceChildren();
+  const f=$('m_find').value.trim().toLowerCase();
+  adm.approvers.filter(a=>`${a.dept_code} ${a.code} ${a.name}`.toLowerCase().includes(f))
+    .forEach(a=>line($('m_ap'),[a.dept_code,'ขั้น '+a.step,a.code,a.name||'(ไม่พบชื่อ)'],()=>manage('del_ap',a.dept_code,a.step,a.code)));
+  adm.acc.forEach(m=>line($('m_accs'),[m],()=>manage('del_acc',null,null,m)));
+}
+$('m_go').onclick=()=>run(async()=>{
+  const {error}=await db.auth.signInWithPassword({email:$('m_email').value,password:$('m_pw').value});
+  if(error) throw error;await manage();
+});
+$('m_find').oninput=drawAdmin;
+$('m_add').onclick=()=>run(()=>manage('add_ap',$('m_dept').value,+$('m_step').value,$('m_code').value));
+$('m_addacc').onclick=()=>run(()=>manage('add_acc',null,null,$('m_acc').value));
 const route=()=>{const h=location.hash.slice(1)||'req';$('print').replaceChildren();
-  for(const id of ['req','acc','approve','status']) $(id).hidden=id!==h;
+  for(const id of ['req','acc','approve','status','admin']) $(id).hidden=id!==h;
   document.querySelectorAll('nav a').forEach(l=>l.classList.toggle('on',(l.hash.slice(1)||'req')===h))};
 onhashchange=route;route();
 $('req').addEventListener('input',update);
