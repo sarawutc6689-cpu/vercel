@@ -30,6 +30,7 @@ table{width:100%;border-collapse:collapse}td{padding:7px 4px;border-bottom:1px s
 .no,.wide{grid-column:1/-1}.side{position:sticky;top:16px}}
 footer{text-align:center;padding:14px;background:var(--navy);color:#fff;font-size:.9rem}
 #print{display:none}
+.dur>div{background:var(--sky);border-radius:8px;padding:8px 12px;font-size:.85rem}.dur b{display:block;font-size:1.3rem;color:var(--navy)}
 @media print{@page{size:A4;margin:10mm}body{background:#fff;color:#000;font-size:12.5px}main,.top,footer{display:none!important}body{display:block;min-height:0}
 #print{display:block;border:1px solid #000;padding:14px}#print header{text-align:center;border-bottom:1px solid #000;position:relative;min-height:70px}
 #print header img{position:absolute;left:0;top:0;width:80px}#print b{font-weight:400;border-bottom:1px dotted #000;padding:0 6px}
@@ -52,10 +53,11 @@ footer{text-align:center;padding:14px;background:var(--navy);color:#fff;font-siz
 <div class="g"><label>เบี้ยเลี้ยง/วัน<input id="allow_rate" type="number" min="0" readonly></label><label>ค่าที่พัก/คืน<input id="accom_rate" type="number" min="0" readonly></label></div>
 <div class="g">
 <label>วันที่เริ่ม (วว/ดด/ปปปป)<input id="d1" placeholder="01/07/2569"></label>
-<label>เวลาเริ่ม (24 ชม.)<input id="t1" placeholder="08:00:00"></label>
+<label>เวลาเริ่ม (24 ชม.)<input id="t1" placeholder="08:00"></label>
 <label>วันที่สิ้นสุด<input id="d2" placeholder="02/07/2569"></label>
-<label>เวลาสิ้นสุด<input id="t2" placeholder="13:00:00"></label>
+<label>เวลาสิ้นสุด<input id="t2" placeholder="17:00"></label>
 </div>
+<div class="g dur"><div>จำนวนวัน (12 ชม. = 1 วัน)<b id="dDays">-</b></div><div>เวลาที่เหลือ<b id="dRest">-</b></div><div>เวลารวมทั้งหมด<b id="dAll">-</b></div><div>ค่าเบี้ยเลี้ยง (บาท)<b id="dPay">-</b></div></div>
 </div>
 <div class="card"><h2>ค่าพาหนะ (กม. ละ 5 บาท)</h2><div class="g">
 <label>จาก<input id="car_from"></label><label>ถึง<input id="car_to"></label><label>ระยะทาง (กม.)<input id="km" type="number" min="0"></label></div></div>
@@ -86,12 +88,10 @@ footer{text-align:center;padding:14px;background:var(--navy);color:#fff;font-siz
 </main>
 <footer>แบบฟอร์มขอเบิกเงินส่วนย่อย | ใช้ภายในบริษัทเท่านั้น | พัฒนาโดย Sarawut.C</footer>
 <div id="print"></div>
+<script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-// ===== ตั้งค่า 2 บรรทัดนี้ =====
-const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlva3puaG54dWRrb29weXd5eHFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MDUzNTksImV4cCI6MjExMzQ4MTM1OX0.LCh2nIHv6nECdqeLnXGDbXycbuinI9NnvNqvaBsMMJ8';
-const GAS_URL='https://script.google.com/macros/s/AKfycbywS_-lkBv6Ul7QdXmeizgHmNCzWjyqRelMHADW-mirMKA4B7FOaxtHGBPDbBe0N9U0/exec';
-const db=supabase.createClient('https://yokznhnxudkoopywyxqq.supabase.co',SUPABASE_KEY);
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id), num=id=>Math.max(0,+$(id).value||0);
 const money=n=>Number(n).toLocaleString('th-TH',{minimumFractionDigits:2});
 const PROV_A='กรุงเทพมหานคร,พิษณุโลก,นครสวรรค์,เพชรบุรี,ประจวบคีรีขันธ์,สระบุรี,เชียงใหม่,เชียงราย,แม่ฮ่องสอน,นครราชสีมา,ขอนแก่น,อุดรธานี,อุบลราชธานี,ชลบุรี,ระยอง,กระบี่,พังงา,ภูเก็ต,สงขลา,สุราษฎร์ธานี,ตรัง'.split(',');
@@ -105,11 +105,23 @@ function newDoc(){
   docNo=`PC-${d.getFullYear()+543}${p(d.getMonth()+1)}${p(d.getDate())}-${String(r).padStart(6,'0')}`;
   $('docNo').textContent=docNo;
 }
+function fmtTime(v){
+  const m=v.trim().match(/^(\d{1,2})(?:[:.](\d{2})(?:[:.](\d{2}))?)?$/)||v.trim().match(/^(\d{2})(\d{2})$/);
+  if(!m||m[1]>23||(m[2]||0)>59||(m[3]||0)>59) return null;
+  return [m[1],m[2]||0,m[3]||0].map(n=>String(n).padStart(2,'0')).join(':');
+}
+function fmtDate(v){
+  const m=v.trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+  if(!m) return null;
+  const x=new Date(Date.UTC(m[3]>2400?m[3]-543:+m[3],m[2]-1,+m[1]));
+  if(x.getUTCDate()!=+m[1]||x.getUTCMonth()!=m[2]-1) return null;
+  return `${m[1].padStart(2,'0')}/${m[2].padStart(2,'0')}/${m[3]}`;
+}
 function parse(d,t){
-  const a=$(d).value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/), b=$(t).value.match(/^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/);
+  const a=fmtDate($(d).value),b=fmtTime($(t).value);
   if(!a||!b) return null;
-  const y=a[3]>2400?a[3]-543:+a[3], x=new Date(Date.UTC(y,a[2]-1,+a[1],+b[1],+b[2],+b[3]));
-  return x.getUTCDate()==+a[1]&&x.getUTCMonth()==a[2]-1?x:null;
+  const [D,M,Y]=a.split('/').map(Number);
+  return new Date(Date.UTC(Y>2400?Y-543:Y,M-1,D,...b.split(':').map(Number)));
 }
 function rows(table,o){
   table.replaceChildren();
@@ -120,15 +132,19 @@ function update(){
   for(const [id,k] of [['allow_rate','allow_'],['accom_rate','accom_']]){
     const v=rate&&$('area').value?rate[k+zone]:0;$(id).readOnly=v!==null;if(v!==null) $(id).value=v;
   }
-  let days=0,text='กรอกวันและเวลาให้ครบ',ok=false;
+  let days=0,mins=0,text='กรอกวันและเวลาให้ครบ',ok=false;
   if(s&&e&&e>s){
-    const m=Math.floor((e-s)/60000);days=Math.floor(m/720);ok=true;
+    const m=Math.floor((e-s)/60000);mins=m;days=Math.floor(m/720);ok=true;
     text=`${$('d1').value} ${$('t1').value} ถึง ${$('d2').value} ${$('t2').value} รวม ${days} วัน ${Math.floor(m%720/60)} ชั่วโมง ${m%60} นาที`;
   }else if(s&&e) text='เวลาสิ้นสุดต้องอยู่หลังเวลาเริ่ม';
   calc={ok,s,e,days,allowance:days*num('allow_rate'),car:num('km')*5,taxi:num('taxi'),toll:num('toll'),
     hotel:num('nights')*num('accom_rate'),flight:num('flight'),other:num('other')};
   calc.total=Object.keys(NAMES).reduce((a,k)=>a+calc[k],0);
-  $('period').textContent=text;rows($('sum'),calc);$('total').textContent='รวม '+money(calc.total)+' บาท';
+  $('period').textContent=text;
+  $('dDays').textContent=ok?days+' วัน':'-';
+  $('dRest').textContent=ok?`${Math.floor(mins%720/60)} ชม. ${mins%60} นาที`:'-';
+  $('dAll').textContent=ok?`${Math.floor(mins/60)} ชม. ${mins%60} นาที`:'-';
+  $('dPay').textContent=ok?`${days} × ${money(num('allow_rate'))} = ${money(calc.allowance)}`:'-';rows($('sum'),calc);$('total').textContent='รวม '+money(calc.total)+' บาท';
 }
 function pad(parent,title){
   const box=document.createElement('div');box.innerHTML=`<label>${title}</label><canvas width="600" height="180"></canvas><button type="button">ล้าง</button>`;
@@ -238,6 +254,7 @@ function render(r){
 const route=()=>{const a=location.hash==='#acc';$('req').hidden=a;$('acc').hidden=!a;document.querySelectorAll('nav a').forEach((l,i)=>l.classList.toggle('on',i==+a))};
 onhashchange=route;route();
 $('req').addEventListener('input',update);
+for(const [id,f] of [['d1',fmtDate],['d2',fmtDate],['t1',fmtTime],['t2',fmtTime]]) $(id).addEventListener('change',()=>{$(id).value=f($(id).value)||$(id).value;update()});
 newDoc();update();
 $('area').replaceChildren(new Option('เลือกจังหวัด',''),...[...PROV_A,...PROV_B].map(p=>new Option(p)));
 db.from('pc_rates').select('*').then(({data,error})=>{if(error) return alert(error.message);rates=data;update()});
