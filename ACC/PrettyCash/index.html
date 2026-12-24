@@ -30,6 +30,7 @@ table{width:100%;border-collapse:collapse}td{padding:7px 4px;border-bottom:1px s
 .no,.wide{grid-column:1/-1}.side{position:sticky;top:16px}}
 footer{text-align:center;padding:14px;background:var(--navy);color:#fff;font-size:.9rem}
 #print{display:none}
+th{text-align:left;padding:8px 4px;background:var(--sky);color:var(--navy)}#m_ap td,#m_accs td{text-align:left}
 .dur>div{background:var(--sky);border-radius:8px;padding:8px 12px;font-size:.85rem}.dur b{display:block;font-size:1.3rem;color:var(--navy)}
 @media print{@page{size:A4;margin:10mm}body{background:#fff;color:#000;font-size:12.5px}main,.top,footer{display:none!important}body{display:block;min-height:0}
 #print{display:block;border:1px solid #000;padding:14px}#print header{text-align:center;border-bottom:1px solid #000;position:relative;min-height:70px}
@@ -86,8 +87,9 @@ footer{text-align:center;padding:14px;background:var(--navy);color:#fff;font-siz
 <section id="admin" class="card" hidden>
 <div id="m_login" class="g"><label>อีเมลผู้ดูแล<input id="m_email" type="email"></label><label>รหัสผ่าน<input id="m_pw" type="password"></label><div><button id="m_go">เข้าสู่ระบบ</button></div></div>
 <div id="m_body" hidden>
-<h2>ผู้อนุมัติ</h2><div class="g"><label>รหัสฝ่าย<input id="m_dept" list="m_depts"><datalist id="m_depts"></datalist></label><label>ขั้น<select id="m_step"><option value="1">1 หัวหน้าแผนก</option><option value="2">2 ผู้จัดการฝ่าย</option></select></label><label>รหัสพนักงานผู้อนุมัติ<input id="m_code"></label><div><button id="m_add">เพิ่ม</button></div></div>
+<h2>ผู้อนุมัติ</h2><div class="g"><label>อนุมัติแผนก<select id="m_dept"></select></label><label>ขั้น<select id="m_step"><option value="1">1 หัวหน้าแผนก</option><option value="2">2 ผู้จัดการฝ่าย</option></select></label><label>รหัสพนักงานผู้อนุมัติ<input id="m_code"></label><div><button id="m_add">เพิ่ม</button></div></div>
 <label>ค้นหา (ฝ่าย / รหัส / ชื่อ)<input id="m_find"></label><table id="m_ap"></table>
+<h2>เปลี่ยนชื่อแผนก</h2><div class="g"><label>แผนก<select id="m_rdept"></select></label><label>ชื่อใหม่<input id="m_rname"></label><div><button id="m_rename">บันทึกชื่อ</button></div></div>
 <h2>ฝ่ายบัญชี</h2><div class="g"><label>อีเมล<input id="m_acc" type="email"></label><div><button id="m_addacc">เพิ่ม</button></div></div><table id="m_accs"></table>
 </div></section>
 <section id="acc" class="card" hidden>
@@ -301,11 +303,17 @@ function line(table,cells,remove){
   el('button','ลบ',tr.insertCell()).onclick=()=>run(async()=>{if(confirm('ลบ '+cells.join(' ')+' ?')) await remove()});
 }
 function drawAdmin(){
-  $('m_depts').replaceChildren(...adm.depts.map(d=>new Option(d)));
+  const name=c=>adm.depts[c]&&adm.depts[c]!==c?`${adm.depts[c]} (${c})`:c;
+  for(const id of ['m_dept','m_rdept']){const old=$(id).value;
+    $(id).replaceChildren(...Object.keys(adm.depts).sort().map(c=>new Option(name(c),c)));if(old) $(id).value=old;}
   $('m_ap').replaceChildren();$('m_accs').replaceChildren();
   const f=$('m_find').value.trim().toLowerCase();
-  adm.approvers.filter(a=>`${a.dept_code} ${a.code} ${a.name}`.toLowerCase().includes(f))
-    .forEach(a=>line($('m_ap'),[a.dept_code,'ขั้น '+a.step,a.code,a.name||'(ไม่พบชื่อ)'],()=>manage('del_ap',a.dept_code,a.step,a.code)));
+  const head=$('m_ap').createTHead().insertRow();
+  ['รหัสพนักงาน','ชื่อ','ระดับ','อนุมัติแผนก',''].forEach(t=>el('th',t,head));
+  const body=$('m_ap').createTBody();
+  adm.approvers.filter(a=>`${a.dept_code} ${name(a.dept_code)} ${a.code} ${a.name}`.toLowerCase().includes(f))
+    .sort((x,y)=>x.code.localeCompare(y.code)||x.dept_code.localeCompare(y.dept_code))
+    .forEach(a=>line(body,[a.code,a.name||'(ไม่พบชื่อ)',a.step==1?'หัวหน้าแผนก':'ผู้จัดการฝ่าย',name(a.dept_code)],()=>manage('del_ap',a.dept_code,a.step,a.code)));
   adm.acc.forEach(m=>line($('m_accs'),[m],()=>manage('del_acc',null,null,m)));
 }
 $('m_go').onclick=()=>run(async()=>{
@@ -314,6 +322,7 @@ $('m_go').onclick=()=>run(async()=>{
 });
 $('m_find').oninput=drawAdmin;
 $('m_add').onclick=()=>run(()=>manage('add_ap',$('m_dept').value,+$('m_step').value,$('m_code').value));
+$('m_rename').onclick=()=>run(async()=>{await manage('rename',$('m_rdept').value,null,$('m_rname').value);$('m_rname').value=''});
 $('m_addacc').onclick=()=>run(()=>manage('add_acc',null,null,$('m_acc').value));
 const route=()=>{const h=location.hash.slice(1)||'req';$('print').replaceChildren();
   for(const id of ['req','acc','approve','status','admin']) $(id).hidden=id!==h;
