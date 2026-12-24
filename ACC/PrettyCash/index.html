@@ -74,7 +74,7 @@ footer{text-align:center;padding:14px;background:var(--navy);color:#fff;font-siz
 </div>
 <div class="card side"><h2>สรุป</h2><p id="period"></p><table id="sum"></table><p class="total" id="total"></p>
 </div>
-<div class="card wide"><h2>ลายเซ็น</h2><div id="pads"></div>
+<div class="card wide">
 <button id="save">ส่งใบเบิก</button>
 <div id="done" hidden><p></p><a href="#approve">ติดตามและพิมพ์เมื่ออนุมัติครบ</a><br><button onclick="location.reload()">สร้างใบใหม่</button></div>
 </div>
@@ -161,7 +161,6 @@ function pad(parent,title){
   box.querySelector('button').onclick=clear;clear();
   return{used:()=>used,clear,data:()=>c.toDataURL('image/png')};
 }
-const pads=['ผู้เบิก'].map(t=>pad($('pads'),'ลายเซ็น'+t));
 const accPad=pad($('accPad'),'ลายเซ็นฝ่ายบัญชี');
 
 async function upload(p,name){
@@ -184,10 +183,7 @@ $('emp_code').onchange=async()=>{
 $('save').onclick=()=>run(async()=>{
   update();
   if(!$('emp_name').value||!$('purpose').value.trim()||!$('area').value||!calc.ok||!rates.some(r=>r.job_position===$('position').value)) throw Error('กรอกพนักงาน วัตถุประสงค์ สถานที่ และวันเวลาให้ถูกต้อง');
-  if(!pads.every(p=>p.used())) throw Error('กรุณาเซ็นชื่อผู้เบิก');
-  const [a]=await Promise.all(pads.map((p,i)=>upload(p,`${docNo}_${'requester'}.png`)));
-  const row={doc_no:docNo,start_at:calc.s.toISOString().slice(0,19),end_at:calc.e.toISOString().slice(0,19),sig_requester:a,total:calc.total,details:{position:$('position').value,days:calc.days,allow_rate:num('allow_rate'),accom_rate:num('accom_rate')},
-    sig_img:{user:pads[0].data()}};
+  const row={doc_no:docNo,start_at:calc.s.toISOString().slice(0,19),end_at:calc.e.toISOString().slice(0,19),total:calc.total,details:{position:$('position').value,days:calc.days,allow_rate:num('allow_rate'),accom_rate:num('accom_rate')}};
   ['emp_code','emp_name','department','division','purpose','area'].forEach(k=>row[k]=$(k).value.trim());
   ['car_from','car_to','km','taxi_from','taxi_to','toll_from','toll_to','fl_from','fl_to','nights','other_note'].forEach(k=>row.details[k]=$(k).value);
   Object.keys(NAMES).forEach(k=>row[k]=calc[k]);
@@ -247,7 +243,7 @@ function render(r){
   <p>○ ค่าเบี้ยเลี้ยง วันละ ${v(money(d.allow_rate||0))} บาท จำนวนวัน ${v(d.days)} วัน = ${v(money(r.allowance))} บาท</p>
   <p>○ ค่าใช้จ่ายอื่นๆ ${v(d.other_note||'-')} = ${v(money(r.other))} บาท (แนบใบเสร็จ)</p><hr>
   <p style="text-align:center">รวมจำนวนเงินค่าใช้จ่ายทั้งหมด = ${v(money(r.total))} บาท</p>
-  ${sig(g.user,'ผู้ปฏิบัติงาน',r.created_at)}${ok(r.head_name,r.head_code,r.head_at,'หัวหน้าแผนก')}${ok(r.mgr_name,r.mgr_code,r.mgr_at,'ผู้จัดการฝ่าย')}
+  ${sig('','ผู้ปฏิบัติงาน')}${ok(r.head_name,r.head_code,r.head_at,'หัวหน้าแผนก')}${ok(r.mgr_name,r.mgr_code,r.mgr_at,'ผู้จัดการฝ่าย')}
   <p><strong>ส่วนงานฝ่ายบัญชี</strong></p>${sig(g.acc,'ผู้ตรวจสอบฝ่ายบัญชี',r.acc_at)}${sig('','กรรมการผู้จัดการ')}
   <p>หมายเหตุ-การเดินทาง 12 ชม.ขึ้นไปให้นับเป็น 1 วันทำการ</p>`;
 }
