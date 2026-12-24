@@ -30,6 +30,14 @@ table{width:100%;border-collapse:collapse}td{padding:7px 4px;border-bottom:1px s
 .no,.wide{grid-column:1/-1}.side{position:sticky;top:16px}}
 footer{text-align:center;padding:14px;background:var(--navy);color:#fff;font-size:.9rem}
 #print{display:none}
+.modal{width:min(92vw,400px);border:0;border-radius:18px;padding:28px 24px 20px;text-align:center;color:var(--ink);background:#fff;box-shadow:0 20px 60px #0b3a8250;cursor:default}
+.modal::backdrop{background:#0b1f4480;backdrop-filter:blur(3px)}
+.modal .icon{width:56px;height:56px;margin:auto;border-radius:50%;background:var(--sky);color:var(--blue);font-size:30px;font-weight:700;line-height:56px}
+.modal.bad .icon{background:#fdecec;color:#c62828}.modal.good .icon{background:#e6f6ec;color:#1b7f43}
+.modal h3{margin:14px 0 6px}.modal p{margin:0;overflow-wrap:anywhere}
+.modal menu{display:flex;gap:10px;margin:22px 0 0;padding:0}.modal button{flex:1;margin:0}
+.modal .ghost{background:var(--sky);color:var(--navy)}.modal.bad .main{background:#c62828}
+@media print{.modal{display:none}}
 .checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 16px;max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:12px}.checks label{font-weight:400;margin:0}.checks input{width:auto;margin-right:8px}
 th{text-align:left;padding:8px 4px;background:var(--sky);color:var(--navy)}#m_ap td,#m_accs td{text-align:left}
 .dur>div{background:var(--sky);border-radius:8px;padding:8px 12px;font-size:.85rem}.dur b{display:block;font-size:1.3rem;color:var(--navy)}
@@ -112,6 +120,21 @@ const money=n=>Number(n).toLocaleString('th-TH',{minimumFractionDigits:2});
 const PROV_A='กรุงเทพมหานคร,พิษณุโลก,นครสวรรค์,เพชรบุรี,ประจวบคีรีขันธ์,สระบุรี,เชียงใหม่,เชียงราย,แม่ฮ่องสอน,นครราชสีมา,ขอนแก่น,อุดรธานี,อุบลราชธานี,ชลบุรี,ระยอง,กระบี่,พังงา,ภูเก็ต,สงขลา,สุราษฎร์ธานี,ตรัง'.split(',');
 const PROV_B='กระบี่,กาญจนบุรี,กาฬสินธุ์,กำแพงเพชร,จันทบุรี,ฉะเชิงเทรา,ชัยนาท,ชัยภูมิ,ชุมพร,ตราด,ตาก,นครนายก,นครปฐม,นครพนม,นครศรีธรรมราช,นนทบุรี,นราธิวาส,น่าน,บึงกาฬ,บุรีรัมย์,ปทุมธานี,ปราจีนบุรี,ปัตตานี,พระนครศรีอยุธยา,พะเยา,พัทลุง,พิจิตร,เพชรบูรณ์,แพร่,มหาสารคาม,มุกดาหาร,ยโสธร,ยะลา,ร้อยเอ็ด,ระนอง,ราชบุรี,ลพบุรี,ลำปาง,ลำพูน,เลย,ศรีสะเกษ,สกลนคร,สตูล,สมุทรปราการ,สมุทรสงคราม,สมุทรสาคร,สระแก้ว,สิงห์บุรี,สุโขทัย,สุพรรณบุรี,สุรินทร์,หนองคาย,หนองบัวลำภู,อ่างทอง,อำนาจเจริญ,อุตรดิตถ์,อุทัยธานี'.split(',').filter(p=>!PROV_A.includes(p));
 const NAMES={allowance:'ค่าเบี้ยเลี้ยง',car:'ค่าพาหนะ',taxi:'ค่าแท็กซี่',toll:'ค่าทางด่วน',hotel:'ค่าที่พัก',flight:'ค่าตั๋วเครื่องบิน',other:'ค่าใช้จ่ายอื่นๆ'};
+function ask(msg,yesNo){
+  return new Promise(done=>{
+    const bad=/^(ลบ|ไม่อนุมัติ|นำออก|ไม่สำเร็จ|ไม่พบ)/.test(msg),good=/^(บันทึกแล้ว|ส่งใบเบิกแล้ว)/.test(msg);
+    const d=document.createElement('dialog');d.className='modal'+(bad?' bad':good?' good':'');
+    d.innerHTML='<div class="icon"></div><h3></h3><p></p><menu></menu>';
+    d.querySelector('.icon').textContent=bad?'!':good?'✓':yesNo?'?':'i';
+    d.querySelector('h3').textContent=yesNo?'ยืนยันการทำรายการ':good?'สำเร็จ':'แจ้งเตือน';
+    d.querySelector('p').textContent=msg.replace(/ \?$/,'');
+    const button=(text,value,cls)=>{const b=document.createElement('button');b.textContent=text;b.className=cls;b.onclick=()=>d.close(value);d.querySelector('menu').append(b)};
+    if(yesNo) button('ยกเลิก','','ghost');
+    button(yesNo?'ยืนยัน':'ตกลง','1','main');
+    d.onclose=()=>{d.remove();done(d.returnValue==='1')};
+    document.body.append(d);d.showModal();
+  });
+}
 let rates=[],calc={},docNo,busy=false;
 
 function newDoc(){
@@ -181,7 +204,7 @@ async function upload(p,name){
 }
 async function run(fn){
   if(busy) return;busy=true;document.body.style.cursor='wait';
-  try{await fn()}catch(e){alert('ไม่สำเร็จ: '+e.message)}
+  try{await fn()}catch(e){ask('ไม่สำเร็จ: '+e.message)}
   busy=false;document.body.style.cursor='';
 }
 $('emp_code').onchange=async()=>{
@@ -189,8 +212,8 @@ $('emp_code').onchange=async()=>{
   const p=data?.[0]||{};
   $('emp_name').value=p.full_name||'';$('position').value=p.job_position||'';$('department').value=p.department||'';$('division').value=p.division||'';
   update();
-  if(error||!data.length) alert(error?error.message:'ไม่พบรหัสพนักงาน');
-  else if(!rates.some(r=>r.job_position===p.job_position)) alert('ไม่พบอัตราของตำแหน่ง '+p.job_position);
+  if(error||!data.length) ask(error?error.message:'ไม่พบรหัสพนักงาน');
+  else if(!rates.some(r=>r.job_position===p.job_position)) ask('ไม่พบอัตราของตำแหน่ง '+p.job_position);
 };
 $('save').onclick=()=>run(async()=>{
   update();
@@ -283,7 +306,7 @@ async function loadMine(){
     rows(el('table','',c),d);
     el('p',`ค่าพาหนะ ${x.car_from||'-'} ถึง ${x.car_to||'-'} (${x.km||0} กม.) | อื่นๆ: ${x.other_note||'-'}`,c);
     if(d.can_approve) for(const [label,ok] of [['อนุมัติ',true],['ไม่อนุมัติ',false]]) el('button',label,c).onclick=()=>run(async()=>{
-      if(!confirm(label+' '+d.doc_no+' ?')) return;
+      if(!await ask(label+' '+d.doc_no+' ?',true)) return;
       const {data:m,error:e}=await db.rpc('pc_act',{...me,p_doc:d.doc_no,p_ok:ok});
       if(e) throw e;if(m!=='ok') throw Error(m);await loadMine();
     });
@@ -304,7 +327,7 @@ async function manage(p_action='list',p_dept=null,p_step=null,p_val=null){
 function line(table,cells,remove,edit){
   const tr=table.insertRow();cells.forEach(t=>tr.insertCell().textContent=t);
   const act=tr.insertCell();el('button','แก้ไข',act).onclick=edit;
-  el('button','ลบ',act).onclick=()=>run(async()=>{if(confirm('ลบ '+cells.join(' ')+' ?')) await remove()});
+  el('button','ลบ',act).onclick=()=>run(async()=>{if(await ask('ลบ '+cells.join(' ')+' ?',true)) await remove()});
 }
 function drawAdmin(){
   const name=c=>adm.depts[c]&&adm.depts[c]!==c?`${adm.depts[c]} (${c})`:c;
@@ -357,10 +380,10 @@ $('m_add').onclick=()=>run(async()=>{
   if(!c) throw Error('กรอกรหัสพนักงาน');
   const add=want.filter(d=>!had.includes(d)),del=had.filter(d=>!want.includes(d));
   if(!add.length&&!del.length) throw Error('ไม่มีรายการเปลี่ยนแปลง');
-  if(del.length&&!confirm('นำออกจากแผนก: '+del.join(', ')+' ?')) return;
+  if(del.length&&!await ask('นำออกจากแผนก: '+del.join(', ')+' ?',true)) return;
   for(const d of add) await manage('add_ap',d,st,c);
   for(const d of del) await manage('del_ap',d,st,c);
-  await pick();alert('บันทึกแล้ว');
+  await pick();ask('บันทึกแล้ว');
 });
 $('m_addacc').onclick=()=>run(async()=>{
   const m=$('m_acc').value.trim().toLowerCase(),o=oldAcc;
@@ -376,5 +399,5 @@ $('req').addEventListener('input',update);
 for(const [id,f] of [['d1',fmtDate],['d2',fmtDate],['t1',fmtTime],['t2',fmtTime]]) $(id).addEventListener('change',()=>{$(id).value=f($(id).value)||$(id).value;update()});
 newDoc();update();
 $('area').replaceChildren(new Option('เลือกจังหวัด',''),...[...PROV_A,...PROV_B].map(p=>new Option(p)));
-db.from('pc_rates').select('*').then(({data,error})=>{if(error) return alert(error.message);rates=data;update()});
+db.from('pc_rates').select('*').then(({data,error})=>{if(error) return ask(error.message);rates=data;update()});
 </script></body></html>
