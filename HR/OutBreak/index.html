@@ -78,13 +78,13 @@ async function load() {
   const r = await rpc('outing_my_list', { p_code: C, p_pass: P });
   $('who').textContent = r.emp;
   const now = new Date(), month = now.toLocaleDateString('sv').slice(0, 7);
-  $('mineTitle').textContent = 'คำขอของฉัน (' + now.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' }) + ')';
-  $('list').innerHTML = r.rows.filter(o => String(o.out_date).startsWith(month)).map(o => `<div class="card item"><div class="top-row"><b>${esc(o.destination)}</b><span class="badge s-${esc(o.status)}">${esc(STATUS[o.status] || o.status)}</span></div>
+  $('mineTitle').textContent = 'คำขอของฉัน (ตั้งแต่' + now.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' }) + ' และที่รออนุมัติ)';
+  $('list').innerHTML = r.rows.filter(o => String(o.out_date).slice(0, 7) >= month || String(o.status).startsWith('pending')).map(o => `<div class="card item"><div class="top-row"><b>${esc(o.destination)}</b><span class="badge s-${esc(o.status)}">${esc(STATUS[o.status] || o.status)}</span></div>
     <small>เลขที่เอกสาร : <b>${esc(o.doc_no)}</b></small>
     <small>ประเภท : <b>${esc(TYPE[o.outing_type])}</b></small>
     <small>วันที่ : <b>${esc(dmy(o.out_date))}</b></small>
     <small>เวลา : <b>${hm(o.time_out)}–${hm(o.time_back)} น.</b></small>${(o.hr_note || o.manager_note) ? `<div class="note">หมายเหตุ: ${esc((o.hr_note || o.manager_note))}</div>` : ''}</div>`).join('')
-    || '<p class="muted">ยังไม่มีคำขอในเดือนนี้</p>';
+    || '<p class="muted">ยังไม่มีคำขอในเดือนนี้ คำขอล่วงหน้า หรือรายการรออนุมัติ</p>';
 }
 $('login').onsubmit = async e => {
   e.preventDefault(); C = $('code').value.trim(); P = $('pass').value; $('loginMsg').textContent = '';
