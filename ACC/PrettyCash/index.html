@@ -30,6 +30,7 @@ table{width:100%;border-collapse:collapse}td{padding:7px 4px;border-bottom:1px s
 .no,.wide{grid-column:1/-1}.side{position:sticky;top:16px}}
 footer{text-align:center;padding:14px;background:var(--navy);color:#fff;font-size:.9rem}
 #print{display:none}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 16px;margin-bottom:10px}summary{cursor:pointer;font-weight:700;color:var(--navy)}li{margin:6px 0}nav{display:flex;flex-wrap:wrap;gap:6px 0}
 .orow{align-items:end}.orow button{margin:0 0 8px;height:45px}.orow input,.orow select{height:45px}
 .thumbs{display:flex;flex-wrap:wrap;gap:12px}.thumbs figure{margin:0;text-align:center}.thumbs img{display:block;width:120px;height:120px;object-fit:cover;border:1px solid var(--line);border-radius:8px}.att{display:inline-block;margin:8px 14px 0 0;color:var(--blue);font-weight:600}
 .modal{width:min(92vw,400px);border:0;border-radius:18px;padding:28px 24px 20px;text-align:center;color:var(--ink);background:#fff;box-shadow:0 20px 60px #0b3a8250;cursor:default}
@@ -47,7 +48,7 @@ th{text-align:left;padding:8px 4px;background:var(--sky);color:var(--navy)}#m_ap
 #print{display:block;border:1px solid #000;padding:14px}#print header{text-align:center;border-bottom:1px solid #000;position:relative;min-height:70px}
 #print header img{position:absolute;left:0;top:0;width:80px}#print b{font-weight:400;border-bottom:1px dotted #000;padding:0 6px}
 #print .sig img{height:34px;width:120px;object-fit:contain;vertical-align:bottom}}
-</style></head><body><header class="top"><h1>ใบเบิกเงินสดย่อย</h1><nav><a href="#">ผู้ขอเบิก</a><a href="#acc">ฝ่ายบัญชี</a><a href="#approve">อนุมัติ / ใบของฉัน</a><a href="#status">ติดตามสถานะ</a><a href="#admin">ผู้ดูแลระบบ</a></nav></header>
+</style></head><body><header class="top"><h1>ใบเบิกเงินสดย่อย</h1><nav><a href="#">ผู้ขอเบิก</a><a href="#acc">ฝ่ายบัญชี</a><a href="#approve">อนุมัติ / ใบของฉัน</a><a href="#status">ติดตามสถานะ</a><a href="#help">คู่มือ</a><a href="#admin">ผู้ดูแลระบบ</a></nav></header>
 <main>
 <section id="req">
 <p class="no">เลขที่งาน <b id="docNo"></b></p>
@@ -109,6 +110,15 @@ th{text-align:left;padding:8px 4px;background:var(--sky);color:var(--navy)}#m_ap
 <h2>เปลี่ยนชื่อแผนก</h2><div class="g"><label>แผนก<select id="m_rdept"></select></label><label>ชื่อใหม่<input id="m_rname"></label><div><button id="m_rename">บันทึกชื่อ</button></div></div>
 <h2>ฝ่ายบัญชี</h2><div class="g"><label>อีเมล<input id="m_acc" type="email"></label><div><button id="m_addacc">เพิ่ม</button><button id="m_cancelacc" hidden>ยกเลิก</button></div></div><table id="m_accs"></table>
 </div></section>
+<section id="help" class="card" hidden><h2>คู่มือการใช้งาน</h2>
+<details open><summary>ผู้ขอเบิก</summary><ol><li>ที่แท็บ <b>ผู้ขอเบิก</b> กรอกรหัสพนักงาน ระบบจะแสดงชื่อ ตำแหน่ง แผนก และฝ่าย</li><li>ถ้ามีใบขอออกนอกสถานที่ที่อนุมัติแล้ว: กรอกวันเริ่มงาน กด <b>ดึงใบที่อนุมัติแล้ว</b> แล้วเลือกใบ (ย้อนหลัง 90 วัน) หรือเลือก “ไม่อ้างอิง” แล้วกรอกเอง</li><li>กรอกวัตถุประสงค์ เลือกจังหวัด และตรวจวันเวลาเริ่มต้นกับสิ้นสุด เช่น 18/11/2569 เวลา 08:00</li><li>กรอกค่าใช้จ่ายที่มีจริง แล้วตรวจยอดในกรอบ <b>สรุป</b></li><li>แนบรูปหลักฐานหรือใบเสร็จ 1–4 รูป (JPG หรือ PNG ไม่เกิน 5 MB ต่อรูป)</li><li>กด <b>ส่งใบเบิก</b> และจดเลขที่งานไว้</li></ol></details>
+<details><summary>หลักการคำนวณ</summary><ol><li>ค่าเบี้ยเลี้ยง: ทุก 12 ชั่วโมงเต็มนับเป็น 1 วัน เศษที่ไม่ถึง 12 ชั่วโมงไม่นับ อัตราขึ้นกับตำแหน่งและจังหวัด</li><li>ค่าพาหนะ: กิโลเมตรละ 5 บาท</li><li>ค่าที่พัก: จำนวนคืน × อัตราตามตำแหน่งและจังหวัด</li></ol></details>
+<details><summary>ผู้อนุมัติ (หัวหน้าแผนก / ผู้จัดการฝ่าย)</summary><ol><li>เปิดแท็บ <b>อนุมัติ / ใบของฉัน</b> กรอกรหัสพนักงานและวันเริ่มงาน แล้วกด <b>ยืนยันตัวตน</b></li><li>ตรวจรายละเอียดและกด <b>ดูรูปแนบ</b></li><li>กด <b>อนุมัติ</b> หรือ <b>ไม่อนุมัติ</b> ลำดับคือ หัวหน้าแผนก (ถ้ามี) แล้วจึงผู้จัดการฝ่าย</li></ol></details>
+<details><summary>ติดตามสถานะและพิมพ์ใบเบิก</summary><ol><li>แท็บ <b>ติดตามสถานะ</b> ค้นด้วยเลขที่งานหรือรหัสพนักงาน</li><li>เมื่อสถานะเป็น “อนุมัติแล้ว” ให้ไปแท็บ <b>อนุมัติ / ใบของฉัน</b> ยืนยันตัวตน แล้วกด <b>พิมพ์ / บันทึก PDF</b></li><li>ถ้าสถานะเป็น “ไม่อนุมัติ” ให้แก้ข้อมูลแล้วส่งใบใหม่</li></ol></details>
+<details><summary>ฝ่ายบัญชี</summary><ol><li>แท็บ <b>ฝ่ายบัญชี</b> เข้าสู่ระบบด้วยอีเมลและรหัสผ่าน</li><li>เลือกใบเบิกที่อนุมัติแล้ว ตรวจยอดและรูปแนบ</li><li>เซ็นชื่อ กด <b>บันทึกลายเซ็นบัญชี</b> แล้วพิมพ์เอกสาร</li></ol></details>
+<details><summary>ผู้ดูแลระบบ</summary><ol><li>แท็บ <b>ผู้ดูแลระบบ</b> เข้าสู่ระบบ</li><li>กรอกรหัสผู้อนุมัติ เลือกระดับ ติ๊กแผนกที่รับผิดชอบ แล้วกด <b>บันทึกผู้อนุมัติ</b></li><li>ทุกแผนกต้องมีผู้จัดการฝ่ายอย่างน้อย 1 คน และควรเพิ่มคนใหม่ก่อนลบคนเก่า</li><li>เพิ่มหรือแก้อีเมลฝ่ายบัญชีได้ที่หัวข้อ <b>ฝ่ายบัญชี</b></li></ol></details>
+<details><summary>ปัญหาที่พบบ่อย</summary><ol><li>ยืนยันตัวตนไม่ผ่าน: พิมพ์วันเริ่มงานเป็น วันเดือนปี เช่น 18/11/2562 หรือ 18112562 ถ้าผิดครบ 5 ครั้ง ให้รอ 15 นาที</li><li>ส่งใบเบิกไม่ได้เพราะไม่มีผู้จัดการฝ่าย หรือไม่มีอัตราของตำแหน่ง: ติดต่อผู้ดูแลระบบ</li><li>ชื่อ ตำแหน่ง หรือแผนกไม่ถูกต้อง: แจ้งฝ่ายบุคคลให้แก้ในระบบ HR ระบบอัปเดตทุกวันตอนตี 1</li><li>หน้าเว็บไม่เปลี่ยนตามเวอร์ชันใหม่: กด Ctrl+F5</li></ol></details>
+</section>
 <section id="acc" class="card" hidden>
 <div id="login" class="g"><label>อีเมล<input id="email" type="email"></label><label>รหัสผ่าน<input id="pw" type="password"></label><div><button id="signin">เข้าสู่ระบบ</button></div></div>
 <div id="accBody" hidden><label>เลือกใบเบิก<select id="list"></select></label><div id="detail"></div>
@@ -464,7 +474,7 @@ $('m_addacc').onclick=()=>run(async()=>{
   endAcc();
 });
 const route=()=>{const h=location.hash.slice(1)||'req';$('print').replaceChildren();
-  for(const id of ['req','acc','approve','status','admin']) $(id).hidden=id!==h;
+  for(const id of ['req','acc','approve','status','admin','help']) $(id).hidden=id!==h;
   document.querySelectorAll('nav a').forEach(l=>l.classList.toggle('on',(l.hash.slice(1)||'req')===h))};
 onhashchange=route;route();
 $('req').addEventListener('input',update);
