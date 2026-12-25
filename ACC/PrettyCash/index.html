@@ -60,7 +60,7 @@ th{text-align:left;padding:8px 4px;background:var(--sky);color:var(--navy)}#m_ap
 <label>แผนก<input id="department" readonly></label>
 <label>ฝ่าย<input id="division" readonly></label>
 </div>
-<div class="g orow"><label>วันเริ่มงาน (เพื่อดึงใบขอออกนอกสถานที่)<input id="o_start" inputmode="numeric" autocomplete="off" placeholder="วว/ดด/ปปปป"></label><div><button id="o_go" type="button">ดึงใบที่อนุมัติแล้ว</button></div><label>อ้างอิงใบขอออกนอกสถานที่<select id="o_list"><option value="">ไม่อ้างอิง</option></select></label></div>
+<div class="g orow"><label>วันเริ่มงาน (เพื่อดึงใบขอออกนอกสถานที่)<input id="o_start" inputmode="numeric" autocomplete="off" placeholder="ววดดปปปป เช่น 01122569"></label><div><button id="o_go" type="button">ดึงใบที่อนุมัติแล้ว</button></div><label>อ้างอิงใบขอออกนอกสถานที่<select id="o_list"><option value="">ไม่อ้างอิง</option></select></label></div>
 <label>วัตถุประสงค์<textarea id="purpose"></textarea></label>
 <label>สถานที่ (จังหวัด)<select id="area"></select></label>
 <div class="g"><label>เบี้ยเลี้ยง/วัน<input id="allow_rate" type="number" min="0" readonly></label><label>ค่าที่พัก/คืน<input id="accom_rate" type="number" min="0" readonly></label></div>
@@ -89,7 +89,7 @@ th{text-align:left;padding:8px 4px;background:var(--sky);color:var(--navy)}#m_ap
 </div>
 <div class="card wide">
 <h2>แนบรูปหลักฐาน / ใบเสร็จ</h2>
-<label>เลือกรูป 1–4 รูป (JPG หรือ PNG ไม่เกิน 5 MB ต่อรูป)<input id="files" type="file" accept="image/jpeg,image/png" multiple></label>
+<label>เลือกรูป 1–4 รูป (ไฟล์ JPG หรือ PNG)<input id="files" type="file" accept="image/jpeg,image/png" multiple></label>
 <div id="thumbs" class="thumbs"></div>
 <button id="save">ส่งใบเบิก</button>
 <div id="done" hidden><p></p><a href="#approve">ติดตามและพิมพ์เมื่ออนุมัติครบ</a><br><button onclick="location.reload()">สร้างใบใหม่</button></div>
@@ -97,7 +97,7 @@ th{text-align:left;padding:8px 4px;background:var(--sky);color:var(--navy)}#m_ap
 </section>
 
 <section id="approve" class="card" hidden><h2>อนุมัติ / ใบเบิกของฉัน</h2>
-<div class="g"><label>รหัสพนักงาน<input id="a_code"></label><label>วันเริ่มงาน (วว/ดด/ปปปป)<input id="a_start" inputmode="numeric" autocomplete="off" placeholder="วว/ดด/ปปปป"></label><div><button id="a_go">ยืนยันตัวตน</button></div></div><div id="a_list"></div></section>
+<div class="g"><label>รหัสพนักงาน<input id="a_code"></label><label>วันเริ่มงาน (ววดดปปปป)<input id="a_start" inputmode="numeric" autocomplete="off" placeholder="ววดดปปปป"></label><div><button id="a_go">ยืนยันตัวตน</button></div></div><div id="a_list"></div></section>
 <section id="status" class="card" hidden><h2>ติดตามสถานะเอกสาร</h2><label>เลขที่งาน หรือ รหัสพนักงาน<input id="s_q"></label><button id="s_go">ค้นหา</button><div id="s_list"></div></section>
 <section id="admin" class="card" hidden>
 <div id="m_login" class="g"><label>อีเมลผู้ดูแล<input id="m_email" type="email"></label><label>รหัสผ่าน<input id="m_pw" type="password"></label><div><button id="m_go">เข้าสู่ระบบ</button></div></div>
