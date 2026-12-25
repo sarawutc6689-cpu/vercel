@@ -59,6 +59,7 @@ th{text-align:left;padding:8px 4px;background:var(--sky);color:var(--navy)}#m_ap
 <label>แผนก<input id="department" readonly></label>
 <label>ฝ่าย<input id="division" readonly></label>
 </div>
+<div class="g"><label>วันเริ่มงาน (เพื่อดึงใบขอออกนอกสถานที่)<input id="o_start" type="password" placeholder="วว/ดด/ปปปป"></label><div><button id="o_go" type="button">ดึงใบที่อนุมัติแล้ว</button></div><label>อ้างอิงใบขอออกนอกสถานที่<select id="o_list"><option value="">ไม่อ้างอิง</option></select></label></div>
 <label>วัตถุประสงค์<textarea id="purpose"></textarea></label>
 <label>สถานที่ (จังหวัด)<select id="area"></select></label>
 <div class="g"><label>เบี้ยเลี้ยง/วัน<input id="allow_rate" type="number" min="0" readonly></label><label>ค่าที่พัก/คืน<input id="accom_rate" type="number" min="0" readonly></label></div>
@@ -87,7 +88,7 @@ th{text-align:left;padding:8px 4px;background:var(--sky);color:var(--navy)}#m_ap
 </div>
 <div class="card wide">
 <h2>แนบรูปหลักฐาน / ใบเสร็จ</h2>
-<label>เลือกรูป 1–4 รูป (แบบไฟล์ JPG หรือ PNG)<input id="files" type="file" accept="image/jpeg,image/png" multiple></label>
+<label>เลือกรูป 1–4 รูป (JPG หรือ PNG ไม่เกิน 5 MB ต่อรูป)<input id="files" type="file" accept="image/jpeg,image/png" multiple></label>
 <div id="thumbs" class="thumbs"></div>
 <button id="save">ส่งใบเบิก</button>
 <div id="done" hidden><p></p><a href="#approve">ติดตามและพิมพ์เมื่ออนุมัติครบ</a><br><button onclick="location.reload()">สร้างใบใหม่</button></div>
@@ -246,6 +247,26 @@ function fileLinks(d,box){
     const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.className='att';a.textContent='ดูรูปแนบ '+(i+1);box.append(a);
   });
 }
+let outings=[];
+function resetOutings(list=[]){
+  outings=list;
+  $('o_list').replaceChildren(new Option('ไม่อ้างอิง',''),...list.map(o=>new Option(`${o.doc_no} | ${o.out_date} | ${o.destination}`,o.doc_no)));
+}
+$('emp_code').addEventListener('change',()=>resetOutings());
+$('o_go').onclick=()=>run(async()=>{
+  const {data,error}=await db.functions.invoke('pc-outing',{body:{code:$('emp_code').value.trim(),start:fmtDate($('o_start').value)||''}});
+  if(error){const b=await error.context?.json?.().catch(()=>null);throw Error(b?.error||error.message)}
+  resetOutings(data.list);
+  if(!data.list.length) ask('ไม่พบใบที่อนุมัติแล้วและยังไม่ได้เบิก (ย้อนหลัง 90 วัน)');
+});
+$('o_list').onchange=()=>{
+  const o=outings.find(x=>x.doc_no===$('o_list').value);if(!o) return;
+  const [y,m,d]=o.out_date.split('-');
+  $('d1').value=$('d2').value=`${d}/${m}/${+y+543}`;
+  $('t1').value=fmtTime((o.time_out||'').slice(0,5))||'';
+  $('t2').value=fmtTime((o.time_back||'').slice(0,5))||'';
+  $('purpose').value=o.reason||'';$('car_to').value=o.destination||'';update();
+};
 $('save').onclick=()=>run(async()=>{
   update();
   if(!$('emp_name').value||!$('purpose').value.trim()||!$('area').value||!calc.ok||!rates.some(r=>r.job_position===$('position').value)) throw Error('กรอกพนักงาน วัตถุประสงค์ สถานที่ และวันเวลาให้ถูกต้อง');
@@ -255,6 +276,7 @@ $('save').onclick=()=>run(async()=>{
   Object.keys(NAMES).forEach(k=>row[k]=calc[k]);
   if(!picks.length) throw Error('กรุณาแนบรูปอย่างน้อย 1 รูป');
   row.details.files=[];
+  row.details.outing_no=$('o_list').value;
   $('save').disabled=true;
   try{
     for(const [i,f] of picks.entries()){
@@ -312,7 +334,7 @@ function render(r){
   $('print').innerHTML=`<header><img src="${LOGO}"><p>บริษัท โมลด์เมท จำกัด และบริษัทในกลุ่ม Tokai<br>เอกสารแบบขออนุมัติเดินทำงานและเงินทดรองจ่าย กรณีเดินทางในประเทศ</p></header>
   <p>เรียน กรรมการผู้จัดการ/ ผู้จัดการฝ่ายการเงินและบัญชี <span style="float:right">เลขที่ ${v(r.doc_no)}</span></p>
   <p>ชื่อ–นามสกุล ${v(r.emp_name)} รหัสพนักงาน ${v(r.emp_code)} ตำแหน่ง ${v(d.position)} แผนก ${v(r.department)} ฝ่าย ${v(r.division)} ขออนุญาตเบิกค่าใช้จ่ายเดินทางปฏิบัติงานในประเทศ วัตถุประสงค์เพื่อ ${v(r.purpose)} ระบุสถานที่ ${v(r.area)} ในวันที่ ${v(day(r.start_at))} เวลา ${v(tm(r.start_at))} น. ถึงวันที่ ${v(day(r.end_at))} เวลา ${v(tm(r.end_at))} น. รวมจำนวน ${v(d.days)} วัน มีความจำเป็นหรือได้รับมอบหมายจากผู้บังคับบัญชาให้ไปปฏิบัติงาน โดยมีรายละเอียดดังต่อไปนี้</p><hr>
-  <p><u>รายละเอียดการปฏิบัติงาน :</u></p>
+  <p><u>รายละเอียดการปฏิบัติงาน :</u> ${d.outing_no?'อ้างอิงใบขอออกนอกสถานที่ '+v(d.outing_no):''}</p>
   ${trip('ค่าพาหนะ','car_from','car_to',r.car)}${trip('ค่าแท็กซี่','taxi_from','taxi_to',r.taxi)}${trip('ค่าทางด่วน','toll_from','toll_to',r.toll)}
   <p>○ ค่าที่พัก จำนวน ${v(d.nights||0)} วัน วันละ ${v(money(d.accom_rate||0))} บาท = ${v(money(r.hotel))} บาท (แนบใบเสร็จ)</p>
   ${trip('ค่าตั๋วเครื่องบิน','fl_from','fl_to',r.flight)}
@@ -346,6 +368,7 @@ async function loadMine(){
     el('p',`${d.purpose} | ${d.area} | ${when(d.start_at)} ถึง ${when(d.end_at)}`,c);
     rows(el('table','',c),d);
     fileLinks(d,c);
+    if(x.outing_no) el('p','อ้างอิงใบขอออกนอกสถานที่ '+x.outing_no,c);
     el('p',`ค่าพาหนะ ${x.car_from||'-'} ถึง ${x.car_to||'-'} (${x.km||0} กม.) | อื่นๆ: ${x.other_note||'-'}`,c);
     if(d.can_approve) for(const [label,ok] of [['อนุมัติ',true],['ไม่อนุมัติ',false]]) el('button',label,c).onclick=()=>run(async()=>{
       if(!await ask(label+' '+d.doc_no+' ?',true)) return;
