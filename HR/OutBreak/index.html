@@ -11,7 +11,14 @@ body{background:var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans Thai","Sarab
 .top p{opacity:.9;font-size:.95rem}
 main{position:relative;max-width:640px;margin:-48px auto 0;padding:0 16px 56px}
 h2{font-size:1.1rem;font-weight:600;margin-bottom:16px}
-#app>h2{margin:32px 0 14px;font-size:1.15rem}
+.mine>h2{margin:0 0 14px;font-size:1.15rem}
+main:has(#app:not([hidden])){max-width:none;padding:0 24px 56px}
+#app:not([hidden]){display:grid;grid-template-columns:minmax(320px,420px) minmax(0,1fr);column-gap:24px;align-items:start}
+.hello{grid-column:1/-1}
+.mine{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow)}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:16px}
+#list>.card{margin:0}
+@media (max-width:860px){main:has(#app:not([hidden])){padding:0 16px 56px}#app:not([hidden]){grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin-bottom:16px;box-shadow:var(--shadow)}
 label{display:block;margin-bottom:16px;font-size:.88rem;font-weight:600;color:#344054}
 input,select,textarea{display:block;width:100%;margin-top:6px;padding:12px 14px;font:inherit;color:var(--ink);background:#fff;border:1px solid #d0d5dd;border-radius:8px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
@@ -60,7 +67,7 @@ button.link:hover{color:var(--brand-d);text-decoration:underline}
     <div class="row"><label>เวลาออก<input id="tout" type="time" required></label><label>เวลากลับ<input id="tback" type="time" required></label></div>
     <button>ส่งคำขอ</button><p class="msg" id="fMsg" aria-live="polite"></p>
   </form>
-  <h2>คำขอของฉัน</h2><div id="list"></div>
+  <div class="mine"><h2>คำขอของฉัน</h2><div id="list"></div></div>
 </section></main>
 <script src="assets/app.js"></script>
 <script>
