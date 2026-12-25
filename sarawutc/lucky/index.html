@@ -13,7 +13,8 @@
   button { margin-top:10px; border:0; background:#4f46e5; color:#fff; cursor:pointer; }
   #steps { margin-top:16px; word-break:break-all; }
   #total { font-size:3rem; font-weight:700; color:#4f46e5; }
-  li { margin-bottom:6px; word-break:break-all; }
+  button.secondary { background:#e5e7f0; color:#1f2333; }
+  #myhora { display:block; text-align:center; margin:14px 0; color:#4f46e5; }
   #status { color:#777; font-size:.85rem; }
   dialog { border:0; border-radius:16px; padding:24px; max-width:320px; text-align:center; box-shadow:0 8px 32px rgba(0,0,0,.25); }
   dialog::backdrop { background:rgba(0,0,0,.5); }
@@ -24,13 +25,13 @@
 <main>
   <h1>โปรแกรมรวมผลบวกเลข</h1>
   <form id="form">
-    <input id="num" inputmode="numeric" maxlength="50" placeholder="" autocomplete="off">
+    <input id="num" inputmode="numeric" maxlength="50" placeholder="เช่น 0832696984" autocomplete="off">
     <button>คำนวณ</button>
   </form>
   <div id="steps"></div>
   <div id="total"></div>
-  <h2 style="font-size:1rem">ประวัติของคุณ (10 รายการล่าสุด)</h2>
-  <ul id="history"></ul>
+  <button type="button" id="reset" class="secondary">ล้าง / รีเซต</button>
+  <a id="myhora" href="https://myhora.com/horoscope/number.aspx" target="_blank" rel="noopener">ดูคำทำนายที่ myhora.com (คัดลอกเลขให้)</a>
   <div id="status"></div>
 </main>
 
@@ -44,8 +45,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // ===== แก้ 2 ค่านี้ (Supabase > Project Settings > API) =====
-const SUPABASE_URL = 'https://YOUR-PROJECT.supabase.co';
-const SUPABASE_KEY = 'YOUR-ANON-OR-PUBLISHABLE-KEY'; // ห้ามใช้ secret / service_role
+const SUPABASE_URL = 'https://huqfvsjowrlpkjidxrxv.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh1cWZ2c2pvd3JscGtqaWR4cnh2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxNjkzNjEsImV4cCI6MjExMzc0NTM2MX0.rTc7JQUwavEqmd3-db4Tk7KvlyIX2Ll1ONv5Q50WniE'; // ห้ามใช้ secret / service_role
 // ==========================================================
 
 const PERFECT_NUMBERS = [64, 55, 42];
@@ -59,19 +60,6 @@ async function ensureUser() {
   if (data.session) return;
   const { error } = await db.auth.signInAnonymously();
   if (error) throw error;
-}
-
-async function loadHistory() {
-  const { data, error } = await db.from('digit_sums')
-    .select('input, total')
-    .order('created_at', { ascending: false })
-    .limit(10);
-  if (error) throw error;
-  $('history').replaceChildren(...data.map(row => {
-    const li = document.createElement('li');
-    li.textContent = `${row.input} = ${row.total}`;
-    return li;
-  }));
 }
 
 $('form').addEventListener('submit', async e => {
@@ -96,15 +84,28 @@ $('form').addEventListener('submit', async e => {
     await ensureUser();
     const { error } = await db.from('digit_sums').insert({ input: digits, total });
     if (error) throw error;
-    await loadHistory();
     $('status').textContent = 'บันทึกแล้ว';
   } catch (err) {
     $('status').textContent = 'บันทึกไม่สำเร็จ: ' + err.message;
   }
 });
 
+$('reset').addEventListener('click', () => {
+  $('form').reset();
+  $('steps').textContent = '';
+  $('total').textContent = '';
+  if (db) $('status').textContent = '';
+  $('num').focus();
+});
+
+// คัดลอกเลขไว้ให้วางในเว็บ myhora (ลิงก์เปิดแท็บใหม่ตามปกติ)
+$('myhora').addEventListener('click', () => {
+  const digits = $('num').value.replace(/\D/g, '');
+  if (digits) navigator.clipboard?.writeText(digits).catch(() => {});
+});
+
 if (db) {
-  ensureUser().then(loadHistory)
+  ensureUser()
     .catch(err => $('status').textContent = 'เชื่อมต่อ Supabase ไม่สำเร็จ: ' + err.message);
 } else {
   $('status').textContent = 'ยังไม่ได้ตั้งค่า Supabase (คำนวณได้ แต่ไม่บันทึกประวัติ)';
