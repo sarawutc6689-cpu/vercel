@@ -30,6 +30,7 @@ table{width:100%;border-collapse:collapse}td{padding:7px 4px;border-bottom:1px s
 .no,.wide{grid-column:1/-1}.side{position:sticky;top:16px}}
 footer{text-align:center;padding:14px;background:var(--navy);color:#fff;font-size:.9rem}
 #print{display:none}
+.thumbs{display:flex;flex-wrap:wrap;gap:12px}.thumbs figure{margin:0;text-align:center}.thumbs img{display:block;width:120px;height:120px;object-fit:cover;border:1px solid var(--line);border-radius:8px}.att{display:inline-block;margin:8px 14px 0 0;color:var(--blue);font-weight:600}
 .modal{width:min(92vw,400px);border:0;border-radius:18px;padding:28px 24px 20px;text-align:center;color:var(--ink);background:#fff;box-shadow:0 20px 60px #0b3a8250;cursor:default}
 .modal::backdrop{background:#0b1f4480;backdrop-filter:blur(3px)}
 .modal .icon{width:56px;height:56px;margin:auto;border-radius:50%;background:var(--sky);color:var(--blue);font-size:30px;font-weight:700;line-height:56px}
@@ -85,6 +86,9 @@ th{text-align:left;padding:8px 4px;background:var(--sky);color:var(--navy)}#m_ap
 <div class="card side"><h2>สรุป</h2><p id="period"></p><table id="sum"></table><p class="total" id="total"></p>
 </div>
 <div class="card wide">
+<h2>แนบรูปหลักฐาน / ใบเสร็จ</h2>
+<label>เลือกรูป 1–4 รูป (JPG หรือ PNG ไม่เกิน 5 MB ต่อรูป)<input id="files" type="file" accept="image/jpeg,image/png" multiple></label>
+<div id="thumbs" class="thumbs"></div>
 <button id="save">ส่งใบเบิก</button>
 <div id="done" hidden><p></p><a href="#approve">ติดตามและพิมพ์เมื่ออนุมัติครบ</a><br><button onclick="location.reload()">สร้างใบใหม่</button></div>
 </div>
@@ -215,6 +219,33 @@ $('emp_code').onchange=async()=>{
   if(error||!data.length) ask(error?error.message:'ไม่พบรหัสพนักงาน');
   else if(!rates.some(r=>r.job_position===p.job_position)) ask('ไม่พบอัตราของตำแหน่ง '+p.job_position);
 };
+let picks=[];
+function drawThumbs(){
+  $('thumbs').replaceChildren(...picks.map((f,i)=>{
+    const box=document.createElement('figure'),img=document.createElement('img'),b=document.createElement('button');
+    img.src=URL.createObjectURL(f);img.onload=()=>URL.revokeObjectURL(img.src);
+    b.textContent='ลบรูป';b.onclick=()=>{picks.splice(i,1);drawThumbs()};
+    box.append(img,b);return box;
+  }));
+}
+$('files').onchange=()=>{
+  const bad=[];
+  for(const f of $('files').files){
+    if(!['image/jpeg','image/png'].includes(f.type)) bad.push(f.name+' ไม่ใช่ JPG/PNG');
+    else if(f.size>5*1024*1024) bad.push(f.name+' เกิน 5 MB');
+    else if(picks.length>=4) bad.push(f.name+' เกินจำนวน 4 รูป');
+    else picks.push(f);
+  }
+  $('files').value='';drawThumbs();
+  if(bad.length) ask('ไม่สำเร็จ: '+bad.join(', '));
+};
+const readFile=f=>new Promise((ok,no)=>{const x=new FileReader();x.onload=()=>ok(x.result);x.onerror=()=>no(Error('อ่านไฟล์ไม่ได้'));x.readAsDataURL(f)});
+function fileLinks(d,box){
+  (d.details?.files||[]).forEach((u,i)=>{
+    if(!String(u).startsWith('https://drive.google.com/')) return;
+    const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.className='att';a.textContent='ดูรูปแนบ '+(i+1);box.append(a);
+  });
+}
 $('save').onclick=()=>run(async()=>{
   update();
   if(!$('emp_name').value||!$('purpose').value.trim()||!$('area').value||!calc.ok||!rates.some(r=>r.job_position===$('position').value)) throw Error('กรอกพนักงาน วัตถุประสงค์ สถานที่ และวันเวลาให้ถูกต้อง');
@@ -222,8 +253,18 @@ $('save').onclick=()=>run(async()=>{
   ['emp_code','emp_name','department','division','purpose','area'].forEach(k=>row[k]=$(k).value.trim());
   ['car_from','car_to','km','taxi_from','taxi_to','toll_from','toll_to','fl_from','fl_to','nights','other_note'].forEach(k=>row.details[k]=$(k).value);
   Object.keys(NAMES).forEach(k=>row[k]=calc[k]);
+  if(!picks.length) throw Error('กรุณาแนบรูปอย่างน้อย 1 รูป');
+  row.details.files=[];
+  $('save').disabled=true;
+  try{
+    for(const [i,f] of picks.entries()){
+      $('save').textContent=`กำลังอัปโหลดรูป ${i+1}/${picks.length}`;
+      const url=await readFile(f);
+      row.details.files.push(await upload({data:()=>url},`${docNo}_att${i+1}.${f.type==='image/png'?'png':'jpg'}`));
+    }
+  }finally{$('save').disabled=false;$('save').textContent='ส่งใบเบิก'}
   const {error}=await db.from('pc_requests').insert(row);if(error) throw error;
-  $('save').hidden=true;$('done').hidden=false;$('done').firstChild.textContent='ส่งใบเบิกแล้ว เลขที่ '+docNo;
+  $('files').disabled=true;$('save').hidden=true;$('done').hidden=false;$('done').firstChild.textContent='ส่งใบเบิกแล้ว เลขที่ '+docNo;
 });
 
 let items=[];
@@ -238,7 +279,7 @@ function show(){
   p(`${r.doc_no} | ${r.emp_name} (${r.department} / ${r.division})`);
   p(`${r.purpose} | ${r.area}`);
   p(`วันที่ปฏิบัติงาน ${th(r.start_at)} ถึง ${th(r.end_at)}`);
-  const t=document.createElement('table');rows(t,r);box.append(t);
+  const t=document.createElement('table');rows(t,r);box.append(t);fileLinks(r,box);
   p(`ผลรวม ${money(r.total)} บาท`);
 }
 async function loadList(){
@@ -304,6 +345,7 @@ async function loadMine(){
     const c=card(d,box),x=d.details||{};
     el('p',`${d.purpose} | ${d.area} | ${when(d.start_at)} ถึง ${when(d.end_at)}`,c);
     rows(el('table','',c),d);
+    fileLinks(d,c);
     el('p',`ค่าพาหนะ ${x.car_from||'-'} ถึง ${x.car_to||'-'} (${x.km||0} กม.) | อื่นๆ: ${x.other_note||'-'}`,c);
     if(d.can_approve) for(const [label,ok] of [['อนุมัติ',true],['ไม่อนุมัติ',false]]) el('button',label,c).onclick=()=>run(async()=>{
       if(!await ask(label+' '+d.doc_no+' ?',true)) return;
