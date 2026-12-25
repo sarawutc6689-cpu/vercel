@@ -67,7 +67,7 @@ button.link:hover{color:var(--brand-d);text-decoration:underline}
     <div class="row"><label>เวลาออก<input id="tout" type="time" required></label><label>เวลากลับ<input id="tback" type="time" required></label></div>
     <button>ส่งคำขอ</button><p class="msg" id="fMsg" aria-live="polite"></p>
   </form>
-  <div class="mine"><h2>คำขอของฉัน</h2><div id="list"></div></div>
+  <div class="mine"><h2 id="mineTitle">คำขอของฉัน</h2><div id="list"></div></div>
 </section></main>
 <script src="assets/app.js"></script>
 <script>
@@ -77,12 +77,14 @@ const dmy = d => String(d).split('-').reverse().join('-');
 async function load() {
   const r = await rpc('outing_my_list', { p_code: C, p_pass: P });
   $('who').textContent = r.emp;
-  $('list').innerHTML = r.rows.map(o => `<div class="card item"><div class="top-row"><b>${esc(o.destination)}</b><span class="badge s-${esc(o.status)}">${esc(STATUS[o.status] || o.status)}</span></div>
+  const now = new Date(), month = now.toLocaleDateString('sv').slice(0, 7);
+  $('mineTitle').textContent = 'คำขอของฉัน (' + now.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' }) + ')';
+  $('list').innerHTML = r.rows.filter(o => String(o.out_date).startsWith(month)).map(o => `<div class="card item"><div class="top-row"><b>${esc(o.destination)}</b><span class="badge s-${esc(o.status)}">${esc(STATUS[o.status] || o.status)}</span></div>
     <small>เลขที่เอกสาร : <b>${esc(o.doc_no)}</b></small>
     <small>ประเภท : <b>${esc(TYPE[o.outing_type])}</b></small>
     <small>วันที่ : <b>${esc(dmy(o.out_date))}</b></small>
     <small>เวลา : <b>${hm(o.time_out)}–${hm(o.time_back)} น.</b></small>${(o.hr_note || o.manager_note) ? `<div class="note">หมายเหตุ: ${esc((o.hr_note || o.manager_note))}</div>` : ''}</div>`).join('')
-    || '<p class="muted">ยังไม่มีคำขอ กรอกฟอร์มด้านบนเพื่อส่งคำขอแรก</p>';
+    || '<p class="muted">ยังไม่มีคำขอในเดือนนี้</p>';
 }
 $('login').onsubmit = async e => {
   e.preventDefault(); C = $('code').value.trim(); P = $('pass').value; $('loginMsg').textContent = '';
