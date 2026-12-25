@@ -30,6 +30,7 @@ table{width:100%;border-collapse:collapse}td{padding:7px 4px;border-bottom:1px s
 .no,.wide{grid-column:1/-1}.side{position:sticky;top:16px}}
 footer{text-align:center;padding:14px;background:var(--navy);color:#fff;font-size:.9rem}
 #print{display:none}
+.orow{align-items:end}.orow button{margin:0 0 8px;height:45px}.orow input,.orow select{height:45px}
 .thumbs{display:flex;flex-wrap:wrap;gap:12px}.thumbs figure{margin:0;text-align:center}.thumbs img{display:block;width:120px;height:120px;object-fit:cover;border:1px solid var(--line);border-radius:8px}.att{display:inline-block;margin:8px 14px 0 0;color:var(--blue);font-weight:600}
 .modal{width:min(92vw,400px);border:0;border-radius:18px;padding:28px 24px 20px;text-align:center;color:var(--ink);background:#fff;box-shadow:0 20px 60px #0b3a8250;cursor:default}
 .modal::backdrop{background:#0b1f4480;backdrop-filter:blur(3px)}
@@ -59,7 +60,7 @@ th{text-align:left;padding:8px 4px;background:var(--sky);color:var(--navy)}#m_ap
 <label>แผนก<input id="department" readonly></label>
 <label>ฝ่าย<input id="division" readonly></label>
 </div>
-<div class="g"><label>วันเริ่มงาน (เพื่อดึงใบขอออกนอกสถานที่)<input id="o_start" inputmode="numeric" autocomplete="off" placeholder="ววดดปปปป"></label><div><button id="o_go" type="button">ดึงใบที่อนุมัติแล้ว</button></div><label>อ้างอิงใบขอออกนอกสถานที่<select id="o_list"><option value="">ไม่อ้างอิง</option></select></label></div>
+<div class="g orow"><label>วันเริ่มงาน (เพื่อดึงใบขอออกนอกสถานที่)<input id="o_start" inputmode="numeric" autocomplete="off" placeholder="วว/ดด/ปปปป"></label><div><button id="o_go" type="button">ดึงใบที่อนุมัติแล้ว</button></div><label>อ้างอิงใบขอออกนอกสถานที่<select id="o_list"><option value="">ไม่อ้างอิง</option></select></label></div>
 <label>วัตถุประสงค์<textarea id="purpose"></textarea></label>
 <label>สถานที่ (จังหวัด)<select id="area"></select></label>
 <div class="g"><label>เบี้ยเลี้ยง/วัน<input id="allow_rate" type="number" min="0" readonly></label><label>ค่าที่พัก/คืน<input id="accom_rate" type="number" min="0" readonly></label></div>
@@ -127,7 +128,7 @@ const PROV_B='กระบี่,กาญจนบุรี,กาฬสิน�
 const NAMES={allowance:'ค่าเบี้ยเลี้ยง',car:'ค่าพาหนะ',taxi:'ค่าแท็กซี่',toll:'ค่าทางด่วน',hotel:'ค่าที่พัก',flight:'ค่าตั๋วเครื่องบิน',other:'ค่าใช้จ่ายอื่นๆ'};
 function ask(msg,yesNo){
   return new Promise(done=>{
-    const bad=/^(ลบ|ไม่อนุมัติ|นำออก|ไม่สำเร็จ|ไม่พบ)/.test(msg),good=/^(บันทึกแล้ว|ส่งใบเบิกแล้ว)/.test(msg);
+    const bad=/^(ลบ|ไม่อนุมัติ|นำออก|ไม่สำเร็จ|ไม่พบ)/.test(msg),good=/^(บันทึกแล้ว|ส่งใบเบิกแล้ว|ดึงข้อมูลสำเร็จ)/.test(msg);
     const d=document.createElement('dialog');d.className='modal'+(bad?' bad':good?' good':'');
     d.innerHTML='<div class="icon"></div><h3></h3><p></p><menu></menu>';
     d.querySelector('.icon').textContent=bad?'!':good?'✓':yesNo?'?':'i';
@@ -255,10 +256,15 @@ function resetOutings(list=[]){
 $('emp_code').addEventListener('change',()=>resetOutings());
 $('o_go').onclick=()=>run(async()=>{
   if(!fmtDate($('o_start').value)) throw Error('รูปแบบวันเริ่มงานไม่ถูกต้อง ตัวอย่าง 18/11/2562');
-  const {data,error}=await db.functions.invoke('pc-outing',{body:{code:$('emp_code').value.trim(),start:fmtDate($('o_start').value)||''}});
+  let res;
+  $('o_go').disabled=true;$('o_go').textContent='กำลังดึงข้อมูล...';
+  try{res=await db.functions.invoke('pc-outing',{body:{code:$('emp_code').value.trim(),start:fmtDate($('o_start').value)}})}
+  finally{$('o_go').disabled=false;$('o_go').textContent='ดึงใบที่อนุมัติแล้ว'}
+  const {data,error}=res;
   if(error){const b=await error.context?.json?.().catch(()=>null);throw Error(b?.error||error.message)}
   resetOutings(data.list);
-  if(!data.list.length) ask('ไม่พบใบที่อนุมัติแล้วและยังไม่ได้เบิก (ย้อนหลัง 90 วัน)');
+  ask(data.list.length?`ดึงข้อมูลสำเร็จ พบ ${data.list.length} ใบ กรุณาเลือกใบที่ช่อง "อ้างอิงใบขอออกนอกสถานที่"`
+    :'ไม่พบใบที่อนุมัติแล้วและยังไม่ได้เบิก (ย้อนหลัง 90 วัน)');
 });
 $('o_list').onchange=()=>{
   const o=outings.find(x=>x.doc_no===$('o_list').value);if(!o) return;
