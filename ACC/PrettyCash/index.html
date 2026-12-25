@@ -59,7 +59,7 @@ th{text-align:left;padding:8px 4px;background:var(--sky);color:var(--navy)}#m_ap
 <label>แผนก<input id="department" readonly></label>
 <label>ฝ่าย<input id="division" readonly></label>
 </div>
-<div class="g"><label>วันเริ่มงาน (เพื่อดึงใบขอออกนอกสถานที่)<input id="o_start" type="password" placeholder="วว/ดด/ปปปป"></label><div><button id="o_go" type="button">ดึงใบที่อนุมัติแล้ว</button></div><label>อ้างอิงใบขอออกนอกสถานที่<select id="o_list"><option value="">ไม่อ้างอิง</option></select></label></div>
+<div class="g"><label>วันเริ่มงาน (เพื่อดึงใบขอออกนอกสถานที่)<input id="o_start" inputmode="numeric" autocomplete="off" placeholder="วว/ดด/ปปปป"></label><div><button id="o_go" type="button">ดึงใบที่อนุมัติแล้ว</button></div><label>อ้างอิงใบขอออกนอกสถานที่<select id="o_list"><option value="">ไม่อ้างอิง</option></select></label></div>
 <label>วัตถุประสงค์<textarea id="purpose"></textarea></label>
 <label>สถานที่ (จังหวัด)<select id="area"></select></label>
 <div class="g"><label>เบี้ยเลี้ยง/วัน<input id="allow_rate" type="number" min="0" readonly></label><label>ค่าที่พัก/คืน<input id="accom_rate" type="number" min="0" readonly></label></div>
@@ -96,7 +96,7 @@ th{text-align:left;padding:8px 4px;background:var(--sky);color:var(--navy)}#m_ap
 </section>
 
 <section id="approve" class="card" hidden><h2>อนุมัติ / ใบเบิกของฉัน</h2>
-<div class="g"><label>รหัสพนักงาน<input id="a_code"></label><label>วันเริ่มงาน (วว/ดด/ปปปป)<input id="a_start" type="password"></label><div><button id="a_go">ยืนยันตัวตน</button></div></div><div id="a_list"></div></section>
+<div class="g"><label>รหัสพนักงาน<input id="a_code"></label><label>วันเริ่มงาน (วว/ดด/ปปปป)<input id="a_start" inputmode="numeric" autocomplete="off" placeholder="วว/ดด/ปปปป"></label><div><button id="a_go">ยืนยันตัวตน</button></div></div><div id="a_list"></div></section>
 <section id="status" class="card" hidden><h2>ติดตามสถานะเอกสาร</h2><label>เลขที่งาน หรือ รหัสพนักงาน<input id="s_q"></label><button id="s_go">ค้นหา</button><div id="s_list"></div></section>
 <section id="admin" class="card" hidden>
 <div id="m_login" class="g"><label>อีเมลผู้ดูแล<input id="m_email" type="email"></label><label>รหัสผ่าน<input id="m_pw" type="password"></label><div><button id="m_go">เข้าสู่ระบบ</button></div></div>
@@ -154,7 +154,7 @@ function fmtTime(v){
   return [m[1],m[2]||0,m[3]||0].map(n=>String(n).padStart(2,'0')).join(':');
 }
 function fmtDate(v){
-  const m=v.trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+  const m=v.replace(/\s/g,'').match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/)||v.trim().match(/^(\d{2})(\d{2})(\d{4})$/);
   if(!m) return null;
   const x=new Date(Date.UTC(m[3]>2400?m[3]-543:+m[3],m[2]-1,+m[1]));
   if(x.getUTCDate()!=+m[1]||x.getUTCMonth()!=m[2]-1) return null;
@@ -254,6 +254,7 @@ function resetOutings(list=[]){
 }
 $('emp_code').addEventListener('change',()=>resetOutings());
 $('o_go').onclick=()=>run(async()=>{
+  if(!fmtDate($('o_start').value)) throw Error('รูปแบบวันเริ่มงานไม่ถูกต้อง ตัวอย่าง 18/11/2562');
   const {data,error}=await db.functions.invoke('pc-outing',{body:{code:$('emp_code').value.trim(),start:fmtDate($('o_start').value)||''}});
   if(error){const b=await error.context?.json?.().catch(()=>null);throw Error(b?.error||error.message)}
   resetOutings(data.list);
@@ -378,7 +379,7 @@ async function loadMine(){
     if(d.status==='อนุมัติแล้ว') el('button','พิมพ์ / บันทึก PDF',c).onclick=()=>{render(d);setTimeout(()=>print(),200)};
   }
 }
-$('a_go').onclick=()=>run(async()=>{me={p_code:$('a_code').value.trim(),p_start:fmtDate($('a_start').value)||''};await loadMine()});
+$('a_go').onclick=()=>run(async()=>{if(!fmtDate($('a_start').value)) throw Error('รูปแบบวันเริ่มงานไม่ถูกต้อง ตัวอย่าง 18/11/2562');me={p_code:$('a_code').value.trim(),p_start:fmtDate($('a_start').value)||''};await loadMine()});
 $('s_go').onclick=()=>run(async()=>{
   const {data,error}=await db.rpc('pc_status',{p_q:$('s_q').value});if(error) throw error;
   $('s_list').replaceChildren();data.forEach(d=>card(d,$('s_list')));
