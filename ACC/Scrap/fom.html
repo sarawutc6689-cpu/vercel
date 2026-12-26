@@ -29,7 +29,8 @@ const box = on => on ? '☑' : '☐';
 
 function draw(r, acc){
   const items = r.request_items ?? [], by = s => (r.approvals ?? []).find(a=>a.step===s);
-  const insp=by('inspector'), mgr=by('manager'), aud=by('auditor'), accA=by('accountant'), app=by('approver');
+  const insp=by('inspector'), mgr=by('manager'), accA=by('accountant'), accM=by('acc_manager'), boss=by('approver'), tool=r.kind==='tool';
+  const right = tool ? accA : accM, app = tool ? accM : boss;
   const ok = a => a?.action==='approve', name = a => a?.profiles?.full_name ?? '';
   const sign = (label,a,after='') => `<div class="sign">${label} ${line(name(a))} ${after}<br>( ${line(name(a))} )<br>${day(a?.created_at)}</div>`;
   const total = acc && items.length ? baht(items.reduce((s,i)=>s+Number(i.cost||0),0)) : '';
@@ -50,10 +51,10 @@ function draw(r, acc){
     <div class="row"><span>ความเห็นผู้ตรวจสอบสินทรัพย์ ${line(insp?.comment,280)}</span><span class="sign">${line(name(insp))}<br>ผู้ตรวจสอบ<br>${day(insp?.created_at)}</span></div>
     <p>เอกสารประกอบ &nbsp; ${box(r.photo_path)} รูปถ่าย &nbsp; ${box(false)} อื่นๆ ${line('',200)}</p>
     <div class="row">${sign('ผู้ขอตัดจำหน่าย',r.created_at?{profiles:r.profiles,created_at:r.created_at}:null)}${sign('ผู้อนุมัติ',mgr,'(ผู้จัดการแผนก)')}</div>
-    <div class="sec">${box(ok(aud))} สอบทานทรัพย์สินดังกล่าวแล้ว
-    <div class="row"><span>ความเห็น ${line([aud?.comment,accA?.comment].filter(Boolean).join(' / '),250)}<br>ผู้ควบคุมสินทรัพย์ถาวร ${line(name(aud))} ${day(aud?.created_at)}</span>${sign('',accA,'(แผนกบัญชี)')}</div></div>
+    <div class="sec">${box(ok(accA))} สอบทานทรัพย์สินดังกล่าวแล้ว
+    <div class="row"><span>ความเห็น ${line(accA?.comment,250)}<br>ผู้ควบคุมสินทรัพย์ถาวร ${line(name(accA))} ${day(accA?.created_at)}</span>${sign('',right,'(แผนกบัญชี)')}</div></div>
     <div class="sec">${box(ok(app))} อนุมัติ &nbsp; ${box(app&&!ok(app))} ไม่อนุมัติ
-    <div class="row"><span>ความเห็น ${line(app?.comment,300)}</span><span class="sign">${line(name(app))}<br>ผู้อนุมัติ<br>${day(app?.created_at)}</span></div></div>
+    <div class="row"><span>ความเห็น ${line(app?.comment,300)}</span><span class="sign">${line(name(app))}<br>${tool?'ผู้จัดการบัญชี':'ผู้บริหาร'}<br>${day(app?.created_at)}</span></div></div>
     ${r.status==='rejected'?'<h1>ใบคำขอนี้ไม่ได้รับอนุมัติ</h1>':''}`:''}
     <div class="code">FOM 001 CBG Rev.01 ( 03 / 08 / 23 )</div></div>`;
   }).join('');
@@ -66,7 +67,7 @@ function draw(r, acc){
   const me = await db.from('profiles').select('roles').eq('id',session.user.id).single();
   const q = await db.from('requests').select('*,profiles!requests_requester_fkey(full_name),request_items(request_id,asset_no,description,dept_code,location,date_acquired),approvals(*,profiles(full_name))').eq('id',id).single();
   if(me.error || q.error) return $('msg').textContent = (me.error || q.error).message;
-  const r = q.data, acc = me.data.roles.includes('accountant');
+  const r = q.data, acc = me.data.roles.some(x => x==='accountant' || x==='acc_manager');
   if(acc){
     const c = await db.rpc('item_costs',{p_ids:[id]});
     if(c.error) return $('msg').textContent = c.error.message;
