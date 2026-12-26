@@ -149,7 +149,7 @@ async function start(){
   if(!session) return;
   const {data,error} = await db.from('profiles').select('*').eq('id',session.user.id).single();
   if(fail(error)) return;
-  me = data; $('sync').hidden = !me.is_admin; $('who').textContent = `${me.full_name} (${me.roles.join(', ') || 'pending'}, แผนก ${me.dept_code ?? '-'})`;
+  me = data; $('who').textContent = `${me.full_name} (${me.roles.join(', ') || 'pending'}, แผนก ${me.dept_code ?? '-'})`;
   if($('insp')){
   selfOk = (await db.rpc('can_self_inspect')).data === true;
   const t = await db.from('profiles').select('id,full_name,dept_code').contains('roles',['inspector']).order('full_name');
@@ -161,13 +161,6 @@ async function start(){
   load();
 }
 $('in').onclick = async()=>{ const {error} = await db.auth.signInWithPassword({email:$('email').value,password:$('pass').value}); if(!fail(error)) start(); };
-$('sync').onclick = async()=>{
-  $('sync').disabled = true;
-  const {data,error} = await db.functions.invoke('sync-employees');
-  $('sync').disabled = false;
-  if(error){ const d = await error.context?.json?.().catch(()=>null); return fail(new Error(d?.error ?? error.message)); }
-  fail(null); alert(`ซิงก์แล้ว ${data.synced} คน ปิดสถานะ ${data.deactivated} คน`); start();
-};
 $('out').onclick = async()=>{ await db.auth.signOut(); location.reload(); };
 start();
 if($('st')){ $('st').onchange = load; $('find').onchange = load; }
