@@ -3,19 +3,19 @@
 <title>ระบบตัดจำหน่ายสินทรัพย์</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="theme.css"></head><body><header class="top"><div><h1>ระบบตัดจำหน่ายสินทรัพย์และอุปกรณ์</h1><small>FOM 001 CBG</small><nav><a href="index.html" class=on>ขอตัดจำหน่าย</a><a href="track.html">ติดตามสถานะ</a><a href="report.html">รายงาน</a><a href="admin.html">จัดการผู้ใช้</a><a href="manual.html">คู่มือ</a></nav></div></header>
+<link rel="stylesheet" href="theme.css"></head><body><header class="top"><div><h1>ระบบตัดจำหน่ายสินทรัพย์และอุปกรณ์</h1><small>FOM 001 CBG</small><nav><a href="./" class=on>ขอตัดจำหน่าย</a><a href="track.html">ติดตามสถานะ</a><a href="report.html">รายงาน</a><a href="admin.html">จัดการผู้ใช้</a><a href="manual.html">คู่มือ</a></nav></div></header>
 <main>
 <p id="msg" class="rej" role="alert"></p>
-<section id="login"><input id="email" type="email" placeholder="รหัสพนักงานตามด้วย @tokai.local" aria-label="อีเมล">
-<input id="pass" type="password" placeholder="วันเริ่มงาน" aria-label="รหัสผ่าน"><button id="in">เข้าสู่ระบบ</button></section>
+<section id="login"><input id="email" type="email" placeholder="อีเมล" aria-label="อีเมล">
+<input id="pass" type="password" placeholder="รหัสผ่าน" aria-label="รหัสผ่าน"><button id="in">เข้าสู่ระบบ</button></section>
 <div id="app" hidden>
-<p class="userbar"><span id="who"></span> <button id="out">ออกจากระบบ</button> <button id="sync" hidden>ซิงก์พนักงาน</button></p>
+<p class="userbar"><span id="who"></span> <button id="out">ออกจากระบบ</button></p>
 <div id="notes"></div>
 <section><h2>ขอตัดจำหน่าย</h2>
 <input id="q" autocomplete="off" placeholder="ค้นหารหัสหรือชื่อสินทรัพย์" aria-label="ค้นหาสินทรัพย์"><div id="found"></div>
 <div class="scroll" id="cart"></div>
 <textarea id="reason" placeholder="สาเหตุที่ขอตัดจำหน่าย" aria-label="สาเหตุ"></textarea>
-<label>รูปถ่าย 1-4 รูป (จำเป็น)<input id="photo" type="file" accept="image/*" multiple></label>
+<label>รูปถ่าย 1-4 รูป (จำเป็น รูปละไม่เกิน 5 MB)<input id="photo" type="file" accept="image/*" multiple></label>
 <label>ช่างผู้ตรวจสอบ<select id="insp"></select></label>
 <button id="send">ส่งคำขอ</button><p id="done" role="status"></p></section>
 </div>
