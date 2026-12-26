@@ -6,12 +6,12 @@ const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const baht = n => Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2});
 const years = d => d ? Math.floor((Date.now()-new Date(d))/31557600000) : '-';
-const STEPS = ['inspector','manager','auditor','accountant','approver','disposal'];
-const NAMES = ['ช่างตรวจ','ผู้จัดการ','ผู้ตรวจสอบ','บัญชี','ผู้อนุมัติ','จำหน่ายจริง'];
+const LABEL = {inspector:'ช่างตรวจ',manager:'ผู้จัดการ',accountant:'บัญชี',acc_manager:'ผู้จัดการบัญชี',approver:'ผู้บริหาร',disposal:'จำหน่ายจริง'};
+const stepsOf = r => Object.keys(LABEL).filter(k => k!=='approver' || r.kind!=='tool');
 let selfOk = false, me, cart = new Map(), timer;
 const fail = e => { $('msg').textContent = e ? e.message : ''; return !!e; };
 
-const isAcc = () => !!me?.roles.includes('accountant');
+const isAcc = () => !!me?.roles.some(x => x==='accountant' || x==='acc_manager');
 function table(items, removable){
   if(!items.length) return '';
   return `<table><tr><th>รหัส</th><th>รายการ</th><th>แผนก / สถานที่</th>${isAcc()?'<th>ราคาทุน</th>':''}<th>ปีที่ใช้</th></tr>${items.map(a=>
@@ -101,12 +101,13 @@ async function load(){
     (!only || (only==='mine' ? (me.roles.includes(r.status) && (r.status!=='manager'||r.dept_code===me.dept_code) && (r.status!=='inspector'||r.inspector===me.id)) || (r.status==='disposal'&&me.roles.includes('accountant')) : only==='open' ? !['done','rejected'].includes(r.status) : r.status===only))
     && (!word || JSON.stringify([r.doc_no,r.reason,r.profiles,r.request_items]).toLowerCase().includes(word))));
   $('list').innerHTML = data.map(r=>{
-    const at = STEPS.indexOf(r.status);
+    const steps = stepsOf(r);
     const ok = s => r.approvals.some(a=>a.step===s && a.action==='approve');
     const mine = me.roles.includes(r.status) && r.status!=='disposal' && (r.requester!==me.id || (r.status==='inspector' && selfOk)) && (r.status!=='manager'||r.dept_code===me.dept_code) && (r.status!=='inspector'||r.inspector===me.id);
     return `<article data-id="${r.id}"><strong>เลขที่ ${esc(r.doc_no ?? r.id)}</strong> วันที่ ${new Date(r.created_at).toLocaleDateString('th-TH')} แผนก ${esc(r.dept_code)} โดย ${esc(r.profiles?.full_name)}
     ${r.status==='rejected'?'<span class="rej">ไม่อนุมัติ</span>':''}
-    <ol>${NAMES.map((n,i)=>`<li class="${ok(STEPS[i])?'ok':i===at?'now':''}">${ok(STEPS[i])?'✓ ':''}${n}</li>`).join('')}</ol>
+    <p>ประเภท: ${r.kind==='tool'?'เครื่องมือเครื่องใช้':'ทรัพย์สิน'}</p>
+    <ol>${steps.map(k=>`<li class="${ok(k)?'ok':k===r.status?'now':''}">${ok(k)?'✓ ':''}${LABEL[k]}</li>`).join('')}</ol>
     <p>สาเหตุ: ${esc(r.reason)}<br>ช่างผู้ตรวจสอบ: ${esc(r.insp?.full_name ?? '-')}${r.inspector===r.requester?' <span class="rej">(ผู้ขอตรวจเอง)</span>':''}</p><div class="scroll">${table(r.request_items)}</div>
     ${r.approvals.sort((a,b)=>a.id-b.id).map(a=>`<div>${esc(a.profiles?.full_name)} ${a.action==='approve'?'ผ่าน':'ไม่อนุมัติ'} ${new Date(a.created_at).toLocaleDateString('th-TH')} ${esc(a.comment)}</div>`).join('')}
     ${r.photo_path?`<p>${r.photo_path.split(',').map((id,i)=>`<button data-photo="${esc(id)}">ดูรูป ${i+1}</button>`).join(' ')}</p>`:''}
