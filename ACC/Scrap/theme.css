@@ -22,10 +22,9 @@ dialog::backdrop{background:#0b2a55aa}
 /* หน้าหลัก */
 #login{max-width:400px;margin:32px auto}#login button{width:100%}
 .userbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.userbar span{margin-right:auto;font-weight:600}
-ol{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;list-style:none;padding:0;font-size:.8rem;text-align:center}
+ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:4px;list-style:none;padding:0;font-size:.8rem;text-align:center}
 li{padding:6px 2px;border-radius:8px;background:#eef2f7;color:var(--mute)}
 li.ok{background:var(--main);color:#fff;font-weight:600}li.now{background:#d9ebff;color:var(--deep);font-weight:600;box-shadow:inset 0 0 0 2px var(--main)}
-@media(max-width:560px){ol{grid-template-columns:repeat(3,1fr)}}
 #rej{padding:0}.mhead{border-top:6px solid var(--stamp);padding:20px 24px 0;text-align:center}
 .icon{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#fbe6ea;color:var(--stamp);font-size:26px}
 .mhead h2{color:var(--ink)}.mhead p{margin:0;color:var(--mute)}.mbody{padding:16px 24px 20px}.mbody textarea{min-height:96px}
