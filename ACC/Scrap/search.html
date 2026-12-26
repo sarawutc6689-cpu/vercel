@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ค้นหารหัสทรัพย์สิน</title><link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+</head><body>
+<header class="top"><div><h1>ค้นหารหัสทรัพย์สิน</h1></div></header>
+<main><p id="msg" role="alert"></p>
+<section id="login" hidden><input id="email" type="email" placeholder="อีเมล" aria-label="อีเมล">
+<input id="pass" type="password" placeholder="รหัสผ่าน" aria-label="รหัสผ่าน"><button id="in">เข้าสู่ระบบ</button></section>
+<div id="app" hidden>
+<section class="filters"><input id="q" type="search" autocomplete="off" placeholder="รหัส ชื่อรายการ หรือสถานที่" aria-label="คำค้น">
+<select id="st" aria-label="สถานะ"><option value="">ทุกสถานะ</option><option value="Active">ใช้งานอยู่ (Active)</option><option value="Disposed">จำหน่ายแล้ว (Disposed)</option></select></section>
+<p id="count"></p><div class="scroll card"><table id="tb"></table></div>
+<button id="more" hidden>ดูเพิ่ม</button></div></main>
+<footer>แบบฟอร์มการขอตัดทรัพย์สิน | ใช้ภายในบริษัทเท่านั้น | พัฒนาโดย Sarawut.C</footer>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const db = supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.ANON_KEY);
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const fail = e => { $('msg').textContent = e ? e.message : ''; return !!e; };
+let acc = false, shown = 50, seq = 0, timer;
+
+async function search(){
+  const t = $('q').value.replace(/[,()%*"\\]/g,' ').trim(), my = ++seq;
+  if(t.length<2){ $('tb').innerHTML=''; $('count').textContent='พิมพ์อย่างน้อย 2 ตัวอักษร'; $('more').hidden=true; return; }
+  let q = db.from('assets').select('asset_no,description,dept_code,location,date_acquired,status',{count:'exact'})
+    .or(`asset_no.ilike.%${t}%,description.ilike.%${t}%,location.ilike.%${t}%`);
+  if($('st').value) q = q.eq('status',$('st').value);
+  const {data,error,count} = await q.order('asset_no').limit(shown);
+  if(my!==seq || fail(error)) return;
+  let cost = new Map();
+  if(acc && data.length){
+    const c = await db.rpc('asset_costs',{p_assets:data.map(a=>a.asset_no)});
+    if(my!==seq || fail(c.error)) return;
+    cost = new Map(c.data.map(x=>[x.asset_no,x.cost]));
+  }
+  $('count').textContent = `พบ ${count} รายการ แสดง ${data.length} รายการ`;
+  $('more').hidden = data.length >= count;
+  $('tb').innerHTML = !data.length ? '' : `<tr><th>รหัส</th><th>รายการ</th><th>แผนก</th><th>สถานที่</th><th>วันที่ได้มา</th><th>สถานะ</th>${acc?'<th>ราคาทุน</th>':''}<th></th></tr>` +
+    data.map(a=>`<tr><td>${esc(a.asset_no)}</td><td>${esc(a.description)}</td><td>${esc(a.dept_code)}</td><td>${esc(a.location)}</td>
+    <td>${a.date_acquired ? new Date(a.date_acquired).toLocaleDateString('th-TH') : ''}</td><td>${esc(a.status)}</td>
+    ${acc?`<td>${Number(cost.get(a.asset_no)||0).toLocaleString('th-TH',{minimumFractionDigits:2})}</td>`:''}
+    <td><button class="ghost" data-copy="${esc(a.asset_no)}">คัดลอกรหัส</button></td></tr>`).join('');
+}
+const later = () => { clearTimeout(timer); shown = 50; seq++; timer = setTimeout(search,300); };
+$('q').oninput = later; $('st').onchange = later;
+$('more').onclick = () => { shown += 50; search(); };
+$('tb').onclick = async e => {
+  const code = e.target.dataset.copy; if(!code) return;
+  await navigator.clipboard.writeText(code); e.target.textContent = 'คัดลอกแล้ว';
+};
+async function start(){
+  const {data:{session}} = await db.auth.getSession();
+  $('login').hidden = !!session; $('app').hidden = !session;
+  if(!session) return;
+  const {data,error} = await db.from('profiles').select('roles').eq('id',session.user.id).single();
+  if(fail(error)) return;
+  acc = data.roles.some(x => x==='accountant' || x==='acc_manager');
+  search();
+}
+$('in').onclick = async()=>{ const {error} = await db.auth.signInWithPassword({email:$('email').value,password:$('pass').value}); if(!fail(error)) start(); };
+start();
+</script></body></html>
